@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>安卓 Cookie 配对</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="protocol.js"></script>
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <main>
+    <h1>安卓 Cookie 配对</h1>
+    <p id="pairing-state" role="status">正在加载配对窗口。若此提示一直显示，可能是浏览器无法运行扩展脚本。</p>
+    <form id="pairing-form" novalidate>
+      <label for="pairing-code">下载工具的配对码</label>
+      <input id="pairing-code" type="password" autocomplete="off" autocapitalize="none"
+             spellcheck="false">
+      <div class="actions">
+        <button type="submit">保存配对</button>
+        <button id="clear-pairing" type="button" hidden>取消配对</button>
+      </div>
+    </form>
+    <p id="feedback" role="status"></p>
+    <a id="authorization-tab" href="popup.html?view=tab" target="_blank" rel="noopener" hidden>在标签页中重试授权</a>
+    <h2>网站授权</h2>
+    <p>授权并在普通标签页登录后，只有在下载工具里点「获取 Cookie」才会读取对应平台的登录 Cookie，并加密发送到同一台安卓设备上的下载工具。</p>
+    <div class="actions">
+      <button type="button" data-site="bilibili" disabled>授权 B 站</button>
+      <button type="button" data-site="youtube" disabled>授权 YouTube</button>
+    </div>
+  </main>
+</body>
+</html>

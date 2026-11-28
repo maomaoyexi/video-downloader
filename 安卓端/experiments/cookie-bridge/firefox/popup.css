@@ -1,0 +1,48 @@
+html {
+  color-scheme: light dark;
+  font: menu;
+}
+
+body {
+  min-width: 230px;
+  margin: 0;
+  color: CanvasText;
+  background: Canvas;
+  font-size: 15px;
+}
+
+main {
+  max-width: 340px;
+  margin: auto;
+  padding: 16px;
+}
+
+h1, h2 {
+  font-size: 17px;
+}
+
+label, input {
+  display: block;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 6px 0 8px;
+  padding: 8px;
+}
+
+button {
+  min-height: 42px;
+  padding: 4px 10px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#feedback:empty {
+  display: none;
+}
