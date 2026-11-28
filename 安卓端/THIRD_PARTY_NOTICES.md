@@ -14,7 +14,8 @@
 
 | 组件 | APK 中的内容 | 许可与对应源码 |
 | --- | --- | --- |
-| FFmpeg 与 ffprobe | `7.1.1`。`libffmpeg.so` 和 `libffprobe.so` 为 Android 可执行文件，使用 `--enable-gpl --enable-version3` 并静态链接 WebP 和 OpenSSL。`libffmpeg.zip.so` 保留解包所需目录。 | GPL-3.0-or-later。[同版源码包](https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz) · [GPLv3 原文](https://github.com/FFmpeg/FFmpeg/blob/n7.1.1/COPYING.GPLv3) · [FFmpeg 许可说明](https://github.com/FFmpeg/FFmpeg/blob/n7.1.1/LICENSE.md) |
+| FFmpeg 与 ffprobe | `7.1.1`。`libffmpeg.so` 和 `libffprobe.so` 为 Android 可执行文件，使用 `--enable-gpl --enable-version3` 并静态链接 WebP、OpenSSL 和 LAME。`libffmpeg.zip.so` 保留解包所需目录。 | GPL-3.0-or-later。[同版源码包](https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz) · [GPLv3 原文](https://github.com/FFmpeg/FFmpeg/blob/n7.1.1/COPYING.GPLv3) · [FFmpeg 许可说明](https://github.com/FFmpeg/FFmpeg/blob/n7.1.1/LICENSE.md) |
+| LAME | `3.100`。FFmpeg 和 ffprobe 静态链接 `libmp3lame`，为应用提供 MP3 编码。 | LGPL-2.0-or-later。库的版权和使用许可见源码包内的说明与文件头。[项目主页](https://lame.sourceforge.io/) · [对应源码包](https://deb.debian.org/debian/pool/main/l/lame/lame_3.100.orig.tar.gz) · [许可原文](native-runtime/licenses/LAME-3.100-COPYING.txt) |
 | WebP 与 SharpYUV | `1.6.0`。静态链接到 FFmpeg 和 ffprobe。 | BSD-3-Clause，含 WebM 项目专利声明。[固定源码提交](https://github.com/webmproject/libwebp/tree/4fa21912338357f89e4fd51cf2368325b59e9bd9) · [许可原文](https://github.com/webmproject/libwebp/blob/v1.6.0/COPYING) · [专利声明](https://github.com/webmproject/libwebp/blob/v1.6.0/PATENTS) |
 | CPython | `3.12.11`。`libpython.so` 为启动程序。`libpython.zip.so` 含 `libpython3.12.so.1.0`、标准库、扩展和完整的 CPython 许可。 | PSF 及上游完整 `LICENSE` 中列明的许可。[同版源码](https://www.python.org/downloads/release/python-31211/) · [许可原文](https://github.com/python/cpython/blob/v3.12.11/LICENSE) |
 | QuickJS | `2025-04-26`。`libqjs.so` 为交叉编译的解释器，运行 yt-dlp 的 EJS。 | MIT。[同版源码包与其中的 LICENSE](https://bellard.org/quickjs/quickjs-2025-04-26.tar.xz) |

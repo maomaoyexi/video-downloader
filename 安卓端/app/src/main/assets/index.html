@@ -70,7 +70,8 @@ textarea:disabled{color:var(--fg3)}
 .output-mode .choices{grid-template-columns:minmax(0,1fr)}
 .output-mode .choice{justify-content:flex-start;padding:6px 8px;white-space:normal;text-align:left}
 .quality-limit .choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,56px),1fr))}
-.audio-format .choices,.video-codec .choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+.audio-format .choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,48px),1fr))}
+.video-codec .choices{grid-template-columns:repeat(4,minmax(0,1fr))}
 .output-options{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;margin-top:8px}
 .proxy-fields label{min-width:0;font-size:13px;color:var(--fg2)}
 .text-input{width:100%;min-width:0;min-height:44px;padding:0 9px;border:1px solid var(--line2);border-radius:var(--radius);background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:14px}
@@ -133,7 +134,12 @@ h2{font-size:16px;font-weight:650}
 .preset-form-actions{display:flex;gap:6px;margin-top:8px}
 .rate-field{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .rate-field .text-input{width:112px;margin:0}
+.download-directory-controls:not([hidden]) + .cache-limit{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.cache-limit .rate-field{margin-top:6px}
+.cache-limit .hint{margin-top:6px}
 .transfer-fields{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.network-group-heading{font-size:14px;font-weight:650}
+.transfer-fields .network-group-heading{margin-bottom:8px}
 .fragment-field{margin-top:14px}
 .tool-versions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)}
 .tool-versions dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
@@ -170,18 +176,18 @@ h2{font-size:16px;font-weight:650}
 .switch-row input:disabled{opacity:.6;cursor:default}
 .switch-row.labeled-switch{display:flex;gap:8px;width:auto;margin-right:0;padding:0 4px 0 6px;color:var(--fg2);font-size:13px}
 .labeled-switch:has(input:disabled){color:var(--fg3);cursor:default}
-.proxy-fields{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px;padding-top:14px;border-top:1px solid var(--line)}
+.proxy-fields{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px 10px;padding-top:4px;border-top:1px solid var(--line)}
 .proxy-fields input.text-input{margin-top:5px}
-.proxy-mode{grid-column:1/-1;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.proxy-mode .labeled-switch{margin-top:calc(1.55em + 5px)}
-.proxy-type{flex:1;max-width:155px}
-.proxy-fields .hint{grid-column:1/-1}
+.proxy-group-header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.proxy-type{grid-column:1/-1;max-width:155px}
+.proxy-fields :is(.hint,.note){grid-column:1/-1;margin:0}
 .cookie-head{display:flex;align-items:center;gap:8px}
-.cookie-head .hint{margin-left:auto}
+.cookie-head .switch-row{margin-left:auto}
 .cookie-entry{padding-top:4px;border-top:1px solid var(--line)}
 .cookie-entry + .cookie-entry{margin-top:12px}
 .cookie-entry h3{font-size:14px;font-weight:600}
 .cookie-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#browserCookieTools{margin-bottom:12px}
 .cookie-feedback{margin-top:8px}
 .cookie-feedback:empty{display:none}
 .history-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
@@ -208,8 +214,8 @@ h2{font-size:16px;font-weight:650}
 .history-entry[data-status=completed] .history-status{color:var(--ok)}
 .history-entry[data-status=failed] .history-status{color:var(--err)}
 #historyView > .note{margin-top:0}
-[data-history-delete]:not(:disabled),#historyDeleteConfirm,#historyBulkDelete:not(:disabled){color:var(--err)}
-#historyDeleteConfirm{border-color:var(--err)}
+[data-history-delete]:not(:disabled),#historyDeleteConfirm,#historyBulkDelete:not(:disabled),[data-interrupted-action=delete]:not(:disabled),#interruptedDeleteConfirm{color:var(--err)}
+#historyDeleteConfirm,#interruptedDeleteConfirm{border-color:var(--err)}
 .history-delete-content{min-height:0;overflow:auto;overflow-wrap:anywhere;padding:0 16px 14px}
 .history-delete-content > * + *{margin-top:8px}
 .history-delete-files{margin-bottom:0;padding-inline-start:1.4em}
@@ -236,13 +242,22 @@ body.preview .demo{display:flex}
 .batch-status[data-status=completed]{color:var(--ok)}
 .batch-status[data-status=failed]{color:var(--err)}
 .batch-url{display:block;color:var(--fg3);font-size:12px;overflow-wrap:anywhere}
+.batch-note{margin:4px 0 0;overflow-wrap:anywhere}
+.interrupted-downloads{padding:4px}
+.interrupted-downloads>summary{border-color:transparent;background:var(--surface)}
+.interrupted-content{padding:0 12px 8px}
+.interrupted-toolbar{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.interrupted-list{margin:4px 0 0;padding:0;list-style:none}
+.interrupted-item{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.interrupted-item h3{font-size:14px}
+.interrupted-item .video-actions{justify-content:flex-end;margin-top:6px}
 .detail{margin-top:6px;color:var(--fg2);font-size:13px;overflow-wrap:anywhere}
 .video-actions{display:flex;flex-wrap:wrap;gap:8px}
 #taskActions{margin-top:12px}
 #skipCurrent{margin-top:12px}
-.collection-dialog,.subtitle-dialog,.agreement-dialog,.history-delete-dialog{width:min(480px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;color:var(--fg)}
-.collection-dialog[open],.subtitle-dialog[open],.agreement-dialog[open],.history-delete-dialog[open]{display:flex;flex-direction:column}
-.collection-dialog::backdrop,.subtitle-dialog::backdrop,.agreement-dialog::backdrop,.history-delete-dialog::backdrop{background:#16161a66}
+.collection-dialog,.subtitle-dialog,.agreement-dialog,.history-delete-dialog,.quality-dialog{width:min(480px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;color:var(--fg)}
+.collection-dialog[open],.subtitle-dialog[open],.agreement-dialog[open],.history-delete-dialog[open],.quality-dialog[open]{display:flex;flex-direction:column}
+.collection-dialog::backdrop,.subtitle-dialog::backdrop,.agreement-dialog::backdrop,.history-delete-dialog::backdrop,.quality-dialog::backdrop{background:#16161a66}
 .agreement-dialog{width:min(420px,calc(100% - 24px))}
 .agreement-header,.agreement-footer{flex:none;padding:12px 16px}
 .agreement-text{min-height:0;max-height:188px;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px;border-block:1px solid var(--line)}
@@ -273,6 +288,7 @@ body.preview .demo{display:flex}
 #subtitleNoMatches{padding:12px 0}
 .collection-footer{border-top:1px solid var(--line)}
 .collection-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+.quality-dialog .collection-header{flex:1 1 auto;min-height:0;overflow-y:auto}
 #collectionCount{margin-bottom:8px}
 progress{display:block;width:100%;height:4px;margin-top:12px;appearance:none;overflow:hidden;border:0;border-radius:2px;background:var(--surface3)}
 progress::-webkit-progress-bar{background:var(--surface3);border-radius:2px}
@@ -366,6 +382,7 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
             <summary id="audioFormatSummary"><span>音频格式</span><span class="download-option-value" id="audioFormatValue">M4A</span></summary>
             <div class="choices" role="group" aria-label="音频格式">
               <button class="btn choice" type="button" data-audio-format="m4a" aria-pressed="true">M4A</button>
+              <button class="btn choice" type="button" data-audio-format="mp3" aria-pressed="false">MP3</button>
               <button class="btn choice" type="button" data-audio-format="flac" aria-pressed="false">FLAC</button>
               <button class="btn choice" type="button" data-audio-format="opus" aria-pressed="false">Opus</button>
               <button class="btn choice" type="button" data-audio-format="wav" aria-pressed="false">WAV</button>
@@ -399,6 +416,7 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
       <p class="hint" id="mediaPosition" role="status" hidden></p>
     </div>
     <p class="detail" id="detail" aria-live="polite"></p>
+    <p class="detail" id="downloadNotice" role="status" hidden></p>
     <p class="detail" id="batchSummary" role="status" hidden></p>
     <progress id="progress" aria-label="下载进度" max="100" value="0" hidden></progress>
     <p class="hint" id="eta" hidden></p>
@@ -414,6 +432,28 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     </div>
     <p class="note" id="videoLocationNote" role="status"></p>
   </section>
+  <details class="card download-disclosure interrupted-downloads" id="interruptedDownloadsPanel" hidden>
+    <summary id="interruptedDownloadsSummary"><span>未完成下载</span><span class="download-option-value hint" id="interruptedDownloadsCount"></span></summary>
+    <div class="interrupted-content">
+      <div class="interrupted-toolbar">
+        <p class="hint">原链接或格式不支持续传时，可能从头下载。</p>
+        <button type="button" class="btn" id="interruptedDownloadsRefresh">刷新</button>
+      </div>
+      <p class="hint feedback" id="interruptedDownloadsMessage" role="status"></p>
+      <ul class="interrupted-list" id="interruptedDownloadsList" aria-label="未完成下载"></ul>
+    </div>
+  </details>
+  <template id="interruptedDownloadItem">
+    <li class="interrupted-item">
+      <h3></h3>
+      <p class="batch-url" data-interrupted-url hidden></p>
+      <p class="hint" data-interrupted-size></p>
+      <div class="video-actions">
+        <button type="button" class="btn" data-interrupted-action="delete">删除缓存</button>
+        <button type="button" class="btn primary" data-interrupted-action="resume">继续下载</button>
+      </div>
+    </li>
+  </template>
   <p class="hint destination-label" id="downloadDestinationSummary">保存到「下载 / 多平台下载」</p>
   <div class="demo"><span>浏览器预览使用模拟下载</span><button type="button" class="btn" id="example">使用示例链接</button></div>
 </main>
@@ -438,35 +478,48 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
   </div>
   <p class="hint feedback" id="defaultsNote" role="status"></p>
   <nav class="settings-directory" id="settingsDirectory" aria-label="设置目录">
-    <button type="button" class="btn" data-settings-target="destinationDisclosure" aria-controls="downloadDestinationPanel" aria-expanded="false" hidden>下载目录</button>
+    <button type="button" class="btn" data-settings-target="destinationDisclosure" aria-controls="downloadDestinationPanel" aria-expanded="false" hidden>下载与存储</button>
     <button type="button" class="btn" data-settings-target="proxyDisclosure" aria-controls="networkPanel" aria-expanded="false">网络与代理</button>
     <button type="button" class="btn" data-settings-target="cookieDisclosure" aria-controls="cookieList" aria-expanded="false">平台 Cookie</button>
-    <button type="button" class="btn" data-settings-target="toolboxDisclosure" aria-controls="toolboxPanel" aria-expanded="false" hidden>工具箱</button>
     <button type="button" class="btn" data-settings-target="fanboxDisclosure" aria-controls="fanboxPanel" aria-expanded="false" hidden>专项归档</button>
   </nav>
   <section class="card settings-card" id="downloadDestinationSection" aria-labelledby="downloadDestinationHeading" hidden>
     <div class="settings-row">
       <h2 id="downloadDestinationHeading"><button type="button" class="settings-disclosure" id="destinationDisclosure"
-        aria-controls="downloadDestinationPanel" aria-expanded="false">下载目录</button></h2>
+        aria-controls="downloadDestinationPanel" aria-expanded="false">下载与存储</button></h2>
     </div>
     <div class="settings-panel" id="downloadDestinationPanel" inert>
       <div>
         <div class="settings-content">
-          <p class="hint destination-label" id="downloadDestinationLabel">默认位置 · 下载 / 多平台下载</p>
-          <div class="settings-links destination-actions">
-            <button type="button" class="btn" id="chooseDownloadDestination">选择目录</button>
-            <button type="button" class="btn" id="resetDownloadDestination" disabled>恢复默认</button>
+          <div class="download-directory-controls" id="downloadDirectoryControls" hidden>
+            <p class="hint destination-label" id="downloadDestinationLabel" hidden>默认位置 · 下载 / 多平台下载</p>
+            <div class="settings-links destination-actions">
+              <button type="button" class="btn" id="openDownloadDirectory" hidden>打开下载目录</button>
+              <button type="button" class="btn" id="chooseDownloadDestination" hidden>选择目录</button>
+              <button type="button" class="btn" id="resetDownloadDestination" hidden disabled>恢复默认</button>
+            </div>
+            <div class="settings-field destination-classification" id="downloadClassificationField" hidden>
+              <span id="downloadClassificationLabel">分类方式</span>
+              <select id="downloadClassification" aria-labelledby="downloadClassificationLabel" aria-describedby="downloadDestinationNote" hidden>
+                <option value="none">不分类</option>
+                <option value="platform">按平台</option>
+                <option value="platform-author" selected>按平台和作者</option>
+                <option value="output">按输出模式</option>
+              </select>
+            </div>
+            <p class="hint feedback" id="downloadDestinationNote" role="status"></p>
+            <p class="hint feedback" id="openDownloadDirectoryNote" role="status"></p>
           </div>
-          <div class="settings-field destination-classification">
-            <span id="downloadClassificationLabel">分类方式</span>
-            <select id="downloadClassification" aria-labelledby="downloadClassificationLabel" aria-describedby="downloadDestinationNote" hidden>
-              <option value="none">不分类</option>
-              <option value="platform">按平台</option>
-              <option value="platform-author" selected>按平台和作者</option>
-              <option value="output">按输出模式</option>
-            </select>
-          </div>
-          <p class="hint feedback" id="downloadDestinationNote" role="status"></p>
+          <form class="cache-limit" id="interruptedCacheLimitForm" novalidate hidden>
+            <label class="settings-field" for="interruptedCacheLimit">未完成缓存上限</label>
+            <div class="rate-field">
+              <input class="text-input" id="interruptedCacheLimit" type="number" min="0" max="10240" step="1" inputmode="numeric" value="0" aria-describedby="interruptedCacheLimitUnit interruptedCacheLimitHint" required>
+              <span class="hint" id="interruptedCacheLimitUnit">GiB</span>
+              <button class="btn" id="saveInterruptedCacheLimit" type="submit">保存</button>
+            </div>
+            <p class="hint" id="interruptedCacheLimitHint">0 关闭自动清理。下次冷启动时从较旧的缓存开始清理，始终保留最新一条闲置缓存。正在下载的缓存不计入上限。</p>
+            <p class="hint feedback" id="interruptedCacheLimitMessage" role="status"></p>
+          </form>
         </div>
       </div>
     </div>
@@ -479,22 +532,24 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     <div class="settings-panel" id="networkPanel" inert>
       <div>
         <div class="settings-content">
-          <div class="proxy-fields" id="proxyFields">
-            <div class="proxy-mode">
-              <div class="settings-field proxy-type">
-                <span id="proxySchemeLabel">代理类型</span>
-                <select id="proxyScheme" aria-labelledby="proxySchemeLabel" aria-describedby="proxyHint" hidden>
-                  <option value="http">HTTP</option><option value="socks5">SOCKS5</option>
-                </select>
-              </div>
+          <div class="proxy-fields" id="proxyFields" role="group" aria-labelledby="proxyGroupHeading">
+            <div class="proxy-group-header">
+              <h3 class="network-group-heading" id="proxyGroupHeading">代理</h3>
               <label class="switch-row labeled-switch">启用代理<input type="checkbox" role="switch" id="proxyEnabled" aria-describedby="vpnHint"></label>
+            </div>
+            <div class="settings-field proxy-type">
+              <span id="proxySchemeLabel">代理类型</span>
+              <select id="proxyScheme" aria-labelledby="proxySchemeLabel" aria-describedby="proxyHint" hidden>
+                <option value="http">HTTP</option><option value="socks5">SOCKS5</option>
+              </select>
             </div>
             <label for="proxyAddress">代理地址<input class="text-input" id="proxyAddress" type="text" inputmode="url" maxlength="253" placeholder="IP 或主机名" autocomplete="off" spellcheck="false" aria-describedby="proxyHint"></label>
             <label for="proxyPort">端口<input class="text-input" id="proxyPort" type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="proxyHint"></label>
             <p class="hint" id="proxyHint">填写手机能访问的代理地址和端口。</p>
+            <p class="note" id="proxyNote" role="alert"></p>
           </div>
-          <p class="note" id="proxyNote" role="alert"></p>
-          <div class="transfer-fields" id="transferFields" hidden>
+          <div class="transfer-fields" id="transferFields" role="group" aria-labelledby="transferGroupHeading" hidden>
+            <h3 class="network-group-heading" id="transferGroupHeading">下载传输</h3>
             <label class="settings-field rate-field" for="rateLimit">下载限速（KiB/s）<input class="text-input" id="rateLimit" type="text" inputmode="numeric" maxlength="6" value="0" autocomplete="off" aria-describedby="rateLimitHint transferNote"></label>
             <p class="hint feedback" id="rateLimitHint">0 表示不限速。修改后对下一批任务生效。</p>
             <label class="settings-field rate-field fragment-field" for="fragments">分片并发数（1–16）<input class="text-input" id="fragments" type="text" inputmode="numeric" maxlength="2" value="1" autocomplete="off" aria-describedby="fragmentHint transferNote"></label>
@@ -514,50 +569,40 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     <div class="settings-panel" id="cookieList" inert>
       <div>
         <div class="settings-content">
+          <div class="cookie-actions" id="browserCookieTools" hidden>
+            <button type="button" class="btn" id="browserCookiePair">配对浏览器</button>
+            <button type="button" class="btn" id="browserCookieGuide" hidden>配对教程</button>
+            <button type="button" class="btn" id="browserCookieCancel" hidden>取消获取</button>
+          </div>
           <div class="cookie-entry" data-cookie-platform="bilibili">
             <div class="cookie-head">
               <h3>B 站</h3>
-              <span class="hint" id="biliCookieStatus" data-cookie-status>未配置</span>
               <label class="switch-row"><input type="checkbox" role="switch" id="biliCookieEnabled" data-cookie-enabled aria-label="使用 B 站 Cookie" aria-describedby="cookieHint" disabled></label>
             </div>
             <div class="cookie-actions">
+              <button type="button" class="btn" data-cookie-fetch aria-label="从浏览器获取 B 站 Cookie" hidden disabled>获取 Cookie</button>
               <button type="button" class="btn" id="biliCookieImport" data-cookie-import aria-label="为 B 站导入 cookies.txt" disabled>导入 cookies.txt</button>
               <button type="button" class="btn" id="biliCookieRemove" data-cookie-remove aria-label="移除 B 站 Cookie" hidden disabled>移除</button>
             </div>
+            <p class="hint cookie-feedback" id="biliCookieStatus" data-cookie-status role="status">未导入 B 站 Cookie</p>
             <p class="hint cookie-feedback" id="biliCookieNote" data-cookie-note role="status"></p>
             <p class="note" data-cookie-toggle-note role="alert"></p>
           </div>
           <div class="cookie-entry" data-cookie-platform="youtube">
             <div class="cookie-head">
               <h3>YouTube</h3>
-              <span class="hint" id="youtubeCookieStatus" data-cookie-status>未配置</span>
               <label class="switch-row"><input type="checkbox" role="switch" id="youtubeCookieEnabled" data-cookie-enabled aria-label="使用 YouTube Cookie" aria-describedby="cookieHint" disabled></label>
             </div>
             <div class="cookie-actions">
+              <button type="button" class="btn" data-cookie-fetch aria-label="从浏览器获取 YouTube Cookie" hidden disabled>获取 Cookie</button>
               <button type="button" class="btn" id="youtubeCookieImport" data-cookie-import aria-label="为 YouTube 导入 cookies.txt" disabled>导入 cookies.txt</button>
               <button type="button" class="btn" id="youtubeCookieRemove" data-cookie-remove aria-label="移除 YouTube Cookie" hidden disabled>移除</button>
             </div>
+            <p class="hint cookie-feedback" id="youtubeCookieStatus" data-cookie-status role="status">未导入 YouTube Cookie</p>
             <p class="hint cookie-feedback" id="youtubeCookieNote" data-cookie-note role="status"></p>
             <p class="note" data-cookie-toggle-note role="alert"></p>
           </div>
           <p class="hint cookie-feedback" id="cookieBusy" role="status">请在安卓应用内导入。</p>
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="card settings-card" id="toolboxSection" aria-labelledby="toolboxHeading" hidden>
-    <div class="settings-row">
-      <h2 id="toolboxHeading"><button type="button" class="settings-disclosure" id="toolboxDisclosure" aria-controls="toolboxPanel" aria-expanded="false">工具箱</button></h2>
-    </div>
-    <div class="settings-panel" id="toolboxPanel" inert>
-      <div>
-        <div class="settings-content">
-          <button type="button" class="btn" id="openDownloadDirectory" hidden>打开下载目录</button>
-          <p class="hint feedback" id="toolNote" role="status"></p>
-          <dl class="hint tool-versions" id="toolVersions" hidden>
-            <dt>应用版本</dt><dd id="appVersion"></dd>
-            <dt>yt-dlp 版本</dt><dd id="engineVersion"></dd>
-          </dl>
         </div>
       </div>
     </div>
@@ -641,11 +686,18 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
         <p>单独提交 B 站多 P 或 YouTube 播放列表链接，可以先勾选分集。「队列详情」会显示每条的状态。点「跳过当前条」会继续下一条，也可以停止整个队列。</p>
       </div>
     </details>
+    <details class="guide-topic" id="interruptedDownloadsHelp" hidden>
+      <summary>下载中断后如何继续</summary>
+      <div class="guide-copy">
+        <p>在下载页展开「未完成下载」，点「继续下载」。B 站或 YouTube 点播链接重新解析后，若能匹配原视频和格式，应用会尝试从已下载的位置继续。点「删除缓存」可清理该项缓存。</p>
+        <p id="interruptedCacheLimitHelp" hidden>在「设置 → 下载与存储」可保存「未完成缓存上限」。填 0 关闭自动清理，或设置 1–10240 GiB。应用进程下次启动时清理较早的未完成缓存，保留最新一条。</p>
+      </div>
+    </details>
     <details class="guide-topic">
       <summary>Cookie 与网络</summary>
       <div class="guide-copy">
         <p>遇到登录验证时，先在浏览器确认账号能播放该视频，再到「设置 → 平台 Cookie」为对应平台导入 Netscape 格式的 cookies.txt，并打开该平台的开关。「已配置」表示文件已导入。</p>
-        <p>手机 VPN 能正常访问平台时，通常关闭手动代理。需要代理时，在「网络与代理」填写手机能访问的 HTTP 或 SOCKS5 地址和端口。下载限速和分片并发可独立设置。</p>
+        <p>手机 VPN 能正常访问平台时，通常关闭手动代理。需要代理时，在「网络与代理 → 代理」填写手机能访问的 HTTP 或 SOCKS5 地址和端口。「下载传输」里的限速和分片并发在关闭代理时也有效。</p>
       </div>
     </details>
     <details class="guide-topic">
@@ -668,13 +720,13 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
       <summary>画质或字幕不可用</summary>
       <div class="guide-copy">
         <p>画质不可用时可试「自动」或较低画质。视频保存为 MP4，独立音频按下载选项中选择的格式保存。</p>
-        <p>开启「同时下载字幕」后，下载单条视频时可按语言勾选人工字幕、自动生成或翻译的字幕，也可跳过。一次下载多条时保存可用的人工字幕。字幕以独立 SRT 文件保存在视频旁。</p>
+        <p>开启「同时下载字幕」后，单条链接可按语言勾选人工字幕、自动生成或翻译的字幕，也可跳过。一次下载多条时保存可用的人工字幕。只输出音频时也可下载字幕，字幕以独立 SRT 文件保存。</p>
       </div>
     </details>
     <details class="guide-topic">
       <summary>找不到下载的文件</summary>
       <div class="guide-copy">
-        <p>在「历史」找到对应记录，点「打开文件位置」。在「设置 → 下载目录」可选择保存位置。默认目录为「下载 / 多平台下载」。</p>
+        <p>在「历史」找到对应记录，点「打开文件位置」。在「设置 → 下载与存储」可选择或打开下载目录。默认目录为「下载 / 多平台下载」。</p>
         <p>默认按平台和作者分类，在平台目录下再按作者分文件夹。也可选「不分类」「按平台」或「按输出模式」。</p>
         <p>在历史页顶部可用「平台」「作者」下拉菜单和标题搜索来筛选记录，也可勾选多条记录批量删除。开启「删除记录时同时删除本地文件」后，可一并删除关联的视频、音频、封面和字幕。</p>
       </div>
@@ -709,6 +761,7 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     <details class="guide-topic">
       <summary>近期更新</summary>
       <div class="guide-copy">
+        <p>1.2.0 新增断点续传、未完成缓存上限、MP3 和浏览器 Cookie 配对。目录和缓存设置集中在「下载与存储」。</p>
         <p>1.1.0 新增四种音画输出、可选音频格式、封面和字幕轨道选择、自选下载目录，以及历史筛选和批量删除。</p>
         <p>本版还补充分集标题和多文件下载进度，并修复本地文件已被移除时无法联动删除历史的问题。</p>
       </div>
@@ -809,6 +862,46 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     <button type="button" class="btn" id="historyDeleteConfirm">确认删除</button>
   </div>
 </dialog>
+<dialog class="card history-delete-dialog" id="interruptedDeleteDialog" aria-labelledby="interruptedDeleteHeading"
+  aria-describedby="interruptedDeleteTitle interruptedDeleteEffect">
+  <div class="collection-header">
+    <h2 id="interruptedDeleteHeading">删除下载缓存</h2>
+  </div>
+  <div class="history-delete-content">
+    <p id="interruptedDeleteTitle"></p>
+    <p id="interruptedDeleteEffect">删除后无法使用这份缓存续传。</p>
+  </div>
+  <div class="collection-footer collection-actions">
+    <button type="button" class="btn" id="interruptedDeleteCancel" autofocus>取消</button>
+    <button type="button" class="btn" id="interruptedDeleteConfirm">确认删除</button>
+  </div>
+</dialog>
+<dialog class="card quality-dialog" id="qualityPromptDialog" aria-labelledby="qualityPromptTitle"
+  aria-describedby="qualityPromptResolution qualityPromptDetail">
+  <div class="collection-header">
+    <h2 id="qualityPromptTitle">确认下载画质</h2>
+    <p class="hint" id="qualityPromptResolution"></p>
+    <p class="hint" id="qualityPromptDetail" hidden></p>
+    <p class="note" id="qualityPromptError" role="alert"></p>
+  </div>
+  <div class="collection-footer collection-actions">
+    <button type="button" class="btn" id="qualityPromptCancel" autofocus>取消</button>
+    <button type="button" class="btn primary" id="qualityPromptContinue">继续下载</button>
+  </div>
+</dialog>
+<dialog class="card quality-dialog" id="batchQualityDialog" aria-labelledby="batchQualityTitle"
+  aria-describedby="batchQualityDetail">
+  <div class="collection-header">
+    <h2 id="batchQualityTitle">队列画质选项</h2>
+    <p class="hint" id="batchQualityDetail"></p>
+    <p class="note" id="batchQualityError" role="alert"></p>
+  </div>
+  <div class="collection-footer collection-actions">
+    <button type="button" class="btn" id="batchQualityCancel" autofocus>取消</button>
+    <button type="button" class="btn" id="batchQualitySkip">跳过该条</button>
+    <button type="button" class="btn primary" id="batchQualityAllow">允许降档</button>
+  </div>
+</dialog>
 <template id="settingsPicker">
   <div class="settings-picker">
     <button type="button" class="btn settings-picker-toggle" aria-expanded="false"><span></span></button>
@@ -859,11 +952,14 @@ document.addEventListener("pointercancel", event => {
 });
 const bridge = window.Downloader || null;
 const hasCookieBridge = typeof bridge?.setPlatformCookiesEnabled === "function";
+const browserCookiePrototype = hasCookieBridge ? window.BrowserCookiePrototype : null;
 const hasCollectionBridge = typeof bridge?.inspectCollection === "function" &&
   typeof bridge.collectionState === "function" && typeof bridge.cancelCollection === "function";
 const hasSubtitleBridge = typeof bridge?.inspectSubtitles === "function" &&
   typeof bridge.subtitleState === "function" && typeof bridge.cancelSubtitles === "function" &&
   typeof bridge.startWithSubtitles === "function";
+const hasQualityPreflight = typeof bridge?.resolveQualityPrompt === "function" &&
+  typeof bridge.setNextBatchQualityPolicy === "function";
 const hasLinksImport = typeof bridge?.importLinks === "function" && typeof bridge.linksImportState === "function";
 const hasDownloadDefaults = typeof bridge?.downloadDefaults === "function" && typeof bridge.saveDownloadDefaults === "function";
 const hasDownloadPresets = hasDownloadDefaults && typeof bridge.downloadPresets === "function" &&
@@ -871,6 +967,10 @@ const hasDownloadPresets = hasDownloadDefaults && typeof bridge.downloadPresets 
 const hasFanbox = typeof bridge?.inspectFanbox === "function" && typeof bridge.archiveFanbox === "function" &&
   typeof bridge.cancelFanbox === "function" && typeof bridge.fanboxState === "function";
 const hasDownloadDirectory = typeof bridge?.openDownloadDirectory === "function";
+const hasInterruptedDownloads = typeof bridge?.interruptedDownloads === "function" &&
+  typeof bridge.resumeInterruptedDownload === "function" && typeof bridge.deleteInterruptedDownload === "function";
+const hasInterruptedCacheLimit = typeof bridge?.interruptedCacheLimit === "function" &&
+  typeof bridge.saveInterruptedCacheLimit === "function";
 const canReadDownloadDestination = typeof bridge?.downloadDestination === "function";
 const hasHistoryDelete = typeof bridge?.deleteDownloadHistory === "function";
 const hasDownloadDestination = canReadDownloadDestination &&
@@ -880,19 +980,23 @@ const hasEngineInfo = typeof bridge?.engineInfo === "function";
 const cookieList = byId("cookieList");
 const cookieControls = Array.from(cookieList.querySelectorAll("[data-cookie-platform]"), row => ({
   platform: row.dataset.cookiePlatform,
+  label: row.querySelector("h3").textContent,
   enabled: row.querySelector("[data-cookie-enabled]"),
   toggleNote: row.querySelector("[data-cookie-toggle-note]"),
   status: row.querySelector("[data-cookie-status]"),
+  fetchButton: row.querySelector("[data-cookie-fetch]"),
   importButton: row.querySelector("[data-cookie-import]"),
   removeButton: row.querySelector("[data-cookie-remove]"),
   note: row.querySelector("[data-cookie-note]"),
 }));
 byId("transferFields").hidden = !hasDownloadDefaults;
 byId("settingsPresets").hidden = !hasDownloadPresets;
-byId("downloadDestinationSection").hidden = !hasDownloadDestination;
+byId("downloadDestinationSection").hidden = !hasDownloadDestination && !hasDownloadDirectory && !hasInterruptedCacheLimit;
+byId("downloadDirectoryControls").hidden = !hasDownloadDestination && !hasDownloadDirectory;
 byId("historyDeleteFilesOption").hidden = !hasHistoryDelete;
-byId("toolboxSection").hidden = !hasDownloadDirectory && !hasEngineInfo;
 byId("fanboxSection").hidden = !hasFanbox;
+byId("interruptedDownloadsHelp").hidden = !hasInterruptedDownloads;
+byId("interruptedCacheLimitHelp").hidden = !hasInterruptedCacheLimit;
 const settingsDirectory = byId("settingsDirectory");
 const settingsItems = new Map(Array.from(settingsDirectory.querySelectorAll("[data-settings-target]"),
   item => [item.dataset.settingsTarget, item]));
@@ -1045,8 +1149,12 @@ const collectionDialog = byId("collectionDialog");
 const collectionList = byId("collectionList");
 const subtitleDialog = byId("subtitleDialog");
 const subtitleList = byId("subtitleList");
+const qualityPromptDialog = byId("qualityPromptDialog");
+const batchQualityDialog = byId("batchQualityDialog");
 let collectionRequest;
 let subtitleRequest;
+let qualityPromptAnswered = false;
+let batchQualityRequest;
 let selectedHeight = 0;
 let selectedOutputMode = "video";
 let selectedAudioFormat = "m4a";
@@ -1079,6 +1187,15 @@ const historyDeleteConfirm = byId("historyDeleteConfirm");
 const historyDeleteCancel = byId("historyDeleteCancel");
 let historyDeleteRequest;
 let historyDeleteRunning = false;
+const interruptedPanel = byId("interruptedDownloadsPanel");
+const interruptedList = byId("interruptedDownloadsList");
+const interruptedDeleteDialog = byId("interruptedDeleteDialog");
+const interruptedRows = new Map();
+let interruptedDeleteId;
+let interruptedBusy;
+let interruptedRevision;
+let interruptedPayload;
+let interruptedActionError = "";
 const settingsSubpages = [
   {key:"help", view:byId("helpView"), heading:byId("helpHeading"), entry:byId("openHelp")},
   {key:"about", view:byId("aboutView"), heading:byId("aboutHeading"), entry:byId("openAbout")},
@@ -1395,11 +1512,18 @@ historyDeleteConfirm.addEventListener("click", async () => {
   if (historyDeleteRequest === request) dismissHistoryDelete();
 });
 function renderView(moveFocus = false) {
+  if (qualityPromptDialog.open && history.state?.qualityPrompt !== true) answerQualityPrompt(false);
+  if (batchQualityRequest && history.state?.batchQuality !== true) closeBatchQuality();
   if (subtitleRequest && history.state?.subtitle !== true) closeSubtitle();
   if (collectionRequest && history.state?.collection !== true) closeCollection();
   if (historyDeleteRunning && history.state?.historyDelete !== true) {
     history.pushState({history:true, historyDelete:true}, "", "#history-delete");
     return;
+  }
+  const closingInterruptedDelete = history.state?.interruptedDelete !== true ? interruptedDeleteId : undefined;
+  if (closingInterruptedDelete) {
+    interruptedDeleteId = undefined;
+    interruptedDeleteDialog.close();
   }
   const settingsOpen = history.state?.settings === true;
   if (!settingsOpen) closeSettingsPicker();
@@ -1413,6 +1537,7 @@ function renderView(moveFocus = false) {
   const previousSubpage = settingsSubpages.find(({view}) => !view.hidden);
   const subpage = settingsSubpages.find(({key}) => history.state?.[key] === true);
   const downloadOpen = !settingsOpen && !historyOpen && !subpage;
+  const returningToDownloads = downloadOpen && byId("downloadView").hidden;
   byId("downloadView").hidden = !downloadOpen;
   byId("settingsView").hidden = !settingsOpen;
   historyView.hidden = !historyOpen;
@@ -1432,7 +1557,12 @@ function renderView(moveFocus = false) {
     historyPayload = undefined;
     showHistoryNote("");
   }
+  if (returningToDownloads && hasInterruptedDownloads) refreshInterruptedDownloads();
   if (moveFocus) {
+    if (downloadOpen && closingInterruptedDelete) {
+      focusInterruptedAction(closingInterruptedDelete, "delete");
+      return;
+    }
     if (historyOpen && wasHistoryOpen && closingDelete) {
       const control = historySelectionMode ? (historyBulkDelete.disabled ? historyBulkToggle : historyBulkDelete)
         : historyItems.get(closingDelete.ids[0])?.row.querySelector("[data-history-delete]") ?? historyHeading;
@@ -1476,9 +1606,13 @@ function render(state, importingLinks = false) {
   }
   byId("phase").textContent = phase;
   if (byId("detail").textContent !== state.detail) byId("detail").textContent = state.detail;
+  const notice = byId("downloadNotice");
+  const noticeText = state.busy && typeof state.downloadNotice === "string" ? state.downloadNotice : "";
+  notice.hidden = !noticeText;
+  if (notice.textContent !== noticeText) notice.textContent = noticeText;
   const value = Number(state.percent);
   const determinate = Boolean(state.busy) && value >= 0;
-  byId("progress").hidden = !state.busy;
+  byId("progress").hidden = !state.busy || Boolean(state.qualityPrompt);
   if (determinate) byId("progress").value = value;
   else byId("progress").removeAttribute("value");
   byId("percent").hidden = !determinate;
@@ -1588,13 +1722,12 @@ function renderDownloadOptions() {
   qualityChoices.hidden = audioOnly;
   videoCodecPicker.hidden = audioOnly;
   if (audioOnly) videoCodecPicker.open = false;
-  byId("subtitleOption").hidden = audioOnly;
-  byId("subtitleHint").hidden = !hasSubtitleBridge || audioOnly || !downloadSubtitles.checked;
+  byId("subtitleHint").hidden = !hasSubtitleBridge || !downloadSubtitles.checked;
   for (const button of qualityButtons) button.disabled = audioOnly || locked;
   for (const button of outputModeButtons.values()) button.disabled = locked;
   for (const button of audioFormatButtons.values()) button.disabled = !supportsAudioFormat || locked;
   for (const button of videoCodecButtons.values()) button.disabled = audioOnly || locked;
-  downloadSubtitles.disabled = audioOnly || locked;
+  downloadSubtitles.disabled = locked;
   downloadCover.disabled = locked;
   const quality = qualityValue.textContent;
   const mode = outputModeButtons.get(selectedOutputMode).dataset.label;
@@ -1607,7 +1740,7 @@ function renderDownloadOptions() {
     extraOptions.push(audioFormatButtons.get(selectedAudioFormat).textContent);
   }
   if (!audioOnly && selectedVideoCodec !== "auto") extraOptions.push(videoCodecButtons.get(selectedVideoCodec).textContent);
-  if (!audioOnly && downloadSubtitles.checked) extraOptions.push("字幕");
+  if (downloadSubtitles.checked) extraOptions.push("字幕");
   if (downloadCover.checked) extraOptions.push("封面");
   const extraText = extraOptions.length ? extraOptions.join(" · ") : "默认";
   if (moreOptionsValue.textContent !== extraText) moreOptionsValue.textContent = extraText;
@@ -1646,7 +1779,7 @@ function renderBatchItems(items) {
   if (key === batchItemsKey) return;
   batchItemsKey = key;
   if (details.hidden) details.open = false;
-  byId("batchList").replaceChildren(...items.map(({url, status}) => {
+  byId("batchList").replaceChildren(...items.map(({url, status, note}) => {
     const item = document.createElement("li");
     const label = document.createElement("span");
     label.className = "batch-status";
@@ -1656,10 +1789,16 @@ function renderBatchItems(items) {
     link.className = "batch-url";
     link.textContent = url;
     item.append(label, link);
+    if (note) {
+      const message = document.createElement("p");
+      message.className = "hint batch-note";
+      message.textContent = note;
+      item.append(message);
+    }
     return item;
   }));
 }
-function readNative() {
+function readNative(forceInterruptedRefresh = false) {
   const state = JSON.parse(bridge.snapshot());
   let linksImport;
   if (hasLinksImport) {
@@ -1667,6 +1806,15 @@ function readNative() {
     catch {}
   }
   render(state, linksImport?.busy === true);
+  if (hasInterruptedDownloads) {
+    const busy = Boolean(state.busy || linksImport?.busy);
+    if (forceInterruptedRefresh || interruptedBusy !== busy || interruptedRevision !== state.interruptedRevision) {
+      interruptedBusy = busy;
+      interruptedRevision = state.interruptedRevision;
+      refreshInterruptedDownloads();
+    }
+  }
+  if (hasQualityPreflight) refreshQualityPrompt(state.qualityPrompt);
   if (linksImport) refreshLinksImport(linksImport);
   if (canReadDownloadDestination) refreshDownloadDestination(state.busy);
   if (hasCookieBridge) renderCookies(state.busy);
@@ -1679,22 +1827,49 @@ function renderCookies(downloadBusy) {
   const states = cookieControls.map(({platform}) => JSON.parse(bridge.cookieState(platform)));
   const cookieBusy = states.some(state => state.busy);
   const busy = downloadBusy || cookieBusy;
-  for (const [i, {enabled, status, importButton, removeButton, note}] of cookieControls.entries()) {
+  const fetching = Boolean(browserCookiePrototype?.currentPlatform());
+  for (const [i, {label, enabled, status, fetchButton, importButton, removeButton, note}] of cookieControls.entries()) {
     const state = states[i];
     enabled.checked = state.enabled === true;
     enabled.disabled = busy;
-    status.textContent = state.configured ? "已配置" : "未配置";
+    const importStatus = (state.configured ? "已导入 " : "未导入 ") + label + " Cookie";
+    if (status.textContent !== importStatus) status.textContent = importStatus;
+    fetchButton.disabled = busy;
     importButton.disabled = busy;
     removeButton.hidden = !state.configured;
     removeButton.disabled = busy || !state.configured;
-    if (note.textContent !== state.message) note.textContent = state.message;
+    const message = state.message === importStatus + "。" ? "" : state.message ?? "";
+    if (note.textContent !== message) note.textContent = message;
+  }
+  if (browserCookiePrototype) {
+    byId("browserCookiePair").disabled = busy;
+    byId("browserCookieCancel").hidden = !fetching;
   }
   const busyNote = byId("cookieBusy");
-  const message = downloadBusy ? "当前任务结束后可更改 Cookie。" : cookieBusy ? "正在处理 Cookie…" : "";
+  const message = fetching ? "正在等待浏览器回传 Cookie…" :
+    downloadBusy ? "当前任务结束后可更改 Cookie。" : cookieBusy ? "正在处理 Cookie…" : "";
   if (busyNote.textContent !== message) busyNote.textContent = message;
 }
 if (hasCookieBridge) {
-  for (const {platform, enabled, toggleNote, importButton, removeButton} of cookieControls) {
+  if (browserCookiePrototype) {
+    byId("browserCookieTools").hidden = false;
+    byId("browserCookiePair").addEventListener("click", () => browserCookiePrototype.pair());
+    if (typeof browserCookiePrototype.showGuide === "function") {
+      const guideButton = byId("browserCookieGuide");
+      guideButton.hidden = false;
+      guideButton.addEventListener("click", () => browserCookiePrototype.showGuide());
+    }
+    byId("browserCookieCancel").addEventListener("click", () => browserCookiePrototype.cancel());
+  }
+  for (const {platform, enabled, toggleNote, fetchButton, importButton, removeButton} of cookieControls) {
+    if (browserCookiePrototype) {
+      fetchButton.hidden = false;
+      fetchButton.addEventListener("click", () => {
+        toggleNote.textContent = "";
+        browserCookiePrototype.fetch(platform);
+        readNative();
+      });
+    }
     enabled.addEventListener("change", () => {
       toggleNote.textContent = bridge.setPlatformCookiesEnabled(platform, enabled.checked);
       readNative();
@@ -1772,6 +1947,158 @@ function setFeedback(id, message, error = false) {
   const note = byId(id);
   if (note.textContent !== message) note.textContent = message;
   note.dataset.error = String(error);
+}
+function formatCacheSize(bytes) {
+  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+  let unit = 0;
+  while (bytes >= 1024 && unit < units.length - 1) {
+    bytes /= 1024;
+    unit++;
+  }
+  return `${Number(bytes.toFixed(1))} ${units[unit]}`;
+}
+function focusInterruptedAction(id, action) {
+  const button = interruptedRows.get(id)?.querySelector(`[data-interrupted-action="${action}"]`);
+  const control = interruptedPanel.hidden ? byId("url") : button && !button.disabled ? button : byId("interruptedDownloadsSummary");
+  control.focus({preventScroll:true});
+}
+function refreshInterruptedDownloads() {
+  let readError = "";
+  try {
+    const payload = bridge.interruptedDownloads();
+    if (payload !== interruptedPayload) {
+      const data = JSON.parse(payload);
+      if (!Array.isArray(data)) throw new Error("Invalid interrupted downloads");
+      const records = data.filter(item => typeof item?.id === "string" && item.id &&
+        typeof item.url === "string" && typeof item.title === "string" && Number.isFinite(item.bytes) && item.bytes >= 0);
+      const active = document.activeElement;
+      const focusedRow = active?.closest("[data-interrupted-id]");
+      const rows = records.map(item => {
+        const row = byId("interruptedDownloadItem").content.firstElementChild.cloneNode(true);
+        row.dataset.interruptedId = item.id;
+        const title = item.title || item.url || "未命名下载";
+        row.querySelector("h3").textContent = title;
+        const link = row.querySelector("[data-interrupted-url]");
+        link.textContent = item.url;
+        link.hidden = !item.url || item.url === title;
+        row.querySelector("[data-interrupted-size]").textContent = `已保存 ${formatCacheSize(item.bytes)}`;
+        row.querySelector('[data-interrupted-action="resume"]').disabled = interruptedBusy;
+        return row;
+      });
+      interruptedRows.clear();
+      for (const row of rows) interruptedRows.set(row.dataset.interruptedId, row);
+      interruptedList.replaceChildren(...rows);
+      const size = records.reduce((total, item) => total + item.bytes, 0);
+      byId("interruptedDownloadsCount").textContent = rows.length ? `${rows.length} 项 · ${formatCacheSize(size)}` : "";
+      interruptedPayload = payload;
+      interruptedPanel.hidden = false;
+      if (focusedRow && interruptedRows.has(focusedRow.dataset.interruptedId)) {
+        focusInterruptedAction(focusedRow.dataset.interruptedId, active.dataset.interruptedAction);
+      }
+    }
+  } catch {
+    readError = "无法读取未完成下载，请刷新重试。";
+  }
+  for (const button of interruptedList.querySelectorAll('[data-interrupted-action="resume"]')) {
+    button.disabled = Boolean(interruptedBusy);
+  }
+  const message = [interruptedActionError, readError].filter(Boolean).join(" ");
+  setFeedback("interruptedDownloadsMessage", message, Boolean(message));
+  interruptedPanel.hidden = interruptedRows.size === 0 && !message;
+  if (interruptedPanel.hidden) {
+    if (interruptedPanel.contains(document.activeElement)) byId("url").focus({preventScroll:true});
+    interruptedPanel.open = false;
+  }
+}
+function runInterruptedAction(id, action) {
+  const resume = action === "resume";
+  const fallback = resume ? "无法继续下载，请重试。" : "无法删除下载缓存，请重试。";
+  let result = fallback;
+  try {
+    if (resume) {
+      const proxy = byId("proxyEnabled").checked;
+      const address = byId("proxyAddress").value.trim();
+      const port = byId("proxyPort").value.trim();
+      const scheme = proxyScheme.value;
+      const rateLimitKiB = currentRateLimit();
+      const fragments = currentFragments();
+      if (proxy && !validProxy(scheme, address, port)) {
+        openSettings();
+        byId("proxyNote").textContent = "请输入有效的代理地址和端口（1–65535）。";
+        jumpToSettingsSection(byId("proxyDisclosure"));
+        return;
+      }
+      if (!checkTransferSettings(rateLimitKiB, fragments)) return;
+      result = bridge.resumeInterruptedDownload(id, proxy, address, port, scheme, rateLimitKiB, fragments) ?? fallback;
+    } else result = bridge.deleteInterruptedDownload(id) ?? fallback;
+  } catch {}
+  interruptedActionError = result;
+  readNative(true);
+}
+if (hasInterruptedDownloads) {
+  byId("interruptedDownloadsRefresh").addEventListener("click", () => {
+    interruptedActionError = "";
+    refreshInterruptedDownloads();
+  });
+  interruptedList.addEventListener("click", event => {
+    const button = event.target.closest("[data-interrupted-action]");
+    if (!button || button.disabled) return;
+    const row = button.closest("[data-interrupted-id]");
+    const id = row.dataset.interruptedId;
+    if (button.dataset.interruptedAction === "resume") {
+      if (!interruptedBusy) runInterruptedAction(id, "resume");
+      return;
+    }
+    if (interruptedDeleteId) return;
+    interruptedDeleteId = id;
+    byId("interruptedDeleteTitle").textContent = row.querySelector("h3").textContent;
+    history.pushState({interruptedDelete:true}, "", "#interrupted-delete");
+    interruptedDeleteDialog.showModal();
+    byId("interruptedDeleteCancel").focus();
+  });
+  function dismissInterruptedDelete() {
+    if (history.state?.interruptedDelete) history.back();
+  }
+  interruptedDeleteDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    dismissInterruptedDelete();
+  });
+  byId("interruptedDeleteCancel").addEventListener("click", dismissInterruptedDelete);
+  byId("interruptedDeleteConfirm").addEventListener("click", () => {
+    if (!interruptedDeleteId) return;
+    runInterruptedAction(interruptedDeleteId, "delete");
+    dismissInterruptedDelete();
+  });
+}
+if (hasInterruptedCacheLimit) {
+  const form = byId("interruptedCacheLimitForm");
+  const input = byId("interruptedCacheLimit");
+  const messageId = "interruptedCacheLimitMessage";
+  const validLimit = value => Number.isInteger(value) && value >= Number(input.min) && value <= Number(input.max);
+  form.hidden = false;
+  try {
+    const limit = bridge.interruptedCacheLimit();
+    if (!validLimit(limit)) throw new Error("Invalid interrupted cache limit");
+    input.value = String(limit);
+  } catch {
+    input.value = "";
+    setFeedback(messageId, "无法读取未完成缓存上限。", true);
+  }
+  input.addEventListener("input", () => setFeedback(messageId, ""));
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const value = input.valueAsNumber;
+    if (!validLimit(value)) {
+      setFeedback(messageId, "请输入 0–10240 GiB 的整数。", true);
+      input.focus();
+      return;
+    }
+    const fallback = "无法保存未完成缓存上限，请重试。";
+    let result = fallback;
+    try { result = bridge.saveInterruptedCacheLimit(value) ?? fallback; }
+    catch {}
+    setFeedback(messageId, result || "已保存。", Boolean(result));
+  });
 }
 function refreshLinksImport({revision, busy, text, message}) {
   const previous = linksImportRevision;
@@ -1955,7 +2282,7 @@ function checkTransferSettings(rateLimitKiB, fragments) {
 function savedOutputOptions({height, outputMode, subtitles, audioFormat, cover}) {
   const legacyAudio = height === -3;
   const mode = legacyAudio ? "audio" : outputModeButtons.has(outputMode) ? outputMode : "video";
-  return {height:legacyAudio ? 0 : height, outputMode:mode, subtitles:subtitles === true && mode !== "audio",
+  return {height:legacyAudio ? 0 : height, outputMode:mode, subtitles:subtitles === true,
     audioFormat:audioFormatButtons.has(audioFormat) ? audioFormat : "m4a", cover:cover === true};
 }
 function applyDownloadOptions(options) {
@@ -2163,6 +2490,9 @@ function refreshDownloadDestination(busy) {
   }
 }
 if (hasDownloadDestination) {
+  for (const id of ["downloadDestinationLabel", "chooseDownloadDestination", "resetDownloadDestination", "downloadClassificationField"]) {
+    byId(id).hidden = false;
+  }
   function changeDestination(action, fallback) {
     try { destinationError = action() ?? ""; }
     catch { destinationError = fallback; }
@@ -2182,17 +2512,14 @@ if (hasDownloadDirectory) {
   const button = byId("openDownloadDirectory");
   button.hidden = false;
   button.addEventListener("click", () => {
-    setFeedback("toolNote", "");
+    setFeedback("openDownloadDirectoryNote", "");
     try { bridge.openDownloadDirectory(); }
-    catch { setFeedback("toolNote", "暂时无法打开下载目录。", true); }
+    catch { setFeedback("openDownloadDirectoryNote", "暂时无法打开下载目录。", true); }
   });
 }
 if (hasEngineInfo) {
   try {
     const {appVersion, engineVersion} = JSON.parse(bridge.engineInfo());
-    byId("toolVersions").hidden = !appVersion && !engineVersion;
-    byId("appVersion").textContent = appVersion || "未知";
-    byId("engineVersion").textContent = engineVersion || "未知";
     byId("aboutAppVersion").textContent = appVersion || "未读取";
     byId("aboutEngineVersion").textContent = engineVersion || "未读取";
   } catch {}
@@ -2315,6 +2642,89 @@ function startNative(value, options, selectedSubtitles = null) {
     : bridge.startWithSubtitles(...args, JSON.stringify(selectedSubtitles));
   readNative();
 }
+function qualityLabel(height) {
+  return qualityButtons.find(button => Number(button.dataset.height) === height)?.textContent ?? "所选档位";
+}
+function closeQualityPrompt() {
+  qualityPromptDialog.close();
+  if (history.state?.qualityPrompt) history.back();
+}
+function refreshQualityPrompt(prompt) {
+  if (!prompt) {
+    qualityPromptAnswered = false;
+    if (qualityPromptDialog.open) closeQualityPrompt();
+    return;
+  }
+  if (qualityPromptAnswered || document.querySelector("dialog[open]") ||
+      history.state?.collection || history.state?.subtitle) return;
+  const dimensions = prompt.width > 0 && prompt.actualHeight > 0 ? `${prompt.width}×${prompt.actualHeight}` : "";
+  const frameRate = Number.isFinite(prompt.fps) && prompt.fps > 0 ? `${Math.round(prompt.fps * 10) / 10} fps` : "";
+  const actual = [dimensions, frameRate].filter(Boolean).join(" · ");
+  const available = actual ? `当前可下载 ${actual}` : "可以使用当前可用画质";
+  byId("qualityPromptResolution").textContent = `${qualityLabel(prompt.height)} 当前不可用，${available}。`;
+  const detail = byId("qualityPromptDetail");
+  detail.textContent = prompt.detail ?? "";
+  detail.hidden = !detail.textContent;
+  byId("qualityPromptError").textContent = "";
+  history.pushState({...history.state, qualityPrompt:true}, "", "#quality-prompt");
+  qualityPromptDialog.showModal();
+}
+function answerQualityPrompt(proceed) {
+  if (!qualityPromptDialog.open) return;
+  let message;
+  try { message = bridge.resolveQualityPrompt(proceed); }
+  catch { message = "无法提交画质选择，请重试。"; }
+  if (message) {
+    byId("qualityPromptError").textContent = message;
+    if (!history.state?.qualityPrompt) history.pushState({...history.state, qualityPrompt:true}, "", "#quality-prompt");
+  } else {
+    qualityPromptAnswered = true;
+    closeQualityPrompt();
+  }
+  readNative();
+}
+qualityPromptDialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  answerQualityPrompt(false);
+});
+byId("qualityPromptCancel").addEventListener("click", () => answerQualityPrompt(false));
+byId("qualityPromptContinue").addEventListener("click", () => answerQualityPrompt(true));
+
+function askBatchQuality(value, options) {
+  batchQualityRequest = {value, options};
+  byId("batchQualityDetail").textContent = `遇到达不到 ${qualityLabel(options.height)} 的条目时，可以下载当前可用画质或跳过该条。`;
+  byId("batchQualityError").textContent = "";
+  history.pushState({...history.state, batchQuality:true}, "", "#batch-quality");
+  batchQualityDialog.showModal();
+}
+function closeBatchQuality(historySteps = 1) {
+  batchQualityRequest = null;
+  batchQualityDialog.close();
+  if (history.state?.batchQuality) history.go(-historySteps);
+}
+function chooseBatchQuality(policy) {
+  if (!batchQualityRequest) return;
+  let message;
+  try { message = bridge.setNextBatchQualityPolicy(policy); }
+  catch { message = "无法保存本次队列的画质选择，请重试。"; }
+  if (message) {
+    byId("batchQualityError").textContent = message;
+    return;
+  }
+  const {value, options} = batchQualityRequest;
+  const fromCollection = Boolean(collectionRequest);
+  if (fromCollection) closeCollection(false);
+  closeBatchQuality(fromCollection ? 2 : 1);
+  startNative(value, options);
+}
+batchQualityDialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  closeBatchQuality();
+});
+byId("batchQualityCancel").addEventListener("click", () => closeBatchQuality());
+byId("batchQualityAllow").addEventListener("click", () => chooseBatchQuality("allow"));
+byId("batchQualitySkip").addEventListener("click", () => chooseBatchQuality("skip"));
+
 function updateCollectionSelection() {
   const choices = Array.from(collectionList.querySelectorAll("input"));
   const count = choices.filter(choice => choice.checked).length;
@@ -2526,6 +2936,11 @@ byId("subtitleRetry").addEventListener("click", inspectSubtitleTracks);
 byId("subtitleSkip").addEventListener("click", () => submitSubtitle(true));
 byId("subtitleStart").addEventListener("click", () => submitSubtitle(false));
 function submitNative(value, options, single) {
+  if (hasQualityPreflight && !single && options.outputMode !== "audio" &&
+      (options.height > 0 || options.height === -2)) {
+    askBatchQuality(value, options);
+    return;
+  }
   const pickSubtitles = hasSubtitleBridge && single && options.subtitles;
   const replacingCollection = Boolean(collectionRequest);
   if (replacingCollection) closeCollection(!pickSubtitles);
@@ -2542,7 +2957,7 @@ function submitNative(value, options, single) {
 }
 byId("downloadForm").addEventListener("submit", event => {
   event.preventDefault();
-  if (byId("start").disabled || collectionRequest || subtitleRequest) return;
+  if (byId("start").disabled || collectionRequest || subtitleRequest || batchQualityRequest) return;
   const input = byId("url").value;
   const links = videoLinks(input);
   const message = validateLinks(links);

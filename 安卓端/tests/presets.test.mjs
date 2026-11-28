@@ -235,7 +235,8 @@ test("旧版仅音频预设加载为自动画质和独立音频模式", context 
     const { element, click } = openPage(context, bridge);
     assert.equal(element("outputModeValue").textContent, "只输出音频");
     assert.equal(element("qualityChoices").hidden, true);
-    assert.equal(element("subtitleOption").hidden, true);
+    assert.equal(element("subtitleOption").hidden, false);
+    assert.equal(element("downloadSubtitles").checked, true);
     assert.equal(element("audioFormatValue").textContent, "M4A");
     assert.equal(element("downloadCover").checked, false);
     assert.deepEqual(defaultWrites, []);
@@ -244,7 +245,7 @@ test("旧版仅音频预设加载为自动画质和独立音频模式", context 
     click("openDownloadPresets");
     element("downloadPresetList").querySelectorAll(".preset-load")[1].click();
     assert.deepEqual(defaultWrites, [{
-        height: 0, subtitles: false, rateLimitKiB: 1000, videoContainer: "mp4",
+        height: 0, subtitles: true, rateLimitKiB: 1000, videoContainer: "mp4",
         videoCodec: "vp9", fragments: 3, outputMode: "audio", audioFormat: "m4a", cover: false,
     }]);
     assert.equal(element("outputModeValue").textContent, "只输出音频");

@@ -328,12 +328,16 @@ test("四种音画输出提交独立模式，音频模式保留原画质及字�
     assert.equal(audioPicker.hidden, false);
     assert.equal(page.element("audioFormatValue").textContent, "M4A");
     assert.deepEqual(Array.from(audioPicker.querySelectorAll("button"), option => option.textContent),
-        ["M4A", "FLAC", "Opus", "WAV"]);
+        ["M4A", "MP3", "FLAC", "Opus", "WAV"]);
     assert.equal(page.element("qualityChoices").hidden, true);
     assert.equal(qualityPicker.hidden, true);
-    assert.equal(page.element("subtitleOption").hidden, true);
-    assert.equal(subtitles.disabled, true);
+    assert.equal(page.element("subtitleOption").hidden, false);
+    assert.equal(subtitles.disabled, false);
+    assert.equal(moreOptionsValue.textContent, "字幕 · 封面");
     assert.equal(cover.disabled, false);
+    chooseFormat("mp3");
+    assert.equal(page.element("audioFormatValue").textContent, "MP3");
+    start.click();
     chooseFormat("flac");
     assert.equal(page.element("audioFormatValue").textContent, "FLAC");
     start.click();
@@ -364,7 +368,8 @@ test("四种音画输出提交独立模式，音频模式保留原画质及字�
     assert.deepEqual(started, [
         [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", false],
         [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", true],
-        [url, 720, false, "", "", false, 0, "mp4", "auto", "http", 1, "audio", "flac", true],
+        [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "mp3", true],
+        [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "flac", true],
         [url, 720, false, "", "", true, 0, "mp4", "av1", "http", 1, "video-and-audio", "opus", true],
         [url, 720, false, "", "", true, 0, "mp4", "av1", "http", 1, "silent-video-and-audio", "wav", true],
     ]);
@@ -471,6 +476,103 @@ test("批量链接按行校验并一次提交，任务卡显示队列进度和�
     assert.equal(page.element("playVideo").hidden, false);
 });
 
+test("单条画质确认显示可用尺寸和帧率，确认继续，返回取消并保留选项", async context => {
+    const url = "https://youtu.be/jNQXAC9IVRw";
+    const idle = { phase: "等待添加任务", detail: "", percent: -1, busy: false };
+    const qualityPrompt = { height: -2, width: 1920, actualHeight: 1080, fps: 29.97,
+        detail: "如果登录后可选所需画质，可配置 Cookie 后重试。" };
+    let state = idle;
+    const decisions = [];
+    const page = openPage(context, {
+        snapshot: () => JSON.stringify(state),
+        start: () => {
+            state = { ...idle, phase: "等待画质确认", busy: true, qualityPrompt };
+            return "";
+        },
+        resolveQualityPrompt: proceed => {
+            decisions.push(proceed);
+            if (!proceed) state = idle;
+            return "";
+        },
+        setNextBatchQualityPolicy: () => "",
+    });
+    const input = page.element("url");
+    const start = page.element("start");
+    const dialog = page.element("qualityPromptDialog");
+    input.value = url;
+    page.element("downloadForm").querySelector('[data-height="-2"]').click();
+    start.click();
+    assert.equal(dialog.open, true);
+    assert.match(dialog.textContent, /1080p60.*1920×1080 · 30 fps/s);
+    assert.match(dialog.textContent, /可配置 Cookie 后重试/);
+    assert.equal(page.element("progress").hidden, true);
+
+    await new Promise(resolve => {
+        page.window.addEventListener("popstate", resolve, { once: true });
+        page.element("qualityPromptContinue").click();
+    });
+    page.tick(); // 上一次确认结果仍在原生快照里时，不再弹窗。
+    assert.equal(dialog.open, false);
+    assert.deepEqual(decisions, [true]);
+    state = { ...idle, phase: "正在下载", busy: true, percent: 20, downloadNotice: "YouTube 登录 Cookie 已失效。" };
+    page.tick();
+    assert.equal(page.element("downloadNotice").hidden, false);
+    assert.match(page.element("downloadNotice").textContent, /Cookie 已失效/);
+    assert.equal(page.element("percent").textContent, "20%");
+    state = { ...idle, phase: "下载完成", downloadNotice: state.downloadNotice };
+    page.tick();
+    assert.equal(page.element("downloadNotice").hidden, true);
+
+    start.click();
+    await new Promise(resolve => {
+        page.window.addEventListener("popstate", resolve, { once: true });
+        page.window.history.back();
+    });
+    assert.equal(dialog.open, false);
+    assert.deepEqual(decisions, [true, false]);
+    assert.equal(input.value, url);
+    assert.equal(page.element("qualityValue").textContent, "1080p60");
+});
+
+test("手选画质的批量只确认一次统一策略，自动、最高和仅音频直接提交", async context => {
+    const accepted = [];
+    const page = openPage(context, {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+        start: (...args) => { accepted.push(["start", ...args]); return ""; },
+        resolveQualityPrompt: () => "",
+        setNextBatchQualityPolicy: policy => { accepted.push(["policy", policy]); return ""; },
+    });
+    const links = "https://youtu.be/jNQXAC9IVRw\nhttps://www.bilibili.com/video/av114868162141203";
+    page.element("url").value = links;
+    const select = height => page.element("downloadForm").querySelector(`[data-height="${height}"]`).click();
+    const start = page.element("start");
+    const dialog = page.element("batchQualityDialog");
+    for (const [height, button, policy] of [[2160, "batchQualityAllow", "allow"], [-2, "batchQualitySkip", "skip"]]) {
+        select(height);
+        start.click();
+        assert.equal(dialog.open, true);
+        assert.equal(accepted.length, 0);
+        await new Promise(resolve => {
+            page.window.addEventListener("popstate", resolve, { once: true });
+            page.element(button).click();
+        });
+        assert.equal(dialog.open, false);
+        assert.deepEqual(accepted.splice(0), [["policy", policy],
+            ["start", links, height, false, "", "", false, 0, "mp4", "auto", "http", 1, "video", "m4a", false]]);
+    }
+    for (const height of [0, -1]) {
+        select(height);
+        start.click();
+        assert.equal(dialog.open, false);
+        assert.deepEqual(accepted.splice(0).map(args => args.slice(0, 3)), [["start", links, height]]);
+    }
+    select(2160);
+    page.element("outputModePicker").querySelector('[data-output-mode="audio"]').click();
+    start.click();
+    assert.equal(dialog.open, false);
+    assert.deepEqual(accepted.splice(0).map(args => args[0]), ["start"]);
+});
+
 test("任务卡分别显示输出项序号和队列条数", context => {
     let state = {
         phase: "正在下载", detail: "", percent: 42, speed: "825.00 KiB/s", busy: true, batchTotal: 2, batchIndex: 1,
@@ -568,10 +670,13 @@ test("队列详情按原顺序更新每条任务状态和链接", context => {
     page.tick();
     assert.equal(list.firstElementChild, firstRow, "状态相同的轮询应保留队列列表节点");
     state.batchItems[0].status = "completed";
+    state.batchItems[0].note = "所选画质上限为 4K，实际下载 1920×1080。";
     state.batchItems[1].status = "skipped";
     page.tick();
     assert.equal(details.open, true);
     assert.deepEqual(labels(), ["已完成", "已跳过"]);
+    assert.equal(list.firstElementChild.querySelector(".batch-note").textContent, state.batchItems[0].note);
+    assert.equal(list.lastElementChild.querySelector(".batch-note"), null);
     state = { ...state, batchTotal: 1, batchItems: [state.batchItems[0]] };
     page.tick();
     assert.equal(details.hidden, true);
@@ -666,6 +771,42 @@ test("B 站多 P 初始不选，按分 P 顺序提交，单次限选 20 条", co
     assert.equal(page.cancellations(), 1);
 });
 
+test("批量画质取消回到已选分集，再选择策略才启动队列", async context => {
+    const policies = [];
+    const page = openCollectionPage(context, {
+        resolveQualityPrompt: () => "",
+        setNextBatchQualityPolicy: policy => { policies.push(policy); return ""; },
+    });
+    const url = "https://www.bilibili.com/video/BV1Ni4y1F7wa";
+    page.element("downloadForm").querySelector('[data-height="2160"]').click();
+    page.submit(url);
+    const entries = [{ ordinal: 1, url: url + "?p=1" }, { ordinal: 2, url: url + "?p=2" }];
+    page.result({ status: "ready", entries });
+    page.element("collectionEntry1").click();
+    page.element("collectionEntry2").click();
+    page.element("collectionStart").click();
+    assert.equal(page.element("batchQualityDialog").open, true);
+    await new Promise(resolve => {
+        page.window.addEventListener("popstate", resolve, { once: true });
+        page.element("batchQualityCancel").click();
+    });
+    assert.equal(page.element("collectionDialog").open, true);
+    assert.equal(page.element("collectionEntry1").checked, true);
+    assert.equal(page.element("collectionEntry2").checked, true);
+    assert.deepEqual(policies, []);
+    assert.deepEqual(page.downloads, []);
+    page.element("collectionStart").click();
+    await new Promise(resolve => {
+        page.window.addEventListener("popstate", resolve, { once: true });
+        page.element("batchQualitySkip").click();
+    });
+    assert.equal(page.element("collectionDialog").open, false);
+    assert.equal(page.element("batchQualityDialog").open, false);
+    assert.equal(page.window.history.state, null);
+    assert.deepEqual(policies, ["skip"]);
+    assert.deepEqual(page.downloads.map(args => args[0]), [entries.map(entry => entry.url).join("\n")]);
+});
+
 test("YouTube 播放列表需单独提交，读取失败可重试并选择独立视频", context => {
     const page = openCollectionPage(context);
     const url = "https://www.youtube.com/playlist?list=PLplayback123";
@@ -706,8 +847,8 @@ test("B 站单 P 自动下载，显式分 P 不做预检，带列表的单视频
     page.element("collectionSingle").click();
     assert.deepEqual(page.downloads, [
         [url + "?p=2", 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", false],
-        [url, 0, false, "", "", false, 0, "mp4", "auto", "http", 1, "audio", "m4a", false],
-        [watch, 0, false, "", "", false, 0, "mp4", "auto", "http", 1, "audio", "m4a", false],
+        [url, 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "m4a", false],
+        [watch, 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "m4a", false],
     ]);
 });
 
@@ -916,7 +1057,7 @@ test("字幕最多选择 20 条，搜索隐藏的轨道仍计入上限", context
     assert.ok(!submitted.some(track => track.language === "en-20"));
 });
 
-test("批量下载沿用人工字幕，只输出音频时不读取字幕轨道", context => {
+test("只输出音频时可选择单条字幕，批量仍保存人工字幕", context => {
     const page = openSubtitlePage(context);
     const url = "https://youtu.be/jNQXAC9IVRw";
     const batch = url + "\nhttps://bili2233.cn/vaopxkP";
@@ -926,8 +1067,19 @@ test("批量下载沿用人工字幕，只输出音频时不读取字幕轨道",
     assert.equal(page.downloads[0][5], true);
 
     page.element("outputModePicker").querySelector('[data-output-mode="audio"]').click();
-    page.submit(url);
+    page.submit(batch);
     assert.equal(page.subtitleInspections.length, 0);
-    assert.equal(page.downloads[1][5], false);
+    assert.equal(page.downloads[1][5], true);
     assert.equal(page.downloads[1][11], "audio");
+
+    page.submit(url);
+    assert.equal(page.subtitleInspections[0][0], url);
+    assert.equal(page.element("subtitleDialog").open, true);
+    page.subtitleResult({ status: "ready", tracks: [{ language: "en", label: "英语", source: "auto" }] });
+    page.element("subtitleList").querySelector("input").click();
+    page.element("subtitleStart").click();
+    assert.equal(page.downloads.length, 2);
+    assert.equal(page.subtitleDownloads[0][5], true);
+    assert.equal(page.subtitleDownloads[0][11], "audio");
+    assert.deepEqual(JSON.parse(page.subtitleDownloads[0].at(-1)), [{ language: "en", source: "auto" }]);
 });

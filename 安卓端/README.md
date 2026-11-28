@@ -1,10 +1,10 @@
 # 多平台视频下载工具 · 安卓端
 
-![Version](https://img.shields.io/badge/Android-v1.1.0-purple) ![Platform](https://img.shields.io/badge/platform-Android%2010%2B%20ARM64-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+![Version](https://img.shields.io/badge/Android-v1.2.0-purple) ![Platform](https://img.shields.io/badge/platform-Android%2010%2B%20ARM64-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 面向 Android 10 及以上 ARM64 设备的点播下载工具。使用应用内 WebUI 下载哔哩哔哩和 YouTube 视频、处理批量队列及归档 FANBOX 公开单帖。
 
-**[下载安卓 APK](https://github.com/maomaoyexi/video-downloader/releases/download/android-v1.1.0/video-downloader-android-1.1.0-arm64-v8a.apk)** · **[安卓发布说明与校验](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.1.0)** · **[Windows 版](https://github.com/maomaoyexi/video-downloader#readme)**
+**[下载安卓 APK](https://github.com/maomaoyexi/video-downloader/releases/download/android-v1.2.0/video-downloader-android-1.2.0-arm64-v8a.apk)** · **[安卓发布说明与校验](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.2.0)** · **[Windows 版](https://github.com/maomaoyexi/video-downloader#readme)**
 
 [下载安装](#下载安装) · [支持平台](#支持平台) · [功能与使用](#功能与使用) · [源码构建](#源码构建) · [使用注意](#使用注意) · [文档](#文档) · [作者与贡献者](#作者与贡献者)
 
@@ -12,8 +12,8 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `video-downloader-android-1.1.0-arm64-v8a.apk` | ARM64 正式安装包 |
-| `video-downloader-android-1.1.0-arm64-v8a-corresponding-source.zip` | 正式 APK 对应源码 |
+| `video-downloader-android-1.2.0-arm64-v8a.apk` | ARM64 正式安装包 |
+| `video-downloader-android-1.2.0-arm64-v8a-corresponding-source.zip` | 正式 APK 对应源码 |
 | `SHA256SUMS.txt` | 发布附件校验值 |
 
 1. 从发布页下载 APK，用系统安装器安装。
@@ -44,6 +44,11 @@
 - 单独提交多 P 视频或 YouTube 播放列表，可浏览前 100 项，每批最多勾选 20 项。B 站分 P 列表会显示可取得的分集标题。
 - 队列按顺序下载，支持跳过当前条或停止队列。单条失败后继续下一条。展开「队列详情」可看各条链接状态。
 
+### 下载中断后继续
+
+- 有续传缓存时，展开下载页的「未完成下载」，点「继续下载」。应用重新解析 B 站或 YouTube 点播链接后，若能匹配原视频和格式，会尝试从已下载的位置继续。点「删除缓存」可清理该项缓存。
+- 在「设置 → 下载与存储」可填写并保存「未完成缓存上限」。填 `0` 关闭自动清理，或设置 1–10240 GiB。应用进程下次启动时会按保存的上限清理较早的未完成缓存，保留最新一条。
+
 ### 音画输出、字幕与封面
 
 | 音画输出 | 保存结果 |
@@ -53,19 +58,19 @@
 | 带声音的视频 + 独立音频 | 有声 MP4 和独立音频 |
 | 无声视频 + 独立音频 | 无声 MP4 和独立音频 |
 
-- 在「下载选项」选择画质。「更多选项」提供编码偏好、音频格式、字幕和封面。独立音频可选 M4A（默认）、FLAC、Opus 或 WAV。
-- 开启「同时下载字幕」后，单个视频可搜索语言，勾选人工、自动生成或自动翻译字幕，也可跳过。批量任务保存可用的人工字幕。字幕以独立 SRT 文件保存，封面以图片保存。
+- 在「下载选项」选择画质。「更多选项」提供编码偏好、音频格式、字幕和封面。独立音频可选 M4A（默认）、MP3、FLAC、Opus 或 WAV。
+- 开启「同时下载字幕」后，单条链接可搜索语言，勾选人工、自动生成或自动翻译字幕，也可跳过。批量任务保存可用的人工字幕。只输出音频时也可保存独立 SRT 字幕。封面以图片保存。
 - 进度卡显示当前传输速度和可用的预计剩余时间。单条任务同时输出视频、独立音频和字幕时，按「1/3 · 视频」「2/3 · 独立音频」「3/3 · 字幕」提示。封面另计一项。
 
 ### 历史与文件位置
 
-- 默认保存到「下载 / 多平台下载」，按平台和作者分文件夹。可在「设置 → 下载目录」自选位置和分类方式。
+- 默认保存到「下载 / 多平台下载」，按平台和作者分文件夹。可在「设置 → 下载与存储」自选保存位置、调整分类方式或打开当前下载目录。
 - 首页「历史」保留最近 200 条记录，可按平台、作者和标题筛选。完成卡及历史记录可播放文件、打开文件位置。
 - 支持单条和批量删除。开启「删除记录时同时删除本地文件」后，确认框会列出关联的视频、音频、封面和字幕。旧记录未关联的封面和字幕可在原目录手动清理。
 
 ### 设置与使用帮助
 
-在「设置」按分类打开配置。标题右侧的「配置预设」可保存、加载和恢复下载参数。工具箱提供下载目录入口和版本信息，使用帮助可查看手机端操作说明。
+在「设置」按分类打开配置。标题右侧的「配置预设」可保存、加载和恢复下载参数。在「关于软件」可查看应用版本和内置 yt-dlp 版本，在「使用帮助」可查看手机端操作说明。
 
 ### FANBOX 内容归档
 
@@ -87,7 +92,7 @@
 
 ### 构建与签名正式包
 
-运行 `gradle :app:assembleRelease`，未签名包位于 `app/build/outputs/apk/release/app-release-unsigned.apk`。正式应用 ID 为 `io.github.maomaoyexi.videodownloader`，本版为 `1.1.0`（`versionCode 7`）。试用版使用 ID `io.github.maomaoyexi.videodownloader.prototype`，显示版本为 `0.1.3`。
+运行 `gradle :app:assembleRelease`，未签名包位于 `app/build/outputs/apk/release/app-release-unsigned.apk`。正式应用 ID 为 `io.github.maomaoyexi.videodownloader`，本版为 `1.2.0`（`versionCode 8`）。试用版使用 ID `io.github.maomaoyexi.videodownloader.prototype`，显示版本为 `0.1.3`。
 
 正式升级包沿用正式版签名证书，并递增 `versionCode`。使用 Build Tools 的 `apksigner` 签名和校验，在本机交互式输入口令。
 
@@ -106,8 +111,9 @@ Get-FileHash -Algorithm SHA256 -LiteralPath '签名后.apk'
 ## 使用注意
 
 - 两个点播平台可在「设置 → 平台 Cookie」分别导入 Netscape 格式的 `cookies.txt`。请妥善保管 Cookie。账号权限和可用画质由平台决定。
+- 也可在「设置 → 平台 Cookie → 配对浏览器」配对扩展，之后从对应平台点「获取 Cookie」。升级到正式版后首次使用时，请用正式应用显示的配对码重新配对。[浏览器扩展安装和配对](experiments/cookie-bridge/README.md)
 - 手动 HTTP 或 SOCKS5 代理默认关闭。使用手机 VPN 时通常保持关闭。电脑上的代理应填写手机能访问的电脑地址和端口。
-- 「设置 → 网络与代理」可独立配置限速和分片并发。限速单位为 KiB/s，`0` 表示不限速。分片并发范围为 1–16，只在支持分片的流上生效。
+- 在「设置 → 网络与代理 → 下载传输」配置限速和分片并发，关闭代理时也有效。限速单位为 KiB/s，`0` 表示不限速。分片并发范围为 1–16，只在支持分片的流上生效。
 - 若息屏后下载暂停，可在手机的应用电池设置中检查省电策略。
 - 仅下载或归档拥有权利或已获授权的内容，并遵守平台规则及适用法律。
 
@@ -115,7 +121,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath '签名后.apk'
 
 | 文档 | 内容 |
 | --- | --- |
-| [安卓 1.1.0 发布页](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.1.0) | APK、对应源码、校验文件与版本说明 |
+| [安卓 1.2.0 发布页](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.2.0) | APK、对应源码、校验文件与版本说明 |
 | [ARM64 运行库构建](native-runtime/README.md) | 构建环境、输入和校验流程 |
 | [第三方组件声明](THIRD_PARTY_NOTICES.md) | 组件版本、对应源码与许可证 |
 

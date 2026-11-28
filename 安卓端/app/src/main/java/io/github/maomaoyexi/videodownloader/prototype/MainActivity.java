@@ -79,6 +79,7 @@ public final class MainActivity extends Activity {
     private static final String MT_LOCATE_ACTIVITY = MT_MANAGER_PACKAGE + ".OpenFileActivity";
     private static final Uri PROJECT_PAGE = Uri.parse("https://github.com/maomaoyexi/video-downloader");
     private WebView page;
+    private BrowserCookiePairing browserCookiePairing;
     private boolean startupPageLoaded;
     private boolean notificationPermissionPending;
     private AlertDialog batterySetupDialog;
@@ -99,6 +100,7 @@ public final class MainActivity extends Activity {
     public void onCreate(Bundle state) {
         super.onCreate(state);
         DownloadService.cleanStaleCookieFiles(this);
+        DownloadService.pruneInterruptedCacheOnStartup(getApplicationContext());
         if (state != null) {
             linksPickerOpen = state.getBoolean(LINKS_PICKER_OPEN);
             String token = state.getString(COOKIE_PICKER_TOKEN);
@@ -131,6 +133,7 @@ public final class MainActivity extends Activity {
             }
         });
         page.addJavascriptInterface(new Bridge(), "Downloader");
+        browserCookiePairing = new BrowserCookiePairing(this, page);
         setContentView(page);
         page.loadUrl("file:///android_asset/index.html");
 
@@ -550,6 +553,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (batterySetupDialog != null) batterySetupDialog.dismiss();
+        browserCookiePairing.close();
         closeCookiePicker("");
         DownloadService.cancelCollection();
         page.removeJavascriptInterface("Downloader");
@@ -626,6 +630,56 @@ public final class MainActivity extends Activity {
     }
 
     private final class Bridge {
+        private boolean skipNextBatchQualityFallback;
+
+        @JavascriptInterface
+        public String setNextBatchQualityPolicy(String policy) {
+            if (!"allow".equals(policy) && !"skip".equals(policy)) return "请选择有效的队列画质策略。";
+            skipNextBatchQualityFallback = "skip".equals(policy);
+            return "";
+        }
+
+        private boolean consumeBatchQualityPolicy() {
+            boolean skip = skipNextBatchQualityFallback;
+            skipNextBatchQualityFallback = false;
+            return skip;
+        }
+
+        @JavascriptInterface
+        public String resolveQualityPrompt(boolean proceed) {
+            return DownloadService.resolveQualityPrompt(proceed);
+        }
+
+        @JavascriptInterface
+        public String interruptedDownloads() {
+            return DownloadService.interruptedDownloads(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public String resumeInterruptedDownload(String id, boolean proxyEnabled, String proxyAddress, String proxyPort,
+                                                String proxyScheme, int rateLimitKiB, int fragments) {
+            return DownloadService.resumeInterruptedDownload(MainActivity.this, id, proxyEnabled, proxyAddress, proxyPort,
+                    proxyScheme, rateLimitKiB, fragments);
+        }
+
+        @JavascriptInterface
+        public String deleteInterruptedDownload(String id) {
+            return DownloadService.deleteInterruptedDownload(getApplicationContext(), id);
+        }
+
+        @JavascriptInterface
+        public int interruptedCacheLimit() {
+            return DownloadService.interruptedCacheLimit(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public String saveInterruptedCacheLimit(String value) {
+            if (value == null || !value.matches("[0-9]{1,5}")) return "请输入 0–10240 GiB 的整数。";
+            int gib = Integer.parseInt(value);
+            if (gib > InterruptedDownloads.MAX_LIMIT_GIB) return "请输入 0–10240 GiB 的整数。";
+            return DownloadService.saveInterruptedCacheLimit(getApplicationContext(), gib) ? "" : "无法保存缓存上限。";
+        }
+
         @JavascriptInterface
         public String clipboardText() {
             ClipboardManager clipboard = getSystemService(ClipboardManager.class);
@@ -640,7 +694,8 @@ public final class MainActivity extends Activity {
                             boolean subtitles, int rateLimitKiB, String videoContainer, String videoCodec,
                             String proxyScheme, int fragments, String outputMode, String audioFormat, boolean cover) {
             return DownloadService.enqueue(MainActivity.this, url, height, proxyEnabled, proxyAddress, proxyPort,
-                    subtitles, rateLimitKiB, outputMode, videoCodec, proxyScheme, fragments, audioFormat, cover, null);
+                    subtitles, rateLimitKiB, outputMode, videoCodec, proxyScheme, fragments, audioFormat, cover, null,
+                    consumeBatchQualityPolicy());
         }
 
         @JavascriptInterface
@@ -648,9 +703,11 @@ public final class MainActivity extends Activity {
                                          String proxyPort, boolean subtitles, int rateLimitKiB, String videoContainer,
                                          String videoCodec, String proxyScheme, int fragments, String outputMode,
                                          String audioFormat, boolean cover, String selection) {
+            boolean skipQualityFallback = consumeBatchQualityPolicy();
             if (selection == null) return "请选择有效的字幕轨道。";
             return DownloadService.enqueue(MainActivity.this, url, height, proxyEnabled, proxyAddress, proxyPort,
-                    subtitles, rateLimitKiB, outputMode, videoCodec, proxyScheme, fragments, audioFormat, cover, selection);
+                    subtitles, rateLimitKiB, outputMode, videoCodec, proxyScheme, fragments, audioFormat, cover, selection,
+                    skipQualityFallback);
         }
 
         @JavascriptInterface

@@ -6,6 +6,8 @@ Ubuntu 构建工具可用 `sudo apt install build-essential cmake ninja-build pk
 
 从发行配套的对应源码包提取 `sources/` 目录，为 `SOURCE_CACHE` 提供 [sources.sha256](sources.sha256) 中所列文件，也可由 [上游来源](SOURCES.md) 取得。使用原版 `youtubedl-android 0.18.1` 的两个 AAR 作为 Java 封装输入，脚本校验 AAR 并保留 `classes.jar` 与其他非原生条目。[library AAR](https://repo.maven.apache.org/maven2/io/github/junkfood02/youtubedl-android/library/0.18.1/library-0.18.1.aar) · [ffmpeg AAR](https://repo.maven.apache.org/maven2/io/github/junkfood02/youtubedl-android/ffmpeg/0.18.1/ffmpeg-0.18.1.aar)
 
+FFmpeg 构建脚本从同一源码缓存编译 LAME 3.100，将 MP3 编码器 `libmp3lame` 静态链接到 FFmpeg 和 ffprobe。LAME 的命令行程序及自带解码器关闭，由 FFmpeg 读取 MP3 输入。
+
 从安卓项目根目录调用以下命令。路径需按本机实际位置设置，中间输出目录和 `.build/native-runtime` 须尚未存在。
 
 ```bash

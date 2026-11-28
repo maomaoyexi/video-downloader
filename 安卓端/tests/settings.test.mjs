@@ -7,7 +7,7 @@ const html = await readFile(process.env.VD_SETTINGS_TEST_PAGE
     || new URL("../app/src/main/assets/index.html", import.meta.url), "utf8");
 const url = "https://youtu.be/jNQXAC9IVRw";
 
-function openPage(context, downloader) {
+function openPage(context, downloader, browserCookiePrototype) {
     const window = new Window({
         url: "file:///android_asset/index.html",
         settings: {
@@ -21,6 +21,7 @@ function openPage(context, downloader) {
     let poll;
     window.setInterval = callback => { poll = callback; return 0; };
     window.Downloader = downloader;
+    window.BrowserCookiePrototype = browserCookiePrototype;
     window.document.write(html);
     window.document.close();
     const element = id => window.document.getElementById(id);
@@ -169,7 +170,7 @@ test("浏览器预览的设置目录只显示可用章节", context => {
     assert.equal(show("transferFields"), false);
     assert.equal(element("outputSection"), null);
     assert.equal(show("downloadDestinationSection"), false);
-    assert.equal(show("toolboxSection"), false);
+    assert.equal(element("toolboxSection"), null);
     assert.equal(show("fanboxSection"), false);
     assert.equal(visibleEntry("outputDisclosure"), false);
     assert.equal(visibleEntry("destinationDisclosure"), false);
@@ -197,6 +198,8 @@ test("从设置打开帮助和关于页，返回时保留设置和下载链接",
     element("proxyPort").value = "3128";
     assert.equal(show("openHelp"), true);
     assert.equal(show("openAbout"), true);
+    assert.equal(show("downloadDestinationSection"), false);
+    assert.doesNotMatch(element("settingsView").textContent, /1\.2\.3-test|2026\.11\.23/);
 
     click("openHelp");
     assert.equal(show("helpView"), true);
@@ -210,6 +213,7 @@ test("从设置打开帮助和关于页，返回时保留设置和下载链接",
     assert.equal(topic.open, true);
     const fileHelp = Array.from(element("helpView").querySelectorAll("details"))
         .find(section => section.querySelector("summary").textContent === "找不到下载的文件");
+    assert.match(fileHelp.textContent, /设置 → 下载与存储/);
     assert.match(fileHelp.textContent, /按平台和作者.*平台目录下再按作者分文件夹/);
     await back(() => click("openSettings"));
     assert.equal(show("settingsView"), true);
@@ -386,7 +390,18 @@ test("从设置配置代理并返回下载，原有任务参数保留", { timeou
     click("proxyDisclosure");
     assert.equal(show("networkPanel"), true);
     assert.equal(show("proxyEnabled"), true);
-    assert.ok(element("proxyFields").contains(element("proxyEnabled")));
+    const proxyGroup = element("proxyFields");
+    const transferGroup = element("transferFields");
+    assert.deepEqual(
+        Array.from(element("networkPanel").querySelectorAll('.settings-content > [role="group"]'), group => [
+            group.id,
+            element(group.getAttribute("aria-labelledby"))?.textContent.trim(),
+        ]),
+        [["proxyFields", "代理"], ["transferFields", "下载传输"]],
+    );
+    assert.ok(proxyGroup.contains(element("proxyEnabled")));
+    assert.ok(transferGroup.contains(element("rateLimit")));
+    assert.ok(transferGroup.contains(element("fragments")));
     assert.equal(element("proxyEnabled").checked, false);
     assert.equal(show("proxyFields"), true, "关闭代理时仍可填写地址和端口");
     assert.equal(show("proxyHint"), true);
@@ -424,13 +439,16 @@ test("从设置配置代理并返回下载，原有任务参数保留", { timeou
     click("openSettings");
     assert.equal(element("proxyEnabled").disabled, false);
     click("proxyEnabled");
+    assert.equal(element("proxyEnabled").checked, false);
     assert.equal(element("rateLimit").disabled, false);
     assert.equal(element("fragments").disabled, false);
     assert.equal(show("transferFields"), true);
     element("proxyPort").value = "";
+    element("rateLimit").value = "1024";
+    element("fragments").value = "6";
     await returnToDownload();
     click("start");
-    assert.deepEqual(started[1], [url, 720, false, "127.0.0.1", "", false, 512, "mp4", "auto", "socks5", 4, "video", "m4a", false]);
+    assert.deepEqual(started[1], [url, 720, false, "127.0.0.1", "", false, 1024, "mp4", "auto", "socks5", 6, "video", "m4a", false]);
 });
 
 test("加载默认画质和分片设置，使用 MP4 并保留编码偏好", { timeout: 4000 }, async context => {
@@ -498,18 +516,20 @@ test("加载默认画质和分片设置，使用 MP4 并保留编码偏好", { t
     element("outputModePicker").querySelector('[data-output-mode="audio"]').click();
     assert.equal(codec.hidden, true);
     click("start");
-    assert.deepEqual(starts[1], [url, 720, false, "", "", false, 2048, "mp4", "vp9", "http", 6, "audio", "m4a", false]);
+    assert.deepEqual(starts[1], [url, 720, false, "", "", true, 2048, "mp4", "vp9", "http", 6, "audio", "m4a", false]);
 });
 
 test("设置可异步读取所选下载目录、保存分类方式并恢复默认位置", context => {
     const defaultLabel = "下载 / 多平台下载";
     let destination = { custom: false, label: defaultLabel, classification: "none", message: "" };
     let choosing = 0;
+    let opening = 0;
     let busy = false;
     const classifications = [];
     const { element, show, click, refresh } = openPage(context, {
         snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy }),
         downloadDestination: () => JSON.stringify(destination),
+        openDownloadDirectory() { opening++; },
         chooseDownloadDestination() { choosing++; },
         resetDownloadDestination() {
             destination = { ...destination, custom: false, label: defaultLabel, message: "已恢复默认下载目录。" };
@@ -535,12 +555,20 @@ test("设置可异步读取所选下载目录、保存分类方式并恢复默�
     };
 
     click("openSettings");
-    const entry = element("settingsDirectory").querySelector('[data-settings-target="destinationDisclosure"]');
+    const settingsDirectory = element("settingsDirectory");
+    const entry = settingsDirectory.querySelector('[data-settings-target="destinationDisclosure"]');
+    assert.equal(entry.textContent, "下载与存储");
+    assert.equal(element("destinationDisclosure").textContent, "下载与存储");
+    assert.equal(settingsDirectory.querySelector('[data-settings-target="toolboxDisclosure"]'), null);
     assert.equal(entry.hidden, false);
     assert.equal(show("downloadDestinationPanel"), false);
     entry.click();
     assert.equal(show("downloadDestinationPanel"), true);
     assert.equal(entry.getAttribute("aria-expanded"), "true");
+    assert.equal(element("downloadDestinationPanel").contains(element("openDownloadDirectory")), true);
+    assert.equal(show("openDownloadDirectory"), true);
+    click("openDownloadDirectory");
+    assert.equal(opening, 1);
     assert.equal(element("downloadDestinationLabel").textContent, "默认位置 · " + defaultLabel);
     assert.equal(element("downloadDestinationSummary").textContent, "保存到「" + defaultLabel + "」");
     assert.equal(reset.disabled, true);
@@ -592,21 +620,165 @@ test("设置可异步读取所选下载目录、保存分类方式并恢复默�
     assert.equal(picker.textContent.trim(), "按平台和作者");
 });
 
-test("工具箱显示版本并通过桥接打开下载目录", context => {
-    const operations = [];
+test("仅提供打开目录接口时，「下载与存储」仍可打开下载目录", context => {
+    let opening = 0;
     const { element, show, click } = openPage(context, {
         snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
-        engineInfo: () => JSON.stringify({ appVersion: "0.1.0", engineVersion: "2026.11.23" }),
-        openDownloadDirectory: () => operations.push("directory"),
+        openDownloadDirectory() { opening++; },
     });
     click("openSettings");
-    element("settingsDirectory").querySelector('[data-settings-target="toolboxDisclosure"]').click();
-    assert.equal(show("toolboxPanel"), true);
-    assert.equal(element("appVersion").textContent, "0.1.0");
-    assert.equal(element("engineVersion").textContent, "2026.11.23");
-    assert.deepEqual(Array.from(element("toolboxPanel").querySelectorAll("button"), button => button.textContent), ["打开下载目录"]);
+    const entry = element("settingsDirectory").querySelector('[data-settings-target="destinationDisclosure"]');
+    assert.equal(entry.hidden, false);
+    entry.click();
+    assert.equal(show("openDownloadDirectory"), true);
+    assert.equal(show("chooseDownloadDestination"), false);
+    assert.equal(show("downloadClassificationPicker"), false);
+    assert.equal(show("interruptedCacheLimitForm"), false);
     click("openDownloadDirectory");
-    assert.deepEqual(operations, ["directory"]);
+    assert.equal(opening, 1);
+});
+
+test("首页按任务状态和缓存版本刷新未完成下载，继续下载使用当前网络设置", context => {
+    let busy = false;
+    let interruptedRevision = 0;
+    let scans = 0;
+    let cached = [{ id: "one", title: "<视频一>", url, bytes: 2 * 1024 * 1024 },
+        { id: "two", title: "", url: "https://www.bilibili.com/video/BV1BW411C7Y3", bytes: 512 * 1024 }];
+    const resumed = [];
+    const { click, element, refresh, show } = openPage(context, {
+        snapshot: () => JSON.stringify({ phase: busy ? "正在下载" : "等待添加任务", busy, detail: "", percent: -1, interruptedRevision }),
+        interruptedDownloads: () => { scans++; return JSON.stringify(cached); },
+        resumeInterruptedDownload: (...args) => {
+            resumed.push(args);
+            busy = true;
+            cached = cached.slice(1);
+            interruptedRevision++;
+            return "";
+        },
+        deleteInterruptedDownload: () => "",
+    });
+    const panel = element("interruptedDownloadsPanel");
+    assert.equal(show("interruptedDownloadsPanel"), true);
+    assert.equal(panel.open, false);
+    assert.match(element("interruptedDownloadsCount").textContent, /2 项.*2\.5 MiB/);
+    click("interruptedDownloadsSummary");
+    assert.equal(panel.open, true);
+    const list = element("interruptedDownloadsList");
+    assert.match(list.textContent, /<视频一>/);
+    assert.match(list.textContent, /已保存 2 MiB/);
+    assert.match(list.textContent, /bilibili\.com/);
+    assert.equal(list.querySelector("视频一"), null);
+    const readCount = scans;
+    refresh();
+    refresh();
+    assert.equal(scans, readCount);
+    interruptedRevision++;
+    refresh();
+    assert.equal(scans, readCount + 1);
+
+    const resume = () => list.querySelector('button[data-interrupted-action="resume"]');
+    busy = true;
+    refresh();
+    assert.equal(resume().disabled, true);
+    busy = false;
+    refresh();
+    element("proxyEnabled").checked = true;
+    element("proxyAddress").value = "192.0.2.1";
+    element("proxyPort").value = "8080";
+    element("rateLimit").value = "256";
+    element("fragments").value = "4";
+    resume().click();
+    assert.deepEqual(resumed, [["one", true, "192.0.2.1", "8080", "http", 256, 4]]);
+    assert.match(element("interruptedDownloadsCount").textContent, /1 项.*512 KiB/);
+    assert.equal(resume().disabled, true);
+    assert.equal(show("task"), true);
+    assert.equal(element("phase").textContent, "正在下载");
+
+    const preview = openPage(context);
+    assert.equal(preview.show("interruptedDownloadsPanel"), false);
+});
+
+test("删除未完成下载缓存需确认，失败可以重试", async context => {
+    let cached = [{ id: "one", title: "测试缓存", url, bytes: 1024 }];
+    const deleted = [];
+    const { window, click, element, show } = openPage(context, {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+        interruptedDownloads: () => JSON.stringify(cached),
+        resumeInterruptedDownload: () => "",
+        deleteInterruptedDownload: id => {
+            deleted.push(id);
+            if (deleted.length === 1) return "暂时无法删除。";
+            cached = [];
+            return "";
+        },
+    });
+    const dialog = element("interruptedDeleteDialog");
+    click("interruptedDownloadsSummary");
+    const requestDeletion = () => element("interruptedDownloadsList").querySelector('button[data-interrupted-action="delete"]').click();
+    const back = async button => {
+        const popped = new Promise(resolve => window.addEventListener("popstate", resolve, { once: true }));
+        click(button);
+        await popped;
+    };
+    requestDeletion();
+    assert.equal(dialog.open, true);
+    assert.equal(element("interruptedDeleteTitle").textContent, "测试缓存");
+    assert.deepEqual(deleted, []);
+    await back("interruptedDeleteCancel");
+    assert.equal(dialog.open, false);
+    assert.deepEqual(deleted, []);
+
+    requestDeletion();
+    await back("interruptedDeleteConfirm");
+    assert.match(element("interruptedDownloadsMessage").textContent, /暂时无法删除/);
+    assert.equal(show("interruptedDownloadsPanel"), true);
+    requestDeletion();
+    await back("interruptedDeleteConfirm");
+    assert.deepEqual(deleted, ["one", "one"]);
+    assert.equal(show("interruptedDownloadsPanel"), false);
+});
+
+test("在「下载与存储」保存未完成缓存上限，支持 0 关闭并校验 GiB 整数", context => {
+    let limit = 3;
+    let failure = "";
+    const saved = [];
+    const downloader = {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+        interruptedCacheLimit: () => limit,
+        saveInterruptedCacheLimit: value => {
+            saved.push(value);
+            if (!failure) limit = value;
+            return failure;
+        },
+    };
+    const { click, element, show } = openPage(context, downloader);
+    click("openSettings");
+    click("destinationDisclosure");
+    const input = element("interruptedCacheLimit");
+    assert.equal(element("downloadDestinationPanel").contains(element("interruptedCacheLimitForm")), true);
+    assert.equal(show("interruptedCacheLimitForm"), true);
+    assert.equal(show("openDownloadDirectory"), false);
+    assert.equal(show("chooseDownloadDestination"), false);
+    assert.equal(input.value, "3");
+    for (const invalid of ["", "-1", "1.5", "10241"]) {
+        input.value = invalid;
+        click("saveInterruptedCacheLimit");
+        assert.match(element("interruptedCacheLimitMessage").textContent, /0–10240/);
+    }
+    assert.deepEqual(saved, []);
+    input.value = "0";
+    failure = "暂时无法保存。";
+    click("saveInterruptedCacheLimit");
+    assert.match(element("interruptedCacheLimitMessage").textContent, /暂时无法保存/);
+    failure = "";
+    click("saveInterruptedCacheLimit");
+    assert.deepEqual(saved, [0, 0]);
+    assert.match(element("interruptedCacheLimitMessage").textContent, /已保存/);
+    assert.match(element("interruptedCacheLimitHint").textContent, /冷启动.*最新一条/);
+    const reopened = openPage(context, downloader);
+    assert.equal(reopened.element("interruptedCacheLimit").value, "0");
+    const preview = openPage(context);
+    assert.equal(preview.show("interruptedCacheLimitForm"), false);
 });
 
 test("FANBOX 预览在专项归档内单独确认保存，支持取消和失败反馈", context => {
@@ -659,7 +831,7 @@ test("FANBOX 预览在专项归档内单独确认保存，支持取消和失败�
     assert.equal(element("fanboxFilename").textContent, "作品.zip");
 });
 
-test("各平台 Cookie 开关独立，关闭时仍可管理配置", context => {
+test("各平台 Cookie 显示常驻导入状态，开关独立且关闭时仍可管理", async context => {
     let downloading = false;
     let busy = false;
     let toggleError = "";
@@ -668,14 +840,14 @@ test("各平台 Cookie 开关独立，关闭时仍可管理配置", context => {
         youtube: { configured: false, enabled: false, message: "" },
     };
     const actions = [];
-    const { element, show, click, refresh } = openPage(context, {
+    const { window, element, show, click, refresh } = openPage(context, {
         snapshot: () => JSON.stringify({
             phase: downloading ? "正在下载" : "等待添加任务",
             detail: "", percent: -1, busy: downloading,
         }),
         cookieState: platform => JSON.stringify({ ...cookies[platform], busy }),
         setPlatformCookiesEnabled: (platform, value) => {
-            if (!toggleError) cookies[platform].enabled = value;
+            if (!toggleError) Object.assign(cookies[platform], { enabled: value, message: "" });
             return toggleError;
         },
         importCookies: platform => {
@@ -709,6 +881,9 @@ test("各平台 Cookie 开关独立，关闭时仍可管理配置", context => {
     assert.equal(disclosure.getAttribute("aria-expanded"), "true");
     assert.equal(biliToggle.checked, true);
     assert.equal(youtubeToggle.checked, false);
+    assert.equal(element("biliCookieStatus").textContent, "已导入 B 站 Cookie");
+    assert.equal(status.textContent, "未导入 YouTube Cookie");
+    assert.equal(status.previousElementSibling, importButton.closest(".cookie-actions"));
     toggleError = "无法保存 Cookie 开关。";
     click("youtubeCookieEnabled");
     assert.equal(youtubeToggle.checked, false);
@@ -722,8 +897,8 @@ test("各平台 Cookie 开关独立，关闭时仍可管理配置", context => {
     assert.equal(biliToggle.checked, false);
     assert.equal(youtubeToggle.checked, true);
     assert.equal(show("cookieList"), true, "关闭 Cookie 不应收起列表");
-    assert.equal(element("biliCookieStatus").textContent, "已配置");
-    assert.equal(status.textContent, "未配置");
+    assert.equal(element("biliCookieStatus").textContent, "已导入 B 站 Cookie");
+    assert.equal(status.textContent, "未导入 YouTube Cookie");
     assert.equal(removeButton.hidden, true);
 
     click("youtubeCookieEnabled");
@@ -733,19 +908,31 @@ test("各平台 Cookie 开关独立，关闭时仍可管理配置", context => {
     assert.equal(youtubeToggle.disabled, true);
     assert.equal(biliToggle.disabled, true);
     assert.equal(disclosure.disabled, false);
-    Object.assign(cookies.youtube, { configured: true, message: "已导入。" });
+    Object.assign(cookies.youtube, { configured: true, message: "已导入 YouTube Cookie。" });
     busy = false;
     refresh();
-    assert.equal(status.textContent, "已配置");
+    assert.equal(status.textContent, "已导入 YouTube Cookie");
     assert.equal(youtubeToggle.checked, false);
     assert.equal(removeButton.hidden, false);
-    assert.equal(note.textContent, "已导入。");
+    assert.equal(note.textContent, "");
+    click("youtubeCookieEnabled");
+    assert.equal(youtubeToggle.checked, true);
+    assert.equal(status.textContent, "已导入 YouTube Cookie");
+
+    const navigated = new Promise(resolve => window.addEventListener("popstate", resolve, { once: true }));
+    click("openSettings");
+    await navigated;
+    assert.equal(show("settingsView"), false);
+    click("openSettings");
+    if (!show("cookieList")) click("cookieDisclosure");
+    assert.equal(show("cookieList"), true);
+    assert.equal(status.textContent, "已导入 YouTube Cookie");
 
     click("youtubeCookieImport");
     cookies.youtube.message = "格式无效。";
     busy = false;
     refresh();
-    assert.equal(status.textContent, "已配置");
+    assert.equal(status.textContent, "已导入 YouTube Cookie");
     assert.equal(note.textContent, "格式无效。");
 
     downloading = true;
@@ -762,10 +949,41 @@ test("各平台 Cookie 开关独立，关闭时仍可管理配置", context => {
     downloading = false;
     refresh();
     click("youtubeCookieRemove");
-    assert.equal(status.textContent, "未配置");
+    assert.equal(status.textContent, "未导入 YouTube Cookie");
     assert.equal(removeButton.hidden, true);
-    assert.equal(element("biliCookieStatus").textContent, "已配置");
+    assert.equal(element("biliCookieStatus").textContent, "已导入 B 站 Cookie");
     assert.deepEqual(actions, [["import", "youtube"], ["import", "youtube"], ["remove", "youtube"]]);
+});
+
+test("配对教程位于浏览器配对旁，打开教程不会开始配对", context => {
+    const actions = [];
+    const downloader = {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+        cookieState: () => JSON.stringify({ configured: false, busy: false, enabled: false }),
+        setPlatformCookiesEnabled: () => "",
+    };
+    const prototype = {
+        currentPlatform: () => "",
+        pair: () => actions.push("pair"),
+        showGuide: () => actions.push("showGuide"),
+    };
+    const { element, show, click } = openPage(context, downloader, prototype);
+    click("openSettings");
+    click("cookieDisclosure");
+    const guide = element("browserCookieGuide");
+    assert.equal(guide?.parentElement, element("browserCookieTools"));
+    assert.equal(guide.previousElementSibling, element("browserCookiePair"));
+    assert.equal(show("browserCookieGuide"), true);
+    click("browserCookieGuide");
+    assert.deepEqual(actions, ["showGuide"]);
+
+    const withoutPrototype = openPage(context, downloader);
+    withoutPrototype.click("openSettings");
+    withoutPrototype.click("cookieDisclosure");
+    assert.equal(withoutPrototype.show("browserCookieGuide"), false);
+    const preview = openPage(context, undefined, prototype);
+    preview.click("openSettings");
+    assert.equal(preview.show("browserCookieGuide"), false);
 });
 
 test("历史刷新并通过记录 ID 播放和打开文件位置，返回下载保留链接", { timeout: 4000 }, async context => {

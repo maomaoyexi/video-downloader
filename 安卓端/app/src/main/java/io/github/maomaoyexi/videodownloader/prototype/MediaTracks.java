@@ -29,6 +29,7 @@ final class MediaTracks {
 
     enum AudioFormat {
         M4A("m4a", "audio/mp4", "ipod", "aac"),
+        MP3("mp3", "audio/mpeg", "mp3", "libmp3lame"),
         FLAC("flac", "audio/flac", "flac", "flac"),
         OPUS("opus", "audio/ogg", "opus", "opus"),
         WAV("wav", "audio/wav", "wav", "pcm_s16le");
@@ -56,11 +57,15 @@ final class MediaTracks {
     static final class Tracks {
         final boolean hasVideo;
         final boolean hasAudio;
+        final int width;
+        final int height;
         private final String firstAudioCodec;
 
-        private Tracks(boolean hasVideo, boolean hasAudio, String firstAudioCodec) {
+        private Tracks(boolean hasVideo, boolean hasAudio, int width, int height, String firstAudioCodec) {
             this.hasVideo = hasVideo;
             this.hasAudio = hasAudio;
+            this.width = width;
+            this.height = height;
             this.firstAudioCodec = firstAudioCodec;
         }
     }
@@ -72,7 +77,7 @@ final class MediaTracks {
         if (!input.isFile() || input.length() == 0) throw new IOException(PROBE_ERROR);
         String result = run(context, "libffprobe.so", Arrays.asList(
                 "-v", "quiet", "-protocol_whitelist", "file",
-                "-show_entries", "stream=codec_name,codec_type:stream_disposition=attached_pic",
+                "-show_entries", "stream=codec_name,codec_type,width,height:stream_disposition=attached_pic",
                 "-of", "json", "-i", input.getAbsolutePath()),
                 PROBE_TIMEOUT_SECONDS, PROBE_ERROR, cancellation);
         try {
@@ -80,19 +85,25 @@ final class MediaTracks {
             if (streams == null) throw new IOException(PROBE_ERROR);
             boolean hasVideo = false;
             boolean hasAudio = false;
+            int width = 0;
+            int height = 0;
             String firstAudioCodec = "";
             for (int i = 0; i < streams.length(); i++) {
                 JSONObject stream = streams.getJSONObject(i);
                 String type = stream.optString("codec_type");
-                if ("video".equals(type)) {
+                if ("video".equals(type) && !hasVideo) {
                     JSONObject disposition = stream.optJSONObject("disposition");
-                    if (disposition == null || disposition.optInt("attached_pic") != 1) hasVideo = true;
+                    if (disposition == null || disposition.optInt("attached_pic") != 1) {
+                        hasVideo = true;
+                        width = stream.optInt("width");
+                        height = stream.optInt("height");
+                    }
                 } else if ("audio".equals(type) && !hasAudio) {
                     hasAudio = true;
                     firstAudioCodec = stream.optString("codec_name");
                 }
             }
-            return new Tracks(hasVideo, hasAudio, firstAudioCodec);
+            return new Tracks(hasVideo, hasAudio, width, height, firstAudioCodec);
         } catch (JSONException error) {
             throw new IOException(PROBE_ERROR, error);
         }
@@ -103,21 +114,23 @@ final class MediaTracks {
         Tracks tracks = inspect(context, input, cancellation);
         if (!tracks.hasAudio) throw new IOException("下载文件中没有音轨。");
         boolean copy = format.codec.equals(tracks.firstAudioCodec)
+                || (format == AudioFormat.MP3 && "mp3".equals(tracks.firstAudioCodec))
                 || (format == AudioFormat.M4A && "alac".equals(tracks.firstAudioCodec));
         List<String> options = new ArrayList<>(Arrays.asList("-map", "0:a:0", "-c:a", copy ? "copy" : format.codec));
+        if (format == AudioFormat.MP3 && !copy) options.addAll(Arrays.asList("-q:a", "2"));
         if (format == AudioFormat.OPUS && !copy) options.addAll(Arrays.asList("-strict", "experimental", "-ac", "2"));
         options.addAll(Arrays.asList("-f", format.muxer));
         convert(context, input, output, options, true,
                 "无法生成 " + format.extension.toUpperCase(java.util.Locale.ROOT) + " 音频。", cancellation);
     }
 
-    static void silentVideo(Context context, File input, File output, Cancellation cancellation)
+    static Tracks silentVideo(Context context, File input, File output, Cancellation cancellation)
             throws IOException, InterruptedException {
         List<String> options = Arrays.asList("-map", "0:V:0", "-c:v", "copy", "-f", "mp4");
-        convert(context, input, output, options, false, VIDEO_ERROR, cancellation);
+        return convert(context, input, output, options, false, VIDEO_ERROR, cancellation);
     }
 
-    private static void convert(Context context, File input, File output, List<String> options,
+    private static Tracks convert(Context context, File input, File output, List<String> options,
                                 boolean audioOnly, String failure, Cancellation cancellation)
             throws IOException, InterruptedException {
         File destination = output.getAbsoluteFile();
@@ -138,6 +151,7 @@ final class MediaTracks {
             if (!expectedTracks) throw new IOException(failure);
             checkCanceled(cancellation);
             Files.move(staging.toPath(), destination.toPath());
+            return tracks;
         } finally {
             staging.delete();
         }
