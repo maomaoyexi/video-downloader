@@ -31,7 +31,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-/** A temporary receiver reachable only on this phone, built into the debug APK. */
+/** Temporary, application-owned receiver reachable only on this phone. */
 final class BrowserCookieReceiver {
     private static final String PATH = "/cookie-bridge/v1/";
     private static final String PREFS = "debug_cookie_bridge";
@@ -57,11 +57,6 @@ final class BrowserCookieReceiver {
 
     private BrowserCookieReceiver() {}
 
-    interface Listener {
-        void onCookieData(byte[] body);
-        void onFailure(String message);
-    }
-
     static synchronized String pairingCode(Context context) {
         String value = preferences(context).getString(PAIRING_KEY, null);
         return value != null ? value : rotatePairingCode(context);
@@ -76,14 +71,18 @@ final class BrowserCookieReceiver {
         return code;
     }
 
-    static synchronized Session start(Context context, PlatformCookies.Platform platform, Listener listener)
+    static synchronized Session current() {
+        return active;
+    }
+
+    static synchronized Session start(Context context, PlatformCookies.Platform platform, String token)
             throws IOException {
         if (active != null) throw new IOException("已有一个获取 Cookie 的请求正在进行。");
         String code = preferences(context).getString(PAIRING_KEY, null);
         if (code == null) throw new IOException("请先配对浏览器扩展。");
         byte[] key = DECODE.decode(code);
         try {
-            active = new Session(key, platform, listener);
+            active = new Session(context.getApplicationContext(), key, platform, token);
         } finally {
             Arrays.fill(key, (byte) 0);
         }
@@ -92,10 +91,16 @@ final class BrowserCookieReceiver {
         return active;
     }
 
+    private static synchronized void clear(Session session) {
+        if (active == session) active = null;
+    }
+
     static final class Session {
         final String url;
+        final PlatformCookies.Platform platform;
+        private final Context context;
+        private final String token;
         private final ServerSocket server;
-        private final Listener listener;
         private final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(VALID_SECONDS);
         private final long expirySeconds = System.currentTimeMillis() / 1000 + VALID_SECONDS;
         private final String nonce = ENCODE.encodeToString(randomBytes(16));
@@ -103,12 +108,13 @@ final class BrowserCookieReceiver {
         private final byte[] request;
         private final byte[] encryptionKey;
         private final Set<Socket> clients = new HashSet<>();
-        private byte[] receivedBody;
-        private boolean cancelled;
-        private boolean finished;
+        private Socket postingClient;
+        private String cancelReason;
 
-        private Session(byte[] key, PlatformCookies.Platform platform, Listener listener) throws IOException {
-            this.listener = listener;
+        private Session(Context context, byte[] key, PlatformCookies.Platform platform, String token) throws IOException {
+            this.context = context;
+            this.platform = platform;
+            this.token = token;
             this.encryptionKey = sign(key, KEY_LABEL);
             this.server = new ServerSocket(0, MAX_CLIENTS, InetAddress.getByAddress(new byte[]{127, 0, 0, 1}));
             String port = Integer.toString(server.getLocalPort());
@@ -119,9 +125,17 @@ final class BrowserCookieReceiver {
                     + ENCODE.encodeToString(sign(key, request));
         }
 
-        synchronized void cancel() {
-            if (finished || receivedBody != null) return;
-            cancelled = true;
+        synchronized boolean isWaiting() {
+            return !server.isClosed();
+        }
+
+        void cancel() {
+            cancel(CANCELLED);
+        }
+
+        synchronized void cancel(String message) {
+            if (server.isClosed()) return;
+            cancelReason = message;
             closeQuietly(server);
         }
 
@@ -137,26 +151,28 @@ final class BrowserCookieReceiver {
             } catch (IOException error) {
                 failure = "无法继续接收浏览器回传。";
             } finally {
-                byte[] body;
+                boolean savedByClient;
                 synchronized (this) {
-                    finished = true;
                     closeQuietly(server);
-                    for (Socket client : clients) closeQuietly(client);
+                    for (Socket client : clients) {
+                        if (client != postingClient) closeQuietly(client);
+                    }
                     Arrays.fill(encryptionKey, (byte) 0);
-                    if (cancelled) failure = CANCELLED;
-                    body = receivedBody;
-                    receivedBody = null;
+                    if (cancelReason != null) failure = cancelReason;
+                    savedByClient = postingClient != null;
                 }
-                synchronized (BrowserCookieReceiver.class) {
-                    active = null;
+                if (!savedByClient) {
+                    try {
+                        DownloadService.closeCookiePicker(platform, token, failure);
+                    } finally {
+                        clear(this);
+                    }
                 }
-                if (body == null) listener.onFailure(failure);
-                else report(body);
             }
         }
 
         private synchronized void acceptClient(Socket connection) {
-            if (cancelled || receivedBody != null || clients.size() >= MAX_CLIENTS) {
+            if (server.isClosed() || clients.size() >= MAX_CLIENTS) {
                 closeQuietly(connection);
                 return;
             }
@@ -223,36 +239,48 @@ final class BrowserCookieReceiver {
                 if (read == -1) throw new IOException("Incomplete body");
                 offset += read;
             }
-            finishPost(output, encrypted);
+            finishPost(connection, output, encrypted);
         }
 
-        private synchronized void finishPost(OutputStream output, byte[] encrypted) throws IOException {
-            if (cancelled || finished || receivedBody != null) return;
-            timeRemaining();
+        private void finishPost(Socket connection, OutputStream output, byte[] encrypted) throws IOException {
             byte[] plain;
+            synchronized (this) {
+                if (server.isClosed()) return;
+                timeRemaining();
+                plain = decrypt(encrypted);
+                if (plain != null) {
+                    try {
+                        timeRemaining();
+                    } catch (SocketTimeoutException expired) {
+                        Arrays.fill(plain, (byte) 0);
+                        throw expired;
+                    }
+                    postingClient = connection;
+                    closeQuietly(server);
+                }
+            }
+            if (plain == null) {
+                writeResponse(output, "403 Forbidden", "text/plain", "");
+                return;
+            }
+            try {
+                boolean accepted = receive(plain);
+                writeResponse(output, accepted ? "200 OK" : "500 Internal Server Error", "text/plain", "");
+            } finally {
+                Arrays.fill(plain, (byte) 0);
+                clear(this);
+            }
+        }
+
+        private byte[] decrypt(byte[] encrypted) {
             try {
                 Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
                 cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(encryptionKey, "AES"),
                         new GCMParameterSpec(TAG_BYTES * 8, encrypted, 0, IV_BYTES));
                 cipher.updateAAD(request);
-                plain = cipher.doFinal(encrypted, IV_BYTES, encrypted.length - IV_BYTES);
+                return cipher.doFinal(encrypted, IV_BYTES, encrypted.length - IV_BYTES);
             } catch (GeneralSecurityException invalid) {
-                writeResponse(output, "403 Forbidden", "text/plain", "");
-                return;
-            }
-            try {
-                timeRemaining();
-            } catch (SocketTimeoutException expired) {
-                Arrays.fill(plain, (byte) 0);
-                throw expired;
-            }
-            receivedBody = plain;
-            try {
-                writeResponse(output, "200 OK", "text/plain", "");
-            } catch (IOException ignored) {
-                // The authenticated body was already received.
-            } finally {
-                closeQuietly(server);
+                return null;
             }
         }
 
@@ -264,7 +292,7 @@ final class BrowserCookieReceiver {
             return (int) Math.max(1L, TimeUnit.NANOSECONDS.toMillis(remaining));
         }
 
-        private void report(byte[] body) {
+        private boolean receive(byte[] body) {
             String error = null;
             if (Arrays.equals(body, utf8("# prototype-error: missing-permission"))) {
                 error = "请在浏览器扩展里授权对应平台，再试一次。";
@@ -273,8 +301,10 @@ final class BrowserCookieReceiver {
             } else if (Arrays.equals(body, utf8("# prototype-error: browser-error"))) {
                 error = "浏览器扩展无法读取这个平台的 Cookie。";
             }
-            if (error == null) listener.onCookieData(body);
-            else listener.onFailure(error);
+            if (error == null) return DownloadService.installBrowserCookies(context, platform, body, token);
+            // The browser already has this diagnostic and only needs confirmation it was delivered.
+            DownloadService.closeCookiePicker(platform, token, error);
+            return true;
         }
     }
 

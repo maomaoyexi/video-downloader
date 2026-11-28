@@ -19,7 +19,6 @@ import android.widget.Toast;
 
 import io.github.maomaoyexi.videodownloader.prototype.PlatformCookies.Platform;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -35,20 +34,19 @@ final class BrowserCookiePairing {
     };
     private static final String BROWSER = "paired_browser";
     private static final Uri BROWSER_PROBE_URL = Uri.parse("http://127.0.0.1:49152/cookie-bridge/v1/");
+    private static final Uri FIREFOX_EXTENSION_URL = Uri.parse(
+            "https://addons.mozilla.org/firefox/downloads/file/5321554/8fe31cbd6916446d9b33-0.1.7.xpi");
     private static final Uri CHROMIUM_EXTENSION_URL = Uri.parse(
             "https://github.com/maomaoyexi/video-downloader/releases/tag/cookie-bridge-chromium-v0.1.6");
 
     private final Activity activity;
-    private final WebView page;
     private final Context context;
     private final SharedPreferences preferences;
-    private volatile String activePlatform = "";
-    private BrowserCookieReceiver.Session activeSession;
+    private AlertDialog dialog;
     private boolean closed;
 
     BrowserCookiePairing(Activity activity, WebView page) {
         this.activity = activity;
-        this.page = page;
         this.context = activity.getApplicationContext();
         this.preferences = context.getSharedPreferences("debug_cookie_bridge_ui", Context.MODE_PRIVATE);
         page.addJavascriptInterface(this, "BrowserCookiePrototype");
@@ -72,19 +70,21 @@ final class BrowserCookiePairing {
 
     @JavascriptInterface
     public String currentPlatform() {
-        return activePlatform;
+        BrowserCookieReceiver.Session session = BrowserCookieReceiver.current();
+        return session != null && session.isWaiting() ? session.platform.id : "";
     }
 
     @JavascriptInterface
     public void cancel() {
         activity.runOnUiThread(() -> {
-            if (activeSession != null) activeSession.cancel();
+            BrowserCookieReceiver.Session session = BrowserCookieReceiver.current();
+            if (!closed && session != null) session.cancel();
         });
     }
 
     private void chooseBrowser() {
-        if (closed || activeSession != null) return;
-        new AlertDialog.Builder(activity)
+        if (closed || BrowserCookieReceiver.current() != null) return;
+        dialog = new AlertDialog.Builder(activity)
                 .setTitle("选择配对浏览器")
                 .setItems(new String[]{"Firefox", "其他浏览器（支持本地导入扩展）"}, (dialog, choice) -> {
                     if (choice == 0) {
@@ -102,9 +102,10 @@ final class BrowserCookiePairing {
         AlertDialog guide = new AlertDialog.Builder(activity)
                 .setTitle("浏览器配对教程")
                 .setMessage("安装扩展\n"
-                        + "Firefox 安卓版 142 或以上：取得开发者提供的 Mozilla 签名 .xpi 文件后，打开「设置 → 关于 Firefox」，"
-                        + "连续点 Firefox 图标 5 次。回到设置，点「从文件安装扩展」，选择刚下载的文件并确认安装。"
-                        + "没有签名文件时，可在应用中导入 cookies.txt。\n\n"
+                        + "Firefox 安卓版 142 或以上\n"
+                        + "1. 点「用 Firefox 下载 XPI」，在 Firefox 中等 .xpi 文件下载完成。\n"
+                        + "2. 打开 Firefox 的「设置 → 关于 Firefox」，快速连续点 Firefox 图标 5 次。\n"
+                        + "3. 返回 Firefox 设置，点「从文件安装扩展」，选择刚下载的 .xpi 文件，再点「添加」。\n\n"
                         + "其他浏览器：点「其他浏览器扩展」，从 GitHub 下载 Chromium 版 .zip 或 .crx，按浏览器支持的格式选一个。"
                         + "在该浏览器的扩展管理中导入下载的文件。\n\n"
                         + "配对并获取 Cookie\n"
@@ -112,10 +113,25 @@ final class BrowserCookiePairing {
                         + "2. 在浏览器的扩展菜单打开配对扩展，粘贴配对码并保存。授权要使用的站点，"
                         + "并在该浏览器的普通标签页登录 B 站或 YouTube。\n"
                         + "3. 回到 App，在对应平台点「获取 Cookie」。看到「已导入」后，开启该平台的「使用 Cookie」。")
-                .setPositiveButton("其他浏览器扩展", null)
+                .setPositiveButton("用 Firefox 下载 XPI", null)
+                .setNeutralButton("其他浏览器扩展", null)
                 .setNegativeButton("关闭", null)
                 .show();
-        guide.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> openChromiumExtension());
+        guide.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> openFirefoxExtension());
+        guide.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> openChromiumExtension());
+        dialog = guide;
+    }
+
+    private void openFirefoxExtension() {
+        for (String[] browser : FIREFOX_BROWSERS) {
+            try {
+                activity.startActivity(browserIntent(FIREFOX_EXTENSION_URL, browser[0]));
+                return;
+            } catch (ActivityNotFoundException | SecurityException error) {
+                // Try the next Firefox channel.
+            }
+        }
+        show("请先安装 Firefox 安卓版 142 或以上，再试一次。");
     }
 
     private void openChromiumExtension() {
@@ -182,7 +198,7 @@ final class BrowserCookiePairing {
             showPairing(packages.get(0), labels.get(0));
             return;
         }
-        new AlertDialog.Builder(activity)
+        dialog = new AlertDialog.Builder(activity)
                 .setTitle(title)
                 .setItems(labels.toArray(new CharSequence[0]), (dialog, choice) ->
                         showPairing(packages.get(choice), labels.get(choice)))
@@ -206,7 +222,7 @@ final class BrowserCookiePairing {
     }
 
     private void showPairing(String browser, CharSequence label) {
-        new AlertDialog.Builder(activity)
+        dialog = new AlertDialog.Builder(activity)
                 .setTitle("配对 " + label)
                 .setMessage("自动回填需要浏览器支持安装和运行配套扩展。复制配对码，在扩展中粘贴并授权站点。"
                         + "\n\n重置配对码后，之前配对过的扩展需要重新配对。")
@@ -234,7 +250,7 @@ final class BrowserCookiePairing {
     }
 
     private void openBrowser(Platform platform) {
-        if (closed || activeSession != null) return;
+        if (closed || BrowserCookieReceiver.current() != null) return;
         String browser = preferences.getString(BROWSER, "");
         if (browser.isEmpty()) {
             chooseBrowser();
@@ -248,41 +264,19 @@ final class BrowserCookiePairing {
 
         String token = UUID.randomUUID().toString();
         if (!DownloadService.beginCookiePicker(platform, token)) return;
-        activePlatform = platform.id;
+        BrowserCookieReceiver.Session session;
         try {
-            activeSession = BrowserCookieReceiver.start(context, platform, new BrowserCookieReceiver.Listener() {
-                @Override
-                public void onCookieData(byte[] body) {
-                    activity.runOnUiThread(() -> {
-                        activeSession = null;
-                        activePlatform = "";
-                        if (closed) {
-                            DownloadService.closeCookiePicker(platform, token, "");
-                        } else {
-                            DownloadService.changeCookiesFromStream(context, platform,
-                                    () -> new ByteArrayInputStream(body), token);
-                        }
-                    });
-                }
-
-                @Override
-                public void onFailure(String message) {
-                    activity.runOnUiThread(() -> {
-                        activeSession = null;
-                        activePlatform = "";
-                        DownloadService.closeCookiePicker(platform, token, message);
-                    });
-                }
-            });
-            Intent launch = browserIntent(Uri.parse(activeSession.url), browser);
+            session = BrowserCookieReceiver.start(context, platform, token);
+        } catch (IOException | RuntimeException error) {
+            DownloadService.closeCookiePicker(platform, token, "无法启动本机 Cookie 接收，请重试。");
+            return;
+        }
+        try {
+            Intent launch = browserIntent(Uri.parse(session.url), browser);
             if (resolveBrowser(launch) == null) throw new ActivityNotFoundException();
             activity.startActivity(launch);
-        } catch (IOException | IllegalStateException error) {
-            activePlatform = "";
-            DownloadService.closeCookiePicker(platform, token, "无法启动本机 Cookie 接收，请重试。");
         } catch (ActivityNotFoundException | SecurityException error) {
-            DownloadService.closeCookiePicker(platform, token, "无法打开配对的浏览器，请重新配对。");
-            activeSession.cancel();
+            session.cancel("无法打开配对的浏览器，请重新配对。");
         }
     }
 
@@ -292,7 +286,6 @@ final class BrowserCookiePairing {
 
     void close() {
         closed = true;
-        if (activeSession != null) activeSession.cancel();
-        page.removeJavascriptInterface("BrowserCookiePrototype");
+        if (dialog != null) dialog.dismiss();
     }
 }

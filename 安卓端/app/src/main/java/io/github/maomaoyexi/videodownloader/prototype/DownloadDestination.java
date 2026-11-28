@@ -16,6 +16,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -24,28 +26,46 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 
 final class DownloadDestination {
     private static final Object SETTINGS_LOCK = new Object();
     private static final String PREFERENCES = "download-destination";
     private static final String TREE = "tree";
+    private static final String LABEL = "label";
     private static final String CLASSIFICATION = "classification";
     private static final String NONE = "none";
     private static final String PLATFORM = "platform";
     static final String PLATFORM_AUTHOR = "platform-author";
     private static final String OUTPUT = "output";
     private static final String ROOT_DIRECTORY = "多平台下载";
+    private static final String DEFAULT_LABEL = "下载 / " + ROOT_DIRECTORY;
+    private static final String CUSTOM_LABEL = "自选下载目录";
+    static final String SELECTION_PENDING = "请等待下载目录设置保存完成。";
     private static final String LOST_PERMISSION = "自选下载目录的授权已失效，请在设置中重新选择目录。";
     private static final String SAVE_FAILURE = "无法写入自选下载目录，请检查目录权限和剩余空间。";
     private static final int ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+    private static long selectionVersion;
+    private static String selectionToken;
+    private static String selectionMessage = "";
+    private static boolean selectionError;
+    private static boolean loadingLegacyLabel;
 
     static final class Snapshot {
         final Uri tree;
         final String classification;
+        final String label;
+        final boolean pending;
+        final String message;
+        final boolean error;
 
-        private Snapshot(Uri tree, String classification) {
+        private Snapshot(Uri tree, String classification, String label, boolean pending, String message, boolean error) {
             this.tree = tree;
             this.classification = classification;
+            this.label = label;
+            this.pending = pending;
+            this.message = message;
+            this.error = error;
         }
     }
 
@@ -61,13 +81,61 @@ final class DownloadDestination {
         }
     }
 
+    static final class HistoryTarget {
+        final String jobId;
+        final String title;
+        final String platform;
+        final String outputMode;
+        final String authorFolder;
+        final String resumeId;
+
+        HistoryTarget(String jobId, String title, String platform, String outputMode, String authorFolder) {
+            this(jobId, title, platform, outputMode, authorFolder, null);
+        }
+
+        HistoryTarget(String jobId, String title, String platform, String outputMode, String authorFolder, String resumeId) {
+            this.jobId = jobId;
+            this.title = title;
+            this.platform = platform;
+            this.outputMode = outputMode;
+            this.authorFolder = authorFolder;
+            this.resumeId = resumeId;
+        }
+
+        static HistoryTarget attachment(String jobId) {
+            return new HistoryTarget(jobId, null, null, null, null);
+        }
+
+        boolean isAttachment() {
+            return title == null;
+        }
+    }
+
+    static final class SaveError extends IOException {
+        SaveError(String message) {
+            super(message);
+        }
+
+        SaveError(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
     static final class Saved {
         final Uri directory;
         final List<Uri> files;
+        final List<DownloadHistory.Identity> identities;
+        private final SafOutputJournal journal;
 
-        private Saved(Uri directory, List<Uri> files) {
+        private Saved(Uri directory, List<Uri> files, List<DownloadHistory.Identity> identities, SafOutputJournal journal) {
             this.directory = directory;
             this.files = Collections.unmodifiableList(files);
+            this.identities = Collections.unmodifiableList(identities);
+            this.journal = journal;
+        }
+
+        void complete(Context context) {
+            journal.complete();
         }
     }
 
@@ -82,9 +150,11 @@ final class DownloadDestination {
         synchronized (SETTINGS_LOCK) {
             SharedPreferences store = settings(context);
             Uri tree = Uri.parse(store.getString(TREE, ""));
+            if (!isTree(tree)) tree = null;
             String classification = store.getString(CLASSIFICATION, PLATFORM_AUTHOR);
-            return new Snapshot(isTree(tree) ? tree : null,
-                    validClassification(classification) ? classification : PLATFORM_AUTHOR);
+            return new Snapshot(tree, validClassification(classification) ? classification : PLATFORM_AUTHOR,
+                    tree == null ? DEFAULT_LABEL : store.getString(LABEL, CUSTOM_LABEL),
+                    selectionToken != null, selectionMessage, selectionError);
         }
     }
 
@@ -96,39 +166,115 @@ final class DownloadDestination {
         return snapshot(context).classification;
     }
 
-    static void select(Context context, Uri tree, int resultFlags) throws IOException {
-        if (!isTree(tree)) throw new IOException("请选择有效的下载目录。");
-        if ((resultFlags & ACCESS) != ACCESS) throw new IOException("所选目录没有授予读写权限。");
+    static String beginSelection() {
+        synchronized (SETTINGS_LOCK) {
+            if (selectionToken != null) return null;
+            selectionVersion++;
+            selectionToken = UUID.randomUUID().toString();
+            selectionMessage = "";
+            selectionError = false;
+            return selectionToken;
+        }
+    }
 
+    static void restoreSelection(String token) {
+        synchronized (SETTINGS_LOCK) {
+            if (token != null && selectionVersion == 0) {
+                selectionToken = token;
+                selectionVersion++;
+            }
+        }
+    }
+
+    static boolean isCurrentSelection(String token) {
+        synchronized (SETTINGS_LOCK) {
+            return token != null && token.equals(selectionToken);
+        }
+    }
+
+    static void finishSelection(String token, String message, boolean error) {
+        synchronized (SETTINGS_LOCK) {
+            if (!isCurrentSelection(token)) return;
+            selectionVersion++;
+            selectionToken = null;
+            selectionMessage = message;
+            selectionError = error;
+        }
+    }
+
+    static void select(Context context, String token, Uri tree, int resultFlags) {
+        if (!isCurrentSelection(token)) return;
         ContentResolver resolver = context.getContentResolver();
         try {
-            requireWritableDirectory(resolver, treeDocument(tree));
-            resolver.takePersistableUriPermission(tree, ACCESS);
+            if (!isTree(tree)) throw new IOException("请选择有效的下载目录。");
+            if ((resultFlags & ACCESS) != ACCESS) throw new IOException("所选目录没有授予读写权限。");
+            String label = requireWritableDirectory(resolver, treeDocument(tree));
+            synchronized (SETTINGS_LOCK) {
+                if (!isCurrentSelection(token)) return;
+                int addedModes = ACCESS & ~grantedModes(resolver, tree);
+                resolver.takePersistableUriPermission(tree, ACCESS);
+                try {
+                    saveTree(context, tree.toString(), label);
+                } catch (IOException | RuntimeException error) {
+                    releaseGrant(resolver, tree, addedModes);
+                    throw error;
+                }
+                finishSelection(token, "已更改下载目录。", false);
+            }
+            pruneUnusedGrants(context);
+        } catch (IOException error) {
+            finishSelection(token, error.getMessage(), true);
         } catch (RuntimeException error) {
-            throw new IOException("无法保存所选目录的访问权限，请重新选择。", error);
+            finishSelection(token, "无法保存所选目录的访问权限，请重新选择。", true);
         }
-        saveTree(context, tree.toString());
     }
 
     static void reset(Context context) throws IOException {
-        // Older downloads and queued jobs may still need their original tree grants.
-        saveTree(context, null);
+        synchronized (SETTINGS_LOCK) {
+            selectionVersion++;
+            selectionToken = null;
+            selectionMessage = "";
+            selectionError = false;
+            saveTree(context, null, null);
+            selectionMessage = "已恢复默认下载目录。";
+        }
+        new Thread(() -> pruneUnusedGrants(context), "download-directory-grants").start();
     }
 
-    private static void saveTree(Context context, String value) throws IOException {
+    static void loadMissingLabel(Context context) {
+        final Uri tree;
+        final long version;
         synchronized (SETTINGS_LOCK) {
-            SharedPreferences store = settings(context);
-            String previous = store.getString(TREE, null);
-            if (!store.edit().putString(TREE, value).commit()) {
-                store.edit().putString(TREE, previous).apply();
-                throw new IOException("无法保存下载目录设置。");
+            if (loadingLegacyLabel || settings(context).contains(LABEL)) return;
+            tree = currentTree(context);
+            if (tree == null) return;
+            loadingLegacyLabel = true;
+            version = selectionVersion;
+        }
+        new Thread(() -> {
+            String label = directoryLabel(context, tree);
+            synchronized (SETTINGS_LOCK) {
+                if (version == selectionVersion) settings(context).edit().putString(LABEL, label).apply();
+                loadingLegacyLabel = false;
             }
+        }, "download-directory-label").start();
+    }
+
+    private static void saveTree(Context context, String value, String label) throws IOException {
+        SharedPreferences store = settings(context);
+        String previous = store.getString(TREE, null);
+        String previousLabel = store.getString(LABEL, null);
+        if (!store.edit().putString(TREE, value).putString(LABEL, label).commit()) {
+            store.edit().putString(TREE, previous).putString(LABEL, previousLabel).apply();
+            throw new IOException("无法保存下载目录设置。");
         }
     }
 
     static String setClassification(Context context, String value) {
         if (!validClassification(value)) return "请选择有效的下载分类。";
         synchronized (SETTINGS_LOCK) {
+            selectionMessage = "";
+            selectionError = false;
             SharedPreferences store = settings(context);
             String previous = store.getString(CLASSIFICATION, null);
             if (store.edit().putString(CLASSIFICATION, value).commit()) return "";
@@ -182,7 +328,7 @@ final class DownloadDestination {
     }
 
     static String directoryLabel(Context context, Uri document) {
-        if (document == null) return "下载 / " + ROOT_DIRECTORY;
+        if (document == null) return DEFAULT_LABEL;
         Uri uri = isTree(document) ? treeDocument(document) : document;
         try (Cursor row = context.getContentResolver().query(uri, new String[]{Document.COLUMN_DISPLAY_NAME},
                 null, null, null)) {
@@ -193,7 +339,7 @@ final class DownloadDestination {
         } catch (RuntimeException ignored) {
             // A removed volume or revoked grant can make the provider unavailable.
         }
-        return "自选下载目录";
+        return CUSTOM_LABEL;
     }
 
     static Uri documentTree(Uri document) {
@@ -217,20 +363,76 @@ final class DownloadDestination {
     }
 
     static boolean hasWriteAccess(Context context, Uri tree) {
-        if (!isTree(tree)) return false;
-        for (UriPermission permission : context.getContentResolver().getPersistedUriPermissions()) {
-            if (tree.equals(permission.getUri()) && permission.isReadPermission() && permission.isWritePermission()) {
-                return true;
-            }
-        }
-        return false;
+        return isTree(tree) && grantedModes(context.getContentResolver(), tree) == ACCESS;
     }
 
-    static Saved save(Context context, Uri tree, List<String> folders, List<Output> outputs,
+    private static int grantedModes(ContentResolver resolver, Uri tree) {
+        for (UriPermission permission : resolver.getPersistedUriPermissions()) {
+            if (tree.equals(permission.getUri())) return grantModes(permission);
+        }
+        return 0;
+    }
+
+    private static int grantModes(UriPermission permission) {
+        return (permission.isReadPermission() ? Intent.FLAG_GRANT_READ_URI_PERMISSION : 0)
+                | (permission.isWritePermission() ? Intent.FLAG_GRANT_WRITE_URI_PERMISSION : 0);
+    }
+
+    private static void releaseGrant(ContentResolver resolver, Uri tree, int flags) {
+        if (flags == 0) return;
+        try {
+            resolver.releasePersistableUriPermission(tree, flags);
+        } catch (RuntimeException error) {
+            Log.w("DownloadDestination", "Could not release an unused document tree grant");
+        }
+    }
+
+    static void recover(Context context) {
+        try {
+            SafOutputJournal.recover(context);
+        } catch (IOException | RuntimeException error) {
+            Log.w("DownloadDestination", "Could not read the SAF publication journals");
+        }
+    }
+
+    static boolean isRecovering(Context context, String id) {
+        return SafOutputJournal.isRecovering(context, id);
+    }
+
+    static void pruneUnusedGrants(Context context) {
+        final long version;
+        final Uri selectedTree;
+        synchronized (SETTINGS_LOCK) {
+            if (selectionToken != null) return;
+            version = selectionVersion;
+            selectedTree = currentTree(context);
+        }
+        try {
+            // Enqueue holds the service lock until its destination snapshot is attached to the batch.
+            // Read history after taking that snapshot, since finishing jobs may add history entries.
+            Set<Uri> trees = new HashSet<>(DownloadService.referencedDestinationTrees());
+            trees.addAll(DownloadHistory.referencedTrees(context));
+            trees.addAll(SafOutputJournal.referencedTrees(context));
+            trees.add(selectedTree);
+            ContentResolver resolver = context.getContentResolver();
+            for (UriPermission permission : resolver.getPersistedUriPermissions()) {
+                Uri tree = permission.getUri();
+                if (!isTree(tree) || trees.contains(tree)) continue;
+                synchronized (SETTINGS_LOCK) {
+                    if (selectionVersion != version) return;
+                    releaseGrant(resolver, tree, grantModes(permission));
+                }
+            }
+        } catch (IOException | RuntimeException error) {
+            Log.w("DownloadDestination", "Could not check references to old document tree grants");
+        }
+    }
+
+    static Saved save(Context context, HistoryTarget history, Uri tree, List<String> folders, List<Output> outputs,
                       Runnable checkCanceled, Runnable commit) throws IOException {
-        if (outputs.isEmpty()) throw new IOException("没有可保存的下载文件。");
+        if (outputs.isEmpty() || outputs.size() > 2) throw new IOException("没有可保存的下载文件。");
         checkCanceled.run();
-        if (!hasWriteAccess(context, tree)) throw new IOException(LOST_PERMISSION);
+        if (!hasWriteAccess(context, tree)) throw new SaveError(LOST_PERMISSION);
 
         for (String folder : folders) {
             if (!validName(folder)) throw new IOException("下载分类目录无效。");
@@ -242,7 +444,7 @@ final class DownloadDestination {
         }
 
         ContentResolver resolver = context.getContentResolver();
-        List<Uri> created = new ArrayList<>(outputs.size());
+        SafOutputJournal journal = null;
         boolean committed = false;
         try {
             Uri directory = treeDocument(tree);
@@ -250,34 +452,78 @@ final class DownloadDestination {
                 checkCanceled.run();
                 directory = childDirectory(resolver, tree, directory, folder);
             }
+            journal = SafOutputJournal.begin(context, history, directory, outputs.size());
+            List<Uri> staged = new ArrayList<>(outputs.size());
+            List<byte[]> hashes = new ArrayList<>(outputs.size());
+            List<Long> lengths = new ArrayList<>(outputs.size());
             byte[] buffer = new byte[64 * 1024];
-            for (Output output : outputs) {
+            for (int i = 0; i < outputs.size(); i++) {
                 checkCanceled.run();
-                Uri document = DocumentsContract.createDocument(resolver, directory, output.mimeType, output.displayName);
-                if (!tree.equals(documentTree(document)) || directory.equals(document) || created.contains(document)) {
-                    throw new IOException(SAVE_FAILURE);
+                Output output = outputs.get(i);
+                Uri document = DocumentsContract.createDocument(resolver, directory, output.mimeType,
+                        journal.stagingName(i, output.displayName));
+                if (!tree.equals(documentTree(document)) || directory.equals(document) || staged.contains(document)) {
+                    throw new SaveError(SAVE_FAILURE);
                 }
-                created.add(document);
+                journal.checkStagedDocument(resolver, document, i);
+                staged.add(document);
+                MessageDigest digest = outputDigest();
+                long expected = output.source.length();
+                long written = 0;
                 try (FileInputStream input = new FileInputStream(output.source);
                      OutputStream stream = resolver.openOutputStream(document, "w")) {
                     if (stream == null) throw new IOException(SAVE_FAILURE);
                     for (int count; (count = input.read(buffer)) != -1; ) {
                         checkCanceled.run();
                         stream.write(buffer, 0, count);
+                        digest.update(buffer, 0, count);
+                        written += count;
                     }
                 }
+                if (written <= 0 || written != expected) throw new IOException("下载文件不完整。");
+                hashes.add(digest.digest());
+                lengths.add(written);
             }
-            Saved saved = new Saved(directory, created);
+            List<String> saveNames = journal.availableNames(resolver, outputs);
             checkCanceled.run();
             commit.run();
+            List<Uri> files = new ArrayList<>(outputs.size());
+            List<DownloadHistory.Identity> identities = new ArrayList<>(outputs.size());
+            for (int i = 0; i < outputs.size(); i++) {
+                Uri finalDocument;
+                try {
+                    finalDocument = DocumentsContract.renameDocument(resolver, staged.get(i), saveNames.get(i));
+                } catch (UnsupportedOperationException error) {
+                    throw new SaveError("所选目录不支持重命名文件，请选择其他目录。", error);
+                }
+                if (!tree.equals(documentTree(finalDocument)) || directory.equals(finalDocument)
+                        || files.contains(finalDocument)) throw new SaveError(SAVE_FAILURE);
+                Output output = outputs.get(i);
+                String name = journal.publishedName(resolver, finalDocument, i, saveNames.get(i), lengths.get(i));
+                DownloadHistory.Identity identity = DownloadHistory.identity(context, finalDocument, hashes.get(i), lengths.get(i));
+                journal.published(finalDocument, name, output.mimeType, identity);
+                files.add(finalDocument);
+                identities.add(identity);
+            }
             committed = true;
-            return saved;
+            return new Saved(directory, files, identities, journal);
         } catch (SecurityException error) {
-            throw new IOException(LOST_PERMISSION, error);
+            throw new SaveError(LOST_PERMISSION, error);
         } catch (IllegalArgumentException | UnsupportedOperationException error) {
-            throw new IOException(SAVE_FAILURE, error);
+            throw new SaveError(SAVE_FAILURE, error);
         } finally {
-            if (!committed) discardCreated(resolver, created);
+            if (journal != null) {
+                if (!committed) journal.rollback(context);
+                journal.close();
+            }
+        }
+    }
+
+    private static MessageDigest outputDigest() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException error) {
+            throw new AssertionError(error);
         }
     }
 
@@ -303,24 +549,13 @@ final class DownloadDestination {
         return directory;
     }
 
-    private static void discardCreated(ContentResolver resolver, List<Uri> files) {
-        for (int i = files.size() - 1; i >= 0; i--) {
-            try {
-                if (!DocumentsContract.deleteDocument(resolver, files.get(i))) {
-                    Log.w("DownloadDestination", "Could not remove a partially saved document");
-                }
-            } catch (IOException | RuntimeException error) {
-                Log.w("DownloadDestination", "Could not remove a partially saved document");
-            }
-        }
-    }
-
-    private static void requireWritableDirectory(ContentResolver resolver, Uri document) throws IOException {
-        try (Cursor row = resolver.query(document, new String[]{Document.COLUMN_MIME_TYPE, Document.COLUMN_FLAGS},
-                null, null, null)) {
+    private static String requireWritableDirectory(ContentResolver resolver, Uri document) throws IOException {
+        try (Cursor row = resolver.query(document, new String[]{Document.COLUMN_MIME_TYPE, Document.COLUMN_FLAGS,
+                Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
             if (row != null && row.moveToFirst() && Document.MIME_TYPE_DIR.equals(row.getString(0))
                     && (row.getLong(1) & Document.FLAG_DIR_SUPPORTS_CREATE) != 0) {
-                return;
+                String label = row.getString(2);
+                return label == null || label.trim().isEmpty() ? CUSTOM_LABEL : label;
             }
         }
         throw new IOException("所选目录不支持保存文件，请选择其他目录。");

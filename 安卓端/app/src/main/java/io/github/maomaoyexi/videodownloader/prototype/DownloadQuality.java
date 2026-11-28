@@ -37,6 +37,10 @@ final class DownloadQuality {
         return heightOption > 0 || heightOption == FULL_HD_60;
     }
 
+    static String frameRateFilter(int heightOption) {
+        return heightOption == FULL_HD_60 ? "[fps<=?60]" : "";
+    }
+
     static String targetLabel(int heightOption) {
         switch (heightOption) {
             case FULL_HD_60: return "1080p60";

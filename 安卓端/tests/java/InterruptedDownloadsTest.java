@@ -18,6 +18,7 @@ public final class InterruptedDownloadsTest {
         Path temporary = Files.createTempDirectory("interrupted-downloads-test-");
         try {
             resumesWithMatchingPlanAndExcludesActiveEntries(temporary);
+            hidesCompletedCacheAcrossRestartsAndRetriesCleanup(temporary);
             doesNotRetainOnlyMetadataOrEmptyMedia(temporary);
             keepsNewestIdleCacheAndIgnoresUnknownDirectories(temporary);
         } finally {
@@ -28,6 +29,22 @@ public final class InterruptedDownloadsTest {
             }
         }
         System.out.println("链接规范化、续传认领、媒体检查和缓存清理通过。");
+    }
+
+    private static void hidesCompletedCacheAcrossRestartsAndRetriesCleanup(Path root) throws Exception {
+        InterruptedDownloads cache = new InterruptedDownloads(root.toFile());
+        String id = cacheMedia(cache, 1000);
+        Path directory = root.resolve("interrupted-downloads").resolve(id);
+        Path unknown = Files.writeString(directory.resolve("unknown.txt"), "保留");
+        check(cache.finishRecovered(id));
+        check(cache.items().length() == 0);
+        check(Files.isRegularFile(directory.resolve("task.complete")));
+        check(Files.isRegularFile(unknown));
+        check(new InterruptedDownloads(root.toFile()).items().length() == 0);
+        Files.delete(unknown);
+        cache.cleanupCompleted();
+        check(!Files.exists(directory));
+        check(cache.finishRecovered(id));
     }
 
     private static void canonicalUrlsDoNotKeepShareOrCredentialParameters() {

@@ -1,10 +1,10 @@
 # 多平台视频下载工具 · 安卓端
 
-![Version](https://img.shields.io/badge/Android-v1.2.0-purple) ![Platform](https://img.shields.io/badge/platform-Android%2010%2B%20ARM64-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+![Version](https://img.shields.io/badge/Android-v1.2.1-purple) ![Platform](https://img.shields.io/badge/platform-Android%2010%2B%20ARM64-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 面向 Android 10 及以上 ARM64 设备的点播下载工具。使用应用内 WebUI 下载哔哩哔哩和 YouTube 视频、处理批量队列及归档 FANBOX 公开单帖。
 
-**[下载安卓 APK](https://github.com/maomaoyexi/video-downloader/releases/download/android-v1.2.0/video-downloader-android-1.2.0-arm64-v8a.apk)** · **[安卓发布说明与校验](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.2.0)** · **[Windows 版](https://github.com/maomaoyexi/video-downloader#readme)**
+**[下载安卓 APK](https://github.com/maomaoyexi/video-downloader/releases/download/android-v1.2.1/video-downloader-android-1.2.1-arm64-v8a.apk)** · **[安卓发布说明与校验](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.2.1)** · **[Windows 版](https://github.com/maomaoyexi/video-downloader#readme)**
 
 [下载安装](#下载安装) · [支持平台](#支持平台) · [功能与使用](#功能与使用) · [源码构建](#源码构建) · [使用注意](#使用注意) · [文档](#文档) · [作者与贡献者](#作者与贡献者)
 
@@ -12,8 +12,8 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `video-downloader-android-1.2.0-arm64-v8a.apk` | ARM64 正式安装包 |
-| `video-downloader-android-1.2.0-arm64-v8a-corresponding-source.zip` | 正式 APK 对应源码 |
+| `video-downloader-android-1.2.1-arm64-v8a.apk` | ARM64 正式安装包 |
+| `video-downloader-android-1.2.1-arm64-v8a-corresponding-source.zip` | 正式 APK 对应源码 |
 | `SHA256SUMS.txt` | 发布附件校验值 |
 
 1. 从发布页下载 APK，用系统安装器安装。
@@ -67,6 +67,7 @@
 - 默认保存到「下载 / 多平台下载」，按平台和作者分文件夹。可在「设置 → 下载与存储」自选保存位置、调整分类方式或打开当前下载目录。
 - 首页「历史」保留最近 200 条记录，可按平台、作者和标题筛选。完成卡及历史记录可播放文件、打开文件位置。
 - 支持单条和批量删除。开启「删除记录时同时删除本地文件」后，确认框会列出关联的视频、音频、封面和字幕。旧记录未关联的封面和字幕可在原目录手动清理。
+- 自选目录需要支持文件重命名。下载记录无法核验自选目录内的文件身份时，应用会保留该文件，可关闭同时删除文件再移除记录。
 
 ### 设置与使用帮助
 
@@ -74,7 +75,7 @@
 
 ### FANBOX 内容归档
 
-进入「设置 → 专项归档」，粘贴公开单帖链接，点「预览帖子」再点「保存 ZIP」。默认存到「下载 / 多平台下载 / FANBOX」。每篇最多收录 60 个文件，单文件上限 128 MiB，每帖合计上限 256 MiB。
+进入「设置 → 专项归档」，粘贴公开单帖链接，点「预览帖子」再点「保存 ZIP」。预览和保存均使用「网络与代理」的当前设置。默认存到「下载 / 多平台下载 / FANBOX」。每篇最多收录 60 个文件，单文件上限 128 MiB，每帖合计上限 256 MiB。
 
 <a name="构建"></a>
 
@@ -92,7 +93,7 @@
 
 ### 构建与签名正式包
 
-运行 `gradle :app:assembleRelease`，未签名包位于 `app/build/outputs/apk/release/app-release-unsigned.apk`。正式应用 ID 为 `io.github.maomaoyexi.videodownloader`，本版为 `1.2.0`（`versionCode 8`）。试用版使用 ID `io.github.maomaoyexi.videodownloader.prototype`，显示版本为 `0.1.3`。
+运行 `gradle :app:assembleRelease`，未签名包位于 `app/build/outputs/apk/release/app-release-unsigned.apk`。正式应用 ID 为 `io.github.maomaoyexi.videodownloader`，本版为 `1.2.1`（`versionCode 9`）。试用版使用 ID `io.github.maomaoyexi.videodownloader.prototype`，显示版本为 `0.1.3`。
 
 正式升级包沿用正式版签名证书，并递增 `versionCode`。使用 Build Tools 的 `apksigner` 签名和校验，在本机交互式输入口令。
 
@@ -121,7 +122,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath '签名后.apk'
 
 | 文档 | 内容 |
 | --- | --- |
-| [安卓 1.2.0 发布页](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.2.0) | APK、对应源码、校验文件与版本说明 |
+| [安卓 1.2.1 发布页](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.2.1) | APK、对应源码、校验文件与版本说明 |
 | [ARM64 运行库构建](native-runtime/README.md) | 构建环境、输入和校验流程 |
 | [第三方组件声明](THIRD_PARTY_NOTICES.md) | 组件版本、对应源码与许可证 |
 

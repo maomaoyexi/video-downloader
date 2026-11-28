@@ -8,18 +8,11 @@
 
 ### Firefox 安卓版
 
-使用 Firefox 安卓版 142 或以上和开发者提供的 Mozilla 签名 XPI。打开「设置 → 关于 Firefox」，连续点 Firefox 图标 5 次，回到设置后点「从文件安装扩展」，选择签名文件。也可在 Firefox 中打开可访问的签名 XPI 下载链接，按提示安装。
+使用 Firefox 安卓版 142 或以上。
 
-开发调试时，可在 Firefox 安卓版打开「设置 → 高级 → 通过 USB 远程调试」，用 USB 连接电脑，在安卓源码目录临时加载扩展。以下命令使用 Firefox 稳定版，Firefox Nightly 的包名为 `org.mozilla.fenix`。[Mozilla 调试说明](https://extensionworkshop.com/documentation/develop/developing-extensions-for-firefox-for-android/)
-
-```powershell
-$adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
-npx --yes --package web-ext@10.8.0 web-ext run --target=firefox-android --adb-bin $adb --adb-device '<手机序列号>' --firefox-apk org.mozilla.firefox --source-dir 'experiments/cookie-bridge/firefox'
-```
-
-调试命令运行期间保持电脑连接。长期安装需要 Mozilla 签名。
-
-Firefox 送审包使用 Firefox 安卓版 142 及以上的内置数据同意提示。向 Mozilla 提交公开版时，在兼容平台中选择 Firefox for Android，并在审核备注中提供支持「配对浏览器」的安卓 APK 和操作步骤。
+1. 在应用的「设置 → 平台 Cookie → 配对教程」点「用 Firefox 下载 XPI」，在 Firefox 中等 `.xpi` 文件下载完成。[0.1.7 签名 XPI](https://addons.mozilla.org/firefox/downloads/file/5321554/8fe31cbd6916446d9b33-0.1.7.xpi)
+2. 打开 Firefox 的「设置 → 关于 Firefox」，快速连续点 Firefox 图标 5 次。
+3. 返回 Firefox 设置，点「从文件安装扩展」，选择刚下载的 `.xpi` 文件，再点「添加」。[Mozilla 官方说明](https://extensionworkshop.com/documentation/publish/install-self-distributed/#install-addon-from-file-android)
 
 ### 支持本地导入扩展的其他浏览器
 
@@ -40,3 +33,16 @@ Firefox 送审包使用 Firefox 安卓版 142 及以上的内置数据同意提�
 如果 Chromium 扩展后台无法连接本机接收端，可以由当前回填页提交加密结果。浏览器无法安装配套扩展时，仍可在安卓应用里手动导入 `cookies.txt`。
 
 获取过程只通过手机本机的临时连接加密回传。应用使用现有的 Cookie 校验和私有存储。扩展内可撤销站点授权或取消配对。
+
+## Firefox 开发调试与送审
+
+在 Firefox 安卓版打开「设置 → 高级 → 通过 USB 远程调试」，用 USB 连接电脑，在安卓源码目录临时加载扩展。以下命令使用 Firefox 稳定版，Firefox Nightly 的包名为 `org.mozilla.fenix`。[Mozilla 调试说明](https://extensionworkshop.com/documentation/develop/developing-extensions-for-firefox-for-android/)
+
+```powershell
+$adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
+npx --yes --package web-ext@10.8.0 web-ext run --target=firefox-android --adb-bin $adb --adb-device '<手机序列号>' --firefox-apk org.mozilla.firefox --source-dir 'experiments/cookie-bridge/firefox'
+```
+
+调试命令运行期间保持电脑连接。长期安装需要 Mozilla 签名。
+
+Firefox 送审包使用 Firefox 安卓版 142 及以上的内置数据同意提示。向 Mozilla 提交公开版时，在兼容平台中选择 Firefox for Android，并在审核备注中提供支持「配对浏览器」的安卓 APK 和操作步骤。

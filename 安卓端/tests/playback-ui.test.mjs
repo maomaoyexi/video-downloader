@@ -5,7 +5,7 @@ import { Window } from "happy-dom";
 
 const html = await readFile(new URL("../app/src/main/assets/index.html", import.meta.url), "utf8");
 
-function openPage(context, downloader) {
+function openPage(context, downloader, configureWindow) {
     const window = new Window({
         url: "file:///android_asset/index.html",
         settings: {
@@ -26,6 +26,7 @@ function openPage(context, downloader) {
     };
     window.clearInterval = id => intervals.delete(id);
     if (downloader) window.Downloader = downloader;
+    if (configureWindow) configureWindow(window);
     window.document.write(html);
     window.document.close();
 
@@ -37,6 +38,23 @@ function openPage(context, downloader) {
         },
     };
 }
+
+test("缺少所需 DOM 方法的 WebView 显示更新提示", context => {
+    let polled = false;
+    const page = openPage(context, { snapshot: () => { polled = true; } },
+        window => {
+            const prototype = window.Element.prototype;
+            const replaceChildren = prototype.replaceChildren;
+            prototype.replaceChildren = undefined;
+            context.after(() => { prototype.replaceChildren = replaceChildren; });
+        });
+    assert.equal(page.window.downloadUiCompatible, false);
+    assert.equal(page.element("downloadView").hidden, true);
+    assert.equal(page.element("webViewCompatibility").hidden, false);
+    assert.match(page.element("webViewCompatibility").textContent, /更新 Android WebView/);
+    page.tick();
+    assert.equal(polled, false);
+});
 
 test("进度卡显示速度和剩余时间，下载完成后可播放和打开文件位置", context => {
     let state = { phase: "等待添加任务", detail: "等待下载", percent: -1, busy: false, canPlay: false };
@@ -86,7 +104,10 @@ test("进度卡显示速度和剩余时间，下载完成后可播放和打开�
     assert.equal(eta.hidden, true);
 
     state = { ...state, phase: "下载完成", detail: "已保存示例视频", percent: 100, busy: false, canPlay: true };
+    page.window.setDownloaderPageVisible(false);
     page.tick();
+    assert.equal(play.hidden, true, "后台暂停页面轮询");
+    page.window.setDownloaderPageVisible(true);
     assert.equal(task.hidden, false, "完成后应显示任务卡");
     assert.equal(play.hidden, false, "原生完成状态应显示播放按钮");
     assert.equal(play.disabled, false, "完成状态应允许点击播放");
@@ -421,6 +442,49 @@ test("TXT 导入保留旧链接，忽略注释，并在校验后追加", context
     assert.equal(input.value, `${youtube}\n${bilibili}`);
 });
 
+test("页面重建恢复链接和临时设置，并交付在旧页面销毁后完成的 TXT 导入", context => {
+    const youtube = "https://youtu.be/jNQXAC9IVRw";
+    const bilibili = "https://www.bilibili.com/video/av114868162141203";
+    let draft = "";
+    let imported = { revision: 0, busy: false, pending: false, text: "", message: "" };
+    const bridge = {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+        pageDraft: () => draft,
+        savePageDraft: (value, revision) => {
+            draft = value;
+            if (revision === imported.revision) imported.pending = false;
+        },
+        importLinks: () => { imported.busy = true; },
+        linksImportState: () => JSON.stringify(imported),
+        start: () => "",
+    };
+    const original = openPage(context, bridge);
+    const edit = (id, value) => {
+        const input = original.element(id);
+        input.value = value;
+        input.dispatchEvent(new original.window.Event("input", { bubbles: true }));
+    };
+    edit("url", youtube);
+    edit("proxyAddress", "127.0.0.1");
+    edit("proxyPort", "8");
+    original.element("proxyEnabled").click();
+    original.element("downloadForm").querySelector('[data-height="1440"]').click();
+    original.element("importLinks").click();
+    original.window.close();
+    imported = { revision: 1, busy: false, pending: true, text: bilibili, message: "" };
+
+    const restored = openPage(context, bridge);
+    assert.equal(restored.element("url").value, `${youtube}\n${bilibili}`);
+    assert.equal(restored.element("proxyAddress").value, "127.0.0.1");
+    assert.equal(restored.element("proxyPort").value, "8");
+    assert.equal(restored.element("proxyEnabled").checked, true);
+    assert.equal(restored.element("downloadForm").querySelector('[data-height="1440"]').getAttribute("aria-pressed"), "true");
+    assert.equal(imported.pending, false);
+
+    const recreatedAgain = openPage(context, bridge);
+    assert.equal(recreatedAgain.element("url").value, `${youtube}\n${bilibili}`, "已交付的 TXT 不得重复追加");
+});
+
 test("批量链接按行校验并一次提交，任务卡显示队列进度和结果", context => {
     const youtube = "https://youtu.be/jNQXAC9IVRw";
     const bilibili = "https://www.bilibili.com/video/av114868162141203";
@@ -723,6 +787,33 @@ function openCollectionPage(context, additionalBridge = {}) {
         },
     };
 }
+
+test("页面重建恢复分集结果和勾选项，继续使用原请求的设置", context => {
+    const url = "https://www.bilibili.com/video/BV1Ni4y1F7wa";
+    let draft = "";
+    let state = { status: "loading" };
+    let inspections = 0;
+    const bridge = {
+        pageDraft: () => draft,
+        savePageDraft: value => { draft = value; },
+        inspectCollection: () => { inspections++; return ""; },
+        collectionState: () => JSON.stringify(state),
+    };
+    const original = openCollectionPage(context, bridge);
+    original.element("downloadForm").querySelector('[data-height="720"]').click();
+    original.submit(url);
+    state = { status: "ready", entries: [1, 2].map(ordinal => ({ ordinal, url: `${url}?p=${ordinal}` })) };
+    original.tick();
+    original.element("collectionEntry2").click();
+    original.window.close();
+
+    const restored = openCollectionPage(context, bridge);
+    assert.equal(restored.element("collectionDialog").open, true);
+    assert.equal(restored.element("collectionEntry2").checked, true);
+    assert.equal(inspections, 1);
+    restored.element("collectionStart").click();
+    assert.deepEqual(restored.downloads.map(args => [args[0], args[1]]), [[`${url}?p=2`, 720]]);
+});
 
 test("B 站多 P 初始不选，按分 P 顺序提交，单次限选 20 条", context => {
     const page = openCollectionPage(context);

@@ -34,6 +34,7 @@ final class InterruptedDownloads {
     private static final int RECORD_VERSION = 1;
     private static final int MAX_RECORD_BYTES = 16384;
     private static final String RECORD_NAME = "task.json";
+    private static final String COMPLETED_RECORD = "task.complete";
     private static final String TEMP_RECORD_NAME = "task.json.new";
     private static final String MEDIA_NAME = "media";
     private static final Pattern ID = Pattern.compile("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}");
@@ -196,12 +197,63 @@ final class InterruptedDownloads {
             int removed = 0;
             for (int i = entries.size() - 1; i > 0 && remaining > limitBytes; i--) {
                 CacheEntry entry = entries.get(i);
-                if (!delete(entry.directory.getFileName().toString())) break;
+                if (!delete(entry.directory.getFileName().toString())) continue;
                 remaining -= entry.bytes;
                 removed++;
             }
             return removed;
         }
+    }
+
+    void cleanupCompleted() {
+        synchronized (LOCK) {
+            if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) return;
+            try (DirectoryStream<Path> children = Files.newDirectoryStream(root)) {
+                for (Path child : children) {
+                    if (ACTIVE.contains(child) || !ID.matcher(child.getFileName().toString()).matches()
+                            || !Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS)
+                            || !Files.isRegularFile(child.resolve(COMPLETED_RECORD), LinkOption.NOFOLLOW_LINKS)
+                            || hasVisibleWriter(child)) continue;
+                    try {
+                        remove(child);
+                    } catch (IOException ignored) {
+                        // Keep the marker so a later startup can retry.
+                    }
+                }
+            } catch (IOException ignored) {
+                // An inaccessible cache is left alone.
+            }
+        }
+    }
+
+    boolean finishRecovered(String id) {
+        synchronized (LOCK) {
+            try {
+                Path directory = pathFor(id);
+                if (Files.notExists(directory, LinkOption.NOFOLLOW_LINKS)) return true;
+                if (ACTIVE.contains(directory)) return false;
+                markCompleted(directory);
+                if (!hasVisibleWriter(directory)) {
+                    try {
+                        remove(directory);
+                    } catch (IOException ignored) {
+                        // Startup maintenance can retry cleanup.
+                    }
+                }
+                return true;
+            } catch (IOException failure) {
+                return false;
+            }
+        }
+    }
+
+    private static void markCompleted(Path directory) throws IOException {
+        requireDirectory(directory.getParent());
+        requireDirectory(directory);
+        Path record = directory.resolve(RECORD_NAME);
+        if (Files.notExists(record, LinkOption.NOFOLLOW_LINKS)) return;
+        requireFile(record);
+        Files.move(record, directory.resolve(COMPLETED_RECORD), StandardCopyOption.ATOMIC_MOVE);
     }
 
     private List<CacheEntry> idleEntries() {
@@ -232,12 +284,20 @@ final class InterruptedDownloads {
         return root.resolve(id);
     }
 
+    static boolean hasVisibleWriter(File directory) {
+        return hasVisibleWriterAt(directory.toPath());
+    }
+
     private static boolean hasVisibleWriter(Path directory) {
+        return hasVisibleWriterAt(directory.resolve(MEDIA_NAME));
+    }
+
+    private static boolean hasVisibleWriterAt(Path directory) {
         if (!"Dalvik".equals(System.getProperty("java.vm.name"))) return false;
         // Native tools can outlive the Java worker. Android limits visibility of other UIDs.
         try (DirectoryStream<Path> processes = Files.newDirectoryStream(new File("/proc").toPath(),
                 process -> process.getFileName().toString().matches("[0-9]+"))) {
-            String prefix = directory.resolve(MEDIA_NAME) + File.separator;
+            String prefix = directory + File.separator;
             for (Path process : processes) {
                 try {
                     String args = new String(Files.readAllBytes(process.resolve("cmdline")), StandardCharsets.UTF_8);
@@ -301,12 +361,8 @@ final class InterruptedDownloads {
         void complete() throws IOException {
             synchronized (LOCK) {
                 if (closed || completed) return;
+                markCompleted(directory);
                 completed = true;
-                // Unlink the journal before cleanup, even if storage is too full to write new metadata.
-                requireDirectory(directory.getParent());
-                requireDirectory(directory);
-                Files.deleteIfExists(directory.resolve(RECORD_NAME));
-                if (!hasVisibleWriter(directory)) remove(directory);
             }
         }
 
@@ -344,6 +400,7 @@ final class InterruptedDownloads {
         requireDirectory(directory.getParent());
         requireDirectory(directory);
         Path record = directory.resolve(RECORD_NAME);
+        if (Files.isRegularFile(directory.resolve(COMPLETED_RECORD), LinkOption.NOFOLLOW_LINKS)) return null;
         if (requireFile(record).size() > MAX_RECORD_BYTES) throw new IOException("续传记录过大。");
         try {
             JSONObject data = new JSONObject(new String(Files.readAllBytes(record), StandardCharsets.UTF_8));
@@ -479,19 +536,23 @@ final class InterruptedDownloads {
         requireDirectory(directory);
         Path record = directory.resolve(RECORD_NAME);
         Path temporary = directory.resolve(TEMP_RECORD_NAME);
+        Path completed = directory.resolve(COMPLETED_RECORD);
         Path media = directory.resolve(MEDIA_NAME);
         List<Path> files = Files.exists(media, LinkOption.NOFOLLOW_LINKS) ? mediaFiles(directory) : new ArrayList<>();
         try (DirectoryStream<Path> children = Files.newDirectoryStream(directory)) {
             for (Path child : children) {
                 if (child.equals(media)) continue;
-                if (!child.equals(record) && !child.equals(temporary)) throw new IOException("续传目录有未知文件。");
+                if (!child.equals(record) && !child.equals(temporary) && !child.equals(completed)) {
+                    throw new IOException("续传目录有未知文件。");
+                }
                 requireFile(child);
             }
         }
+        for (Path file : files) Files.delete(file);
         Files.deleteIfExists(record);
         Files.deleteIfExists(temporary);
-        for (Path file : files) Files.delete(file);
         Files.deleteIfExists(media);
+        Files.deleteIfExists(completed);
         Files.delete(directory);
     }
 

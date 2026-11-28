@@ -20,7 +20,7 @@ function openPage(context, downloader, browserCookiePrototype) {
     context.after(() => window.close());
     let poll;
     window.setInterval = callback => { poll = callback; return 0; };
-    window.Downloader = downloader;
+    window.Downloader = downloader?.readHistoryFixture ? historyFixtureBridge(window, downloader) : downloader;
     window.BrowserCookiePrototype = browserCookiePrototype;
     window.document.write(html);
     window.document.close();
@@ -33,6 +33,33 @@ function openPage(context, downloader, browserCookiePrototype) {
         refresh: () => poll(),
     };
 }
+
+function historyFixtureBridge(window, { readHistoryFixture, deleteHistoryFixture, ...bridge }) {
+    let revision = 0;
+    let lastPayload;
+    const reply = (requestId, payload) => {
+        queueMicrotask(() => window.dispatchEvent(new window.CustomEvent("download-history-result", {
+            detail: { requestId, payload },
+        })));
+        return true;
+    };
+    return {
+        ...bridge,
+        historyRevision() {
+            const payload = readHistoryFixture();
+            if (payload !== lastPayload) {
+                revision++;
+                lastPayload = payload;
+            }
+            return revision;
+        },
+        requestDownloadHistory: requestId => reply(requestId, readHistoryFixture()),
+        requestDeleteDownloadHistory: deleteHistoryFixture
+            ? (requestId, id, files) => reply(requestId, deleteHistoryFixture(id, files)) : undefined,
+    };
+}
+
+const settleHistory = () => new Promise(resolve => setImmediate(resolve));
 
 test("首次打开要滚到协议末尾，保存确认后再次打开不弹窗", context => {
     let accepted = false;
@@ -530,9 +557,12 @@ test("设置可异步读取所选下载目录、保存分类方式并恢复默�
         snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy }),
         downloadDestination: () => JSON.stringify(destination),
         openDownloadDirectory() { opening++; },
-        chooseDownloadDestination() { choosing++; },
+        chooseDownloadDestination() {
+            choosing++;
+            destination = { ...destination, pending: true, message: "请等待下载目录设置保存完成。" };
+        },
         resetDownloadDestination() {
-            destination = { ...destination, custom: false, label: defaultLabel, message: "已恢复默认下载目录。" };
+            destination = { ...destination, custom: false, label: defaultLabel, pending: false, message: "已恢复默认下载目录。" };
             return "";
         },
         setDownloadClassification(value) {
@@ -578,8 +608,18 @@ test("设置可异步读取所选下载目录、保存分类方式并恢复默�
     ]);
     choose.click();
     assert.equal(choosing, 1);
+    assert.equal(choose.disabled, true);
+    assert.equal(reset.disabled, false);
+    assert.equal(element("downloadDestinationSummary").textContent, "正在保存下载目录设置…");
+    assert.equal(status.textContent, "请等待下载目录设置保存完成。");
+    reset.click();
+    assert.equal(choose.disabled, false);
+    assert.equal(reset.disabled, true);
+    assert.equal(status.textContent, "已恢复默认下载目录。");
+    choose.click();
+    assert.equal(choosing, 2);
     const customLabel = "媒体 / 安卓";
-    destination = { ...destination, custom: true, label: customLabel, message: "已更改下载目录。" };
+    destination = { ...destination, custom: true, label: customLabel, pending: false, message: "已更改下载目录。" };
     refresh();
     assert.equal(element("downloadDestinationLabel").textContent, "自选位置 · " + customLabel);
     assert.equal(element("downloadDestinationSummary").textContent, "保存到「" + customLabel + "」");
@@ -783,17 +823,21 @@ test("在「下载与存储」保存未完成缓存上限，支持 0 关闭并�
 
 test("FANBOX 预览在专项归档内单独确认保存，支持取消和失败反馈", context => {
     const inspected = [];
-    let saves = 0;
+    const saves = [];
     let canceled = 0;
     let state = { status: "idle" };
     const { window, element, show, click, refresh } = openPage(context, {
         snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
         fanboxState: () => JSON.stringify(state),
-        inspectFanbox: value => { inspected.push(value); state = { status: "loading", detail: "正在读取帖子。" }; return ""; },
-        archiveFanbox: () => { saves++; state = { ...state, status: "saving" }; return ""; },
+        inspectFanbox: (...args) => { inspected.push(args); state = { status: "loading", detail: "正在读取帖子。" }; return ""; },
+        archiveFanbox: (...args) => { saves.push(args); state = { ...state, status: "saving" }; return ""; },
         cancelFanbox: () => { canceled++; state = { status: "idle" }; },
     });
     click("openSettings");
+    element("proxyEnabled").checked = true;
+    element("proxyScheme").value = "socks5";
+    element("proxyAddress").value = "127.0.0.1";
+    element("proxyPort").value = "1080";
     assert.equal(show("fanboxPanel"), false);
     click("fanboxDisclosure");
     const input = element("fanboxUrl");
@@ -801,7 +845,7 @@ test("FANBOX 预览在专项归档内单独确认保存，支持取消和失败�
     input.value = link;
     input.dispatchEvent(new window.Event("input"));
     click("inspectFanbox");
-    assert.deepEqual(inspected, [link]);
+    assert.deepEqual(inspected, [[link, true, "socks5", "127.0.0.1", "1080"]]);
     assert.equal(show("fanboxProgress"), true);
     assert.equal(input.disabled, true);
 
@@ -812,9 +856,9 @@ test("FANBOX 预览在专项归档内单独确认保存，支持取消和失败�
     assert.equal(element("fanboxTitle").children.length, 0);
     assert.equal(element("fanboxExcerpt").textContent, "第一行\n第二行");
     assert.match(element("fanboxFileCount").textContent, /3 项/);
-    assert.equal(saves, 0);
+    assert.equal(saves.length, 0);
     click("archiveFanbox");
-    assert.equal(saves, 1);
+    assert.deepEqual(saves, [[true, "socks5", "127.0.0.1", "1080"]]);
     assert.equal(show("archiveFanbox"), false);
     assert.equal(show("cancelFanbox"), true);
     click("cancelFanbox");
@@ -986,6 +1030,62 @@ test("配对教程位于浏览器配对旁，打开教程不会开始配对", co
     assert.equal(preview.show("browserCookieGuide"), false);
 });
 
+test("下载历史按变更异步刷新，部分删除后刷新剩余文件", { timeout: 4000 }, async context => {
+    let revision = 0;
+    const reads = [];
+    const deletions = [];
+    const { window, element, click, refresh } = openPage(context, {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+        historyRevision: () => revision,
+        requestDownloadHistory(requestId) { reads.push(requestId); return true; },
+        requestDeleteDownloadHistory(requestId, id, deleteFiles) {
+            deletions.push({ requestId, id, deleteFiles });
+            return true;
+        },
+        playHistoryVideo: () => "",
+        playHistoryAudio: () => "",
+    });
+    const record = {
+        id: "2e17f243-4897-4c79-836b-daca4f4dff1e", title: "双文件", platform: "bilibili",
+        finishedAt: 1700000000000, status: "completed", outputMode: "video-and-audio",
+        hasMainFile: true, hasAudioFile: true, mediaNames: ["视频.mp4", "音频.m4a"],
+    };
+    const reply = (requestId, payload) => window.dispatchEvent(new window.CustomEvent("download-history-result", {
+        detail: { requestId, payload },
+    }));
+    const row = () => element("historyList").querySelector("[data-history-id]");
+
+    refresh();
+    assert.deepEqual(reads, []);
+    click("openHistory");
+    refresh();
+    assert.equal(reads.length, 1);
+    reply(reads[0], JSON.stringify([record]));
+    await settleHistory();
+    assert.ok(row());
+    refresh();
+    assert.equal(reads.length, 1);
+    element("historySearch").dispatchEvent(new window.Event("input"));
+    assert.equal(reads.length, 1);
+
+    click("historyDeleteFiles");
+    row().querySelector("[data-history-delete]").click();
+    click("historyDeleteConfirm");
+    assert.equal(element("historyDeleteConfirm").disabled, true);
+    assert.equal(deletions.length, 1);
+    assert.equal(deletions[0].id, record.id);
+    assert.equal(deletions[0].deleteFiles, true);
+    revision++;
+    reply(deletions[0].requestId, "无法删除独立音频。");
+    await settleHistory();
+    assert.equal(reads.length, 2);
+    reply(reads[1], JSON.stringify([{ ...record, hasMainFile: false, mediaNames: ["音频.m4a"] }]));
+    await settleHistory();
+    assert.equal(row().querySelector("[data-history-play]").hidden, true);
+    assert.equal(row().querySelector("[data-history-audio]").hidden, false);
+    assert.match(element("historyNote").textContent, /无法删除独立音频/);
+});
+
 test("历史刷新并通过记录 ID 播放和打开文件位置，返回下载保留链接", { timeout: 4000 }, async context => {
     const history = [];
     const opened = [];
@@ -994,7 +1094,7 @@ test("历史刷新并通过记录 ID 播放和打开文件位置，返回下载�
     const { window, element, show, click, refresh } = openPage(context, {
         snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
         downloadDestination: () => JSON.stringify({ custom: false, label: "下载 / 多平台下载", classification: "none" }),
-        downloadHistory: () => JSON.stringify(history),
+        readHistoryFixture: () => JSON.stringify(history),
         playHistoryVideo: id => {
             opened.push(id);
             return "找不到视频文件。";
@@ -1012,6 +1112,7 @@ test("历史刷新并通过记录 ID 播放和打开文件位置，返回下载�
     link.value = url;
     assert.equal(show("historyView"), false);
     click("openHistory");
+    await settleHistory();
     assert.equal(show("historyView"), true);
     assert.equal(show("downloadForm"), false);
     assert.equal(show("historyEmpty"), true);
@@ -1025,6 +1126,7 @@ test("历史刷新并通过记录 ID 播放和打开文件位置，返回下载�
           outputMode: "silent-video-and-audio", hasAudioFile: true },
     );
     refresh();
+    await settleHistory();
     assert.equal(show("historyEmpty"), false);
     const list = element("historyList");
     const records = Array.from(list.querySelectorAll("[data-history-id]"));
@@ -1061,11 +1163,13 @@ test("历史刷新并通过记录 ID 播放和打开文件位置，返回下载�
     assert.match(records[4].querySelector(".note").textContent, /找不到独立音频/);
     history.push({ id: "newer", title: "新任务", platform: "youtube", finishedAt: 1700000001000, status: "completed" });
     refresh();
+    await settleHistory();
     assert.equal(window.document.activeElement, list.querySelector('[data-history-id="dual"] [data-history-audio]'));
     list.querySelector('[data-history-id="saved"] [data-history-location]').focus();
 
     history.push({ id: "newest", title: "最新任务", platform: "youtube", finishedAt: 1700000002000, status: "completed" });
     refresh();
+    await settleHistory();
     assert.equal(window.document.activeElement, list.querySelector('[data-history-id="saved"] [data-history-location]'));
 
     const navigated = new Promise(resolve => window.addEventListener("popstate", resolve, { once: true }));
@@ -1076,7 +1180,7 @@ test("历史刷新并通过记录 ID 播放和打开文件位置，返回下载�
     assert.equal(link.value, url);
 });
 
-test("下载历史可用平台和作者下拉筛选，列表倒序并保留播放和定位", context => {
+test("下载历史可用平台和作者下拉筛选，列表倒序并保留播放和定位", async context => {
     const records = [
         { id: "old", platform: "bilibili", title: "旧音频", audioOnly: true, finishedAt: 1700000000000 },
         { id: "youtube", platform: "youtube", title: "音画", authorFolder: "作者甲", outputMode: "video-and-audio",
@@ -1091,11 +1195,12 @@ test("下载历史可用平台和作者下拉筛选，列表倒序并保留播�
     const actions = [];
     const { window, element, click, refresh } = openPage(context, {
         snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
-        downloadHistory: () => JSON.stringify(records),
+        readHistoryFixture: () => JSON.stringify(records),
         playHistoryAudio(id) { actions.push(["audio", id]); return ""; },
         openHistoryVideoLocation(id) { actions.push(["location", id]); return ""; },
     });
     click("openHistory");
+    await settleHistory();
     const list = element("historyList");
     const ids = () => Array.from(list.querySelectorAll(":scope > [data-history-id]"), row => row.dataset.historyId);
     const action = (id, name) => list.querySelector(`[data-history-id="${id}"] [data-history-${name}]`);
@@ -1144,8 +1249,8 @@ test("批量删除只处理已筛选结果中的勾选记录，取消不删除�
     let failAudio = true;
     const { window, element, click, show } = openPage(context, {
         snapshot: () => '{"busy":false}',
-        downloadHistory: () => JSON.stringify(records),
-        deleteDownloadHistory(id, deleteFiles) {
+        readHistoryFixture: () => JSON.stringify(records),
+        deleteHistoryFixture(id, deleteFiles) {
             calls.push([id, deleteFiles]);
             if (id === "audio" && failAudio) return "没有目录授权。";
             records.splice(records.findIndex(record => record.id === id), 1);
@@ -1162,6 +1267,7 @@ test("批量删除只处理已筛选结果中的勾选记录，取消不删除�
     };
     const row = id => element("historyList").querySelector(`[data-history-id="${id}"]`);
     click("openHistory");
+    await settleHistory();
     click("historyBulkToggle");
     row("other").querySelector("[data-history-select]").click();
     assert.equal(element("historySelectionCount").textContent, "已选 1 条");
@@ -1218,10 +1324,10 @@ test("逐条删除列出媒体和附件，重试时只列出剩余文件，离�
     const calls = [];
     const { window, element, show, click, refresh } = openPage(context, {
         snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
-        downloadHistory: () => JSON.stringify(records),
+        readHistoryFixture: () => JSON.stringify(records),
         playHistoryAudio: () => "",
         openHistoryVideoLocation: () => "",
-        deleteDownloadHistory(id, deleteFiles) {
+        deleteHistoryFixture(id, deleteFiles) {
             calls.push([id, deleteFiles]);
             const index = records.findIndex(record => record.id === id);
             if (id === "dual" && deleteFiles) {
@@ -1253,6 +1359,7 @@ test("逐条删除列出媒体和附件，重试时只列出剩余文件，离�
     const fileNames = () => Array.from(files.children, file => file.textContent);
 
     click("openHistory");
+    await settleHistory();
     assert.equal(show("historyDeleteFilesOption"), true);
     assert.equal(mode.checked, false);
     remove("old").click();
@@ -1308,6 +1415,7 @@ test("逐条删除列出媒体和附件，重试时只列出剩余文件，离�
     assert.equal(mode.checked, true);
     await away(() => click("openSettings"));
     click("openHistory");
+    await settleHistory();
     assert.equal(mode.checked, false);
     remove("failed").click();
     await away(() => click("historyDeleteConfirm"));

@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.AssetFileDescriptor;
@@ -19,18 +20,28 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import io.github.maomaoyexi.videodownloader.prototype.PlatformCookies.Platform;
 
@@ -42,18 +53,27 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 public final class MainActivity extends Activity {
+    private static final ThreadPoolExecutor HISTORY_WORKERS = new ThreadPoolExecutor(0, 2, 30, TimeUnit.SECONDS,
+            new SynchronousQueue<>(), work -> new Thread(work, "download-history"));
     private static final int REQUEST_NOTIFICATIONS = 1;
     private static final int PICK_COOKIES = 2;
     private static final int PICK_LINKS = 3;
     private static final int PICK_DOWNLOAD_DIRECTORY = 4;
-    private static final String LINKS_PICKER_OPEN = "linksPickerOpen";
+    private static final String DESTINATION_PICKER_TOKEN = "destinationPickerToken";
+    private static final String PAGE_STATE = "downloadPageState";
     private static final String DOWNLOAD_DEFAULTS = "download_defaults";
     private static final String DOWNLOAD_PRESETS = "download_presets";
     private static final String PRESET_ENTRIES = "presets";
@@ -78,31 +98,31 @@ public final class MainActivity extends Activity {
     private static final String MT_MANAGER_PACKAGE = "bin.mt.plus";
     private static final String MT_LOCATE_ACTIVITY = MT_MANAGER_PACKAGE + ".OpenFileActivity";
     private static final Uri PROJECT_PAGE = Uri.parse("https://github.com/maomaoyexi/video-downloader");
-    private WebView page;
+    private volatile WebView page;
+    private DownloadPageState downloadPageState;
     private BrowserCookiePairing browserCookiePairing;
+    private int pageGeneration;
+    private boolean pageResumed;
     private boolean startupPageLoaded;
+    private boolean rendererReloaded;
     private boolean notificationPermissionPending;
     private AlertDialog batterySetupDialog;
-    private volatile String destinationMessage = "";
-    private volatile String destinationLabel = "";
-    private volatile Uri labeledDestination;
+    private String destinationPickerToken;
     private Platform cookiePickerPlatform;
     private String cookiePickerToken;
-    private boolean linksPickerOpen;
-    private boolean readingLinks;
-    private long linksRevision;
-    private String importedLinks = "";
-    private String linksMessage = "";
     private boolean checkingAppUpdate;
+    private WebView handlingBack;
+    private OnBackInvokedCallback backCallback;
     private AppUpdates.Release availableAppUpdate;
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        DownloadService.cleanStaleCookieFiles(this);
-        DownloadService.pruneInterruptedCacheOnStartup(getApplicationContext());
+        DownloadService.runStartupMaintenance(getApplicationContext());
+        downloadPageState = DownloadPageState.restore(state == null ? null : state.getBundle(PAGE_STATE));
         if (state != null) {
-            linksPickerOpen = state.getBoolean(LINKS_PICKER_OPEN);
+            destinationPickerToken = state.getString(DESTINATION_PICKER_TOKEN);
+            DownloadDestination.restoreSelection(destinationPickerToken);
             String token = state.getString(COOKIE_PICKER_TOKEN);
             Platform platform = Platform.fromId(state.getString(COOKIE_PICKER_PLATFORM));
             if (token != null && platform != null && DownloadService.beginCookiePicker(platform, token)) {
@@ -115,12 +135,35 @@ public final class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
 
-        page = new WebView(this);
-        page.getSettings().setJavaScriptEnabled(true);
-        page.getSettings().setAllowFileAccess(false);
-        page.getSettings().setAllowContentAccess(false);
-        page.getSettings().setBlockNetworkLoads(true);
-        page.setWebViewClient(new WebViewClient() {
+        createPage();
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = this::onBackPressed;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
+        if (state == null && Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionPending = true;
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+        }
+    }
+
+    private void createPage() {
+        startupPageLoaded = false;
+        WebView view;
+        try {
+            view = new WebView(this);
+        } catch (RuntimeException error) {
+            showPageFallback("无法打开 Android WebView。请确认 WebView 已启用并更新，再重试。", true);
+            return;
+        }
+        page = view;
+        pageGeneration = downloadPageState.attachPage();
+        view.getSettings().setJavaScriptEnabled(true);
+        view.getSettings().setAllowFileAccess(false);
+        view.getSettings().setAllowContentAccess(false);
+        view.getSettings().setBlockNetworkLoads(true);
+        view.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true;
@@ -128,19 +171,119 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                startupPageLoaded = true;
-                maybeShowBatterySetup();
+                if (!isCurrentPage(view)) return;
+                view.evaluateJavascript(
+                        "window.downloadUiReady === true ? 'ready' : "
+                                + "window.downloadUiCompatible === false ? 'unsupported' : 'failed'",
+                        result -> {
+                            if (!isCurrentPage(view)) return;
+                            if ("\"ready\"".equals(result)) {
+                                startupPageLoaded = true;
+                                if (!pageResumed) setPagePolling(false);
+                                maybeShowBatterySetup();
+                            } else {
+                                boolean unsupported = "\"unsupported\"".equals(result);
+                                releasePage(view);
+                                showPageFallback(unsupported ? "Android WebView 版本过旧，请更新后重试。"
+                                        : "下载界面加载失败，请重新加载。", unsupported);
+                            }
+                        });
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (page != view) return true;
+                releasePage(view);
+                if (isFinishing() || isDestroyed()) return true;
+                if (rendererReloaded) {
+                    showPageFallback("下载界面已中断，请重新加载。", false);
+                } else {
+                    rendererReloaded = true;
+                    getWindow().getDecorView().post(() -> {
+                        if (page == null && !isFinishing() && !isDestroyed()) createPage();
+                    });
+                }
+                return true;
             }
         });
-        page.addJavascriptInterface(new Bridge(), "Downloader");
-        browserCookiePairing = new BrowserCookiePairing(this, page);
-        setContentView(page);
-        page.loadUrl("file:///android_asset/index.html");
+        view.addJavascriptInterface(new Bridge(view, pageGeneration), "Downloader");
+        browserCookiePairing = new BrowserCookiePairing(this, view);
+        setContentView(view);
+        view.loadUrl("file:///android_asset/index.html");
+    }
 
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            notificationPermissionPending = true;
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+    private boolean isCurrentPage(WebView view) {
+        return page == view && !isFinishing() && !isDestroyed();
+    }
+
+    private void releasePage(WebView view) {
+        if (view == null) return;
+        startupPageLoaded = false;
+        page = null;
+        downloadPageState.detachPage(pageGeneration);
+        if (browserCookiePairing != null) {
+            browserCookiePairing.close();
+            browserCookiePairing = null;
+        }
+        if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+        view.destroy();
+    }
+
+    private void showPageFallback(String message, boolean allowUpdate) {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER_VERTICAL);
+        int padding = Math.round(getResources().getDisplayMetrics().density * 24);
+        content.setPadding(padding, padding, padding, padding);
+        TextView notice = new TextView(this);
+        notice.setText(message);
+        notice.setTextSize(16);
+        content.addView(notice);
+        Button retry = new Button(this);
+        retry.setText("重新加载");
+        retry.setOnClickListener(button -> {
+            rendererReloaded = false;
+            createPage();
+        });
+        content.addView(retry);
+        if (allowUpdate) {
+            Button update = new Button(this);
+            update.setText("打开 WebView 更新");
+            update.setOnClickListener(button -> openWebViewUpdate());
+            content.addView(update);
+        }
+        setContentView(content);
+    }
+
+    private void openWebViewUpdate() {
+        PackageInfo implementation = WebView.getCurrentWebViewPackage();
+        String provider = implementation == null ? "com.google.android.webview" : implementation.packageName;
+        Uri details = Uri.parse("market://details?id=" + provider);
+        if (launchSettings(new Intent(Intent.ACTION_VIEW, details))) return;
+        if (launchSettings(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", provider, null)))) return;
+        Toast.makeText(this, "请通过系统应用商店或系统更新安装新版 Android WebView。", Toast.LENGTH_LONG).show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        pageResumed = true;
+        if (page != null) page.onResume();
+        setPagePolling(true);
+    }
+
+    @Override
+    protected void onPause() {
+        pageResumed = false;
+        setPagePolling(false);
+        if (page != null) page.onPause();
+        super.onPause();
+    }
+
+    private void setPagePolling(boolean visible) {
+        if (page != null && startupPageLoaded) {
+            page.evaluateJavascript("window.setDownloaderPageVisible(" + visible + ")", null);
         }
     }
 
@@ -215,16 +358,24 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (page.canGoBack()) page.goBack();
-        else super.onBackPressed();
+        WebView view = page;
+        if (view == null || !startupPageLoaded) {
+            super.onBackPressed();
+            return;
+        }
+        if (handlingBack == view) return;
+        handlingBack = view;
+        view.evaluateJavascript("window.handleDownloaderBack()", handled -> {
+            if (handlingBack == view) handlingBack = null;
+            if (isCurrentPage(view) && !"true".equals(handled)) super.onBackPressed();
+        });
     }
 
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        synchronized (this) {
-            state.putBoolean(LINKS_PICKER_OPEN, linksPickerOpen);
-        }
+        state.putString(DESTINATION_PICKER_TOKEN, destinationPickerToken);
+        state.putBundle(PAGE_STATE, downloadPageState.save());
         if (cookiePickerToken != null) {
             state.putString(COOKIE_PICKER_TOKEN, cookiePickerToken);
             state.putString(COOKIE_PICKER_PLATFORM, cookiePickerPlatform.id);
@@ -235,18 +386,17 @@ public final class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == PICK_DOWNLOAD_DIRECTORY) {
-            if (resultCode == RESULT_OK && data != null) {
+            String token = destinationPickerToken;
+            destinationPickerToken = null;
+            if (!DownloadDestination.isCurrentSelection(token)) return;
+            if (resultCode != RESULT_OK || data == null) {
+                DownloadDestination.finishSelection(token, "", false);
+            } else {
+                Context context = getApplicationContext();
                 Uri destination = data.getData();
                 int flags = data.getFlags();
-                new Thread(() -> {
-                    try {
-                        DownloadDestination.select(getApplicationContext(), destination, flags);
-                        updateDestinationLabel(destination);
-                        destinationMessage = "已更改下载目录。";
-                    } catch (IOException | RuntimeException error) {
-                        destinationMessage = "无法取得所选目录的写入权限，请选择其他目录。";
-                    }
-                }, "download-directory").start();
+                new Thread(() -> DownloadDestination.select(context, token, destination, flags),
+                        "download-directory").start();
             }
             return;
         }
@@ -277,7 +427,7 @@ public final class MainActivity extends Activity {
     }
 
     private void pickCookies(Platform platform) {
-        if (linksPickerOpen || readingLinks) return;
+        if (downloadPageState.linksBusy()) return;
         String token = UUID.randomUUID().toString();
         if (!DownloadService.beginCookiePicker(platform, token)) return;
         cookiePickerPlatform = platform;
@@ -293,11 +443,8 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private synchronized void pickLinkDocument() {
-        if (linksPickerOpen || readingLinks || cookiePickerToken != null) return;
-        linksPickerOpen = true;
-        importedLinks = "";
-        linksMessage = "";
+    private void pickLinkDocument() {
+        if (cookiePickerToken != null || !downloadPageState.beginLinkPicker()) return;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("text/plain")
@@ -305,51 +452,22 @@ public final class MainActivity extends Activity {
         try {
             startActivityForResult(picker, PICK_LINKS);
         } catch (ActivityNotFoundException | SecurityException error) {
-            finishLinkImport("", "无法打开系统文件选择器。");
+            downloadPageState.finishLinkImport("", "无法打开系统文件选择器。");
         }
     }
 
-    private synchronized void receiveLinkDocument(int resultCode, Intent data) {
-        if (!linksPickerOpen) return;
-        linksPickerOpen = false;
+    private void receiveLinkDocument(int resultCode, Intent data) {
+        if (!downloadPageState.isLinkPickerOpen()) return;
         if (resultCode != RESULT_OK) {
-            finishLinkImport("", "");
+            downloadPageState.finishLinkImport("", "");
             return;
         }
         Uri document = data == null ? null : data.getData();
         if (document == null || !"content".equals(document.getScheme())) {
-            finishLinkImport("", "无法打开选中的 TXT 文件。");
+            downloadPageState.finishLinkImport("", "无法打开选中的 TXT 文件。");
             return;
         }
-        readingLinks = true;
-        new Thread(() -> {
-            try (InputStream input = getContentResolver().openInputStream(document)) {
-                if (input == null) throw new FileNotFoundException();
-                String links = LinkTextImport.read(input);
-                finishLinkImport(links, "");
-            } catch (LinkTextImport.InvalidText error) {
-                finishLinkImport("", error.getMessage());
-            } catch (IOException | RuntimeException error) {
-                finishLinkImport("", "无法读取选中的 TXT 文件。");
-            }
-        }, "import-links").start();
-    }
-
-    private synchronized void finishLinkImport(String text, String message) {
-        linksPickerOpen = false;
-        readingLinks = false;
-        importedLinks = text;
-        linksMessage = message;
-        linksRevision++;
-    }
-
-    private synchronized String linkImportState() {
-        try {
-            return new JSONObject().put("revision", linksRevision).put("busy", linksPickerOpen || readingLinks)
-                    .put("text", importedLinks).put("message", linksMessage).toString();
-        } catch (JSONException error) {
-            throw new IllegalStateException(error);
-        }
+        downloadPageState.readLinkDocument(getApplicationContext(), document);
     }
 
     private String savedMediaError(Uri media) {
@@ -514,12 +632,6 @@ public final class MainActivity extends Activity {
         browseMediaDirectory(null, null, directory, path);
     }
 
-    private void updateDestinationLabel(Uri tree) {
-        String label = DownloadDestination.directoryLabel(getApplicationContext(), DownloadDestination.treeDocument(tree));
-        destinationLabel = label == null || label.isEmpty() ? "自选下载目录" : label;
-        labeledDestination = tree;
-    }
-
     private static boolean supportsDirectory(IntentFilter filter, String type) {
         // Wildcard MIME filters also match directory VIEW, including apps that only open files.
         if (filter == null) return false;
@@ -552,12 +664,17 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+        }
+        if (isFinishing()) DownloadDestination.finishSelection(destinationPickerToken, "", false);
         if (batterySetupDialog != null) batterySetupDialog.dismiss();
-        browserCookiePairing.close();
-        closeCookiePicker("");
-        DownloadService.cancelCollection();
-        page.removeJavascriptInterface("Downloader");
-        page.destroy();
+        if (isFinishing()) {
+            closeCookiePicker("");
+            DownloadService.cancelCollection();
+            DownloadPageState.discard(downloadPageState);
+        }
+        releasePage(page);
         super.onDestroy();
     }
 
@@ -626,11 +743,30 @@ public final class MainActivity extends Activity {
             throw new IllegalStateException(error);
         }
         String json = detail.toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
-        page.evaluateJavascript("window.dispatchEvent(new CustomEvent('app-update-result', {detail:" + json + "}))", null);
+        if (page != null) {
+            page.evaluateJavascript("window.dispatchEvent(new CustomEvent('app-update-result', {detail:" + json + "}))", null);
+        }
     }
 
     private final class Bridge {
+        private final WebView source;
+        private final int generation;
         private boolean skipNextBatchQualityFallback;
+
+        Bridge(WebView source, int generation) {
+            this.source = source;
+            this.generation = generation;
+        }
+
+        @JavascriptInterface
+        public String pageDraft() {
+            return downloadPageState.draft();
+        }
+
+        @JavascriptInterface
+        public void savePageDraft(String draft, long handledLinksRevision) {
+            downloadPageState.updateDraft(generation, draft, handledLinksRevision);
+        }
 
         @JavascriptInterface
         public String setNextBatchQualityPolicy(String policy) {
@@ -712,45 +848,47 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public String downloadDestination() {
-            DownloadDestination.Snapshot settings = DownloadDestination.snapshot(getApplicationContext());
-            Uri tree = settings.tree;
-            if (tree != null && !tree.equals(labeledDestination)) {
-                try {
-                    updateDestinationLabel(tree);
-                } catch (RuntimeException error) {
-                    destinationLabel = "自选下载目录";
-                    labeledDestination = tree;
-                }
-            }
+            Context context = getApplicationContext();
+            DownloadDestination.Snapshot settings = DownloadDestination.snapshot(context);
+            if (settings.tree != null) DownloadDestination.loadMissingLabel(context);
             try {
-                return new JSONObject().put("custom", tree != null)
-                        .put("label", tree == null ? "下载 / 多平台下载" : destinationLabel)
-                        .put("classification", settings.classification).put("message", destinationMessage).toString();
+                return new JSONObject().put("custom", settings.tree != null).put("label", settings.label)
+                        .put("classification", settings.classification).put("pending", settings.pending)
+                        .put("message", settings.pending ? DownloadDestination.SELECTION_PENDING : settings.message)
+                        .put("error", settings.error).toString();
             } catch (JSONException error) {
                 throw new IllegalStateException(error);
             }
         }
 
         @JavascriptInterface
-        public void chooseDownloadDestination() {
+        public String chooseDownloadDestination() {
+            String token = DownloadDestination.beginSelection();
+            if (token == null) return DownloadDestination.SELECTION_PENDING;
             runOnUiThread(() -> {
-                destinationMessage = "";
+                if (!DownloadDestination.isCurrentSelection(token)) return;
+                if (isFinishing() || isDestroyed()) {
+                    DownloadDestination.finishSelection(token, "", false);
+                    return;
+                }
                 try {
                     Intent picker = DownloadDestination.pickerIntent();
                     Uri tree = DownloadDestination.currentTree(getApplicationContext());
                     if (tree != null) picker.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DownloadDestination.treeDocument(tree));
+                    destinationPickerToken = token;
                     startActivityForResult(picker, PICK_DOWNLOAD_DIRECTORY);
                 } catch (RuntimeException error) {
-                    destinationMessage = "无法打开系统目录选择器。";
+                    destinationPickerToken = null;
+                    DownloadDestination.finishSelection(token, "无法打开系统目录选择器。", true);
                 }
             });
+            return "";
         }
 
         @JavascriptInterface
         public String resetDownloadDestination() {
             try {
                 DownloadDestination.reset(getApplicationContext());
-                destinationMessage = "已恢复默认下载目录。";
                 return "";
             } catch (IOException | RuntimeException error) {
                 return "无法恢复默认下载目录。";
@@ -759,18 +897,19 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public String setDownloadClassification(String classification) {
-            destinationMessage = "";
             return DownloadDestination.setClassification(getApplicationContext(), classification);
         }
 
         @JavascriptInterface
         public void importLinks() {
-            runOnUiThread(MainActivity.this::pickLinkDocument);
+            runOnUiThread(() -> {
+                if (isCurrentPage(source)) pickLinkDocument();
+            });
         }
 
         @JavascriptInterface
         public String linksImportState() {
-            return linkImportState();
+            return downloadPageState.linksImportState();
         }
 
         @JavascriptInterface
@@ -926,13 +1065,21 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String inspectFanbox(String url) {
-            return FanboxArchive.inspect(getApplicationContext(), url);
+        public String inspectFanbox(String url, boolean proxy, String scheme, String address, String port) {
+            try {
+                return FanboxArchive.inspect(url, FanboxArchive.manualProxy(proxy, scheme, address, port));
+            } catch (IllegalArgumentException invalid) {
+                return "请输入有效的代理地址和端口（1–65535）。";
+            }
         }
 
         @JavascriptInterface
-        public String archiveFanbox() {
-            return FanboxArchive.archive(getApplicationContext());
+        public String archiveFanbox(boolean proxy, String scheme, String address, String port) {
+            try {
+                return FanboxArchive.archive(getApplicationContext(), FanboxArchive.manualProxy(proxy, scheme, address, port));
+            } catch (IllegalArgumentException invalid) {
+                return "请输入有效的代理地址和端口（1–65535）。";
+            }
         }
 
         @JavascriptInterface
@@ -995,16 +1142,60 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String downloadHistory() {
-            return DownloadHistory.list(getApplicationContext());
+        public int historyRevision() {
+            return DownloadHistory.revision();
         }
 
         @JavascriptInterface
-        public String deleteDownloadHistory(String id, boolean deleteFiles) {
+        public boolean requestDownloadHistory(int requestId) {
             Context context = getApplicationContext();
-            String message = DownloadHistory.delete(context, id, deleteFiles);
-            if (deleteFiles && message.isEmpty() && id != null) DownloadService.refreshDeletedMedia(context, id);
-            return message;
+            return submitHistoryRequest(requestId, () -> DownloadHistory.list(context));
+        }
+
+        @JavascriptInterface
+        public boolean requestDeleteDownloadHistory(int requestId, String id, boolean deleteFiles) {
+            Context context = getApplicationContext();
+            return submitHistoryRequest(requestId, () -> {
+                if (DownloadService.isActiveJob(id)) return "任务仍在保存文件，请完成后再删除。";
+                if (DownloadService.isRecoveringOutputs() || DownloadDestination.isRecovering(context, id)) {
+                    return "正在恢复下载记录，请稍后再删除。";
+                }
+                DownloadHistory.Deletion result = DownloadHistory.delete(context, id, deleteFiles);
+                if (result.mainRemoved || result.audioRemoved) {
+                    DownloadService.refreshDeletedMedia(id, result.mainRemoved, result.audioRemoved);
+                }
+                return result.message;
+            });
+        }
+
+        private boolean submitHistoryRequest(int requestId, Supplier<String> work) {
+            if (requestId <= 0) return false;
+            WeakReference<MainActivity> owner = new WeakReference<>(MainActivity.this);
+            WeakReference<WebView> target = new WeakReference<>(source);
+            try {
+                HISTORY_WORKERS.execute(() -> {
+                    String payload;
+                    try {
+                        payload = work.get();
+                    } catch (RuntimeException error) {
+                        payload = null;
+                    }
+                    String json = payload == null ? "null" : JSONObject.quote(payload)
+                            .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+                    String script = "window.dispatchEvent(new CustomEvent('download-history-result', {detail:"
+                            + "{requestId:" + requestId + ",payload:" + json + "}}))";
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        MainActivity activity = owner.get();
+                        WebView view = target.get();
+                        if (activity != null && view != null && activity.isCurrentPage(view)) {
+                            view.evaluateJavascript(script, null);
+                        }
+                    });
+                });
+                return true;
+            } catch (RejectedExecutionException busy) {
+                return false;
+            }
         }
 
         @JavascriptInterface
