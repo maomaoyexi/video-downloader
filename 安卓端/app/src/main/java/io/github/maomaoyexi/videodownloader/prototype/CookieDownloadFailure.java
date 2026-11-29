@@ -58,6 +58,22 @@ final class CookieDownloadFailure {
         if (text.contains("you have exceeded the rate limit")) {
             return site + " 暂时限制了请求频率，请稍后再试。";
         }
+        if (platform == Platform.TWITTER) {
+            if (containsAny(text, "no video could be found in this tweet", "no suitable extractor")) {
+                return "这条 Twitter/X 帖子没有可下载的站内视频。";
+            }
+            if (text.contains("requested tweet is unavailable")) {
+                return "这条 Twitter/X 帖子无法访问，请在浏览器中确认是否还能打开。";
+            }
+            if ((text.contains("video #") && text.contains("is unavailable"))
+                    || (text.contains("media #") && text.contains("is not a video"))) {
+                return "链接指定的 Twitter/X 附件没有可下载的视频。请复制对应视频的链接。";
+            }
+            if (text.contains("could not retrieve guest token")) {
+                return "Twitter/X 暂时无法建立访客会话，请稍后重试。"
+                        + (usesCookies ? "" : cookieSetupHint(platform, cookieConfigured));
+            }
+        }
         if (containsAny(text, "private video", "members-only", "members only",
                 "join this channel", "supporter-only video")) {
             String permission = "此视频需要有观看权限的账号。";
@@ -67,6 +83,7 @@ final class CookieDownloadFailure {
                 "sign in to watch", "log in to watch", "only available for registered users",
                 "login details are needed to download this content", "requires authentication",
                 "authentication required", "login required", "you need to log in", "you need to login",
+                "not authorized to view this protected tweet",
                 "请先登录", "请登录后", "账号未登录", "当前未登录")) {
             return site + " 要求登录或进行账号验证。"
                     + cookieAdvice(platform, cookieConfigured, usesCookies, true);

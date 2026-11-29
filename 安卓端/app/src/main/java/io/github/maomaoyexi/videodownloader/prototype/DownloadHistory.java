@@ -417,7 +417,8 @@ final class DownloadHistory {
         Uri directory = storedUri(item, DIRECTORY_URI);
         if (!item.isNull(VIDEO_URI)) {
             deleteFile(context, target, id, storedUri(item, VIDEO_URI), directory, item.optString(MAIN_NAME),
-                    "audio".equals(mode) ? "audio/" : "video/", item.optJSONObject(MAIN_IDENTITY));
+                    "image".equals(mode) ? "image/" : "audio".equals(mode) ? "audio/" : "video/",
+                    item.optJSONObject(MAIN_IDENTITY));
             result.mainRemoved = true;
             markMediaDeleted(item, VIDEO_URI, MAIN_NAME, MAIN_IDENTITY);
             saveDeletion(target, id, item);
@@ -722,7 +723,7 @@ final class DownloadHistory {
 
     private static String normalizeOutputMode(String mode, boolean audioOnly) {
         if ("video".equals(mode) || "audio".equals(mode) || "video-and-audio".equals(mode)
-                || "silent-video-and-audio".equals(mode)) return mode;
+                || "silent-video-and-audio".equals(mode) || "image".equals(mode)) return mode;
         return audioOnly ? "audio" : "video";
     }
 

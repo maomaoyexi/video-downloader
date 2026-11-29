@@ -25,20 +25,26 @@ final class DownloadEngine {
     private final File bin;
     private final File python;
     private final File ytDlp;
+    private final Context context;
     private final String launcher;
 
     DownloadEngine(Context context, File work) throws Exception {
         YoutubeDL.getInstance().init(context);
+        this.context = context;
         this.work = work;
         bin = new File(context.getApplicationInfo().nativeLibraryDir);
         File runtime = new File(context.getNoBackupFilesDir(), "youtubedl-android");
         python = new File(runtime, "packages/python/usr");
         ytDlp = new File(runtime, "yt-dlp/yt-dlp");
-        try (InputStream input = context.getAssets().open("download-engine.py")) {
+        launcher = readScript("download-engine.py");
+    }
+
+    private String readScript(String name) throws IOException {
+        try (InputStream input = context.getAssets().open(name)) {
             ByteArrayOutputStream script = new ByteArrayOutputStream();
             byte[] block = new byte[4096];
             for (int count; (count = input.read(block)) != -1; ) script.write(block, 0, count);
-            launcher = new String(script.toByteArray(), StandardCharsets.UTF_8);
+            return new String(script.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 
@@ -47,12 +53,30 @@ final class DownloadEngine {
     }
 
     Response execute(YoutubeDLRequest request, Consumer<String> progress) throws IOException, InterruptedException {
-        if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-        List<String> command = new ArrayList<>();
-        Collections.addAll(command, new File(bin, "libpython.so").getPath(), "-c", launcher, ytDlp.getPath(),
+        List<String> arguments = new ArrayList<>();
+        Collections.addAll(arguments, ytDlp.getPath(),
                 "--js-runtimes", "quickjs:" + new File(bin, "libqjs.so").getPath(),
                 "--ffmpeg-location", new File(bin, "libffmpeg.so").getPath());
-        command.addAll(request.buildCommand());
+        arguments.addAll(request.buildCommand());
+        return run(arguments, progress);
+    }
+
+    Response twitterMedia(String url, String proxy, File cookieCopy, int rateLimitKiB)
+            throws IOException, InterruptedException {
+        return run(List.of("-c", readScript("twitter-media.py"), ytDlp.getPath(), url, work.getPath(),
+                proxy, cookieCopy == null ? "" : cookieCopy.getPath(), Integer.toString(rateLimitKiB), "download"), null);
+    }
+
+    Response inspectTwitterMedia(String url, String proxy, File cookieCopy) throws IOException, InterruptedException {
+        return run(List.of("-c", readScript("twitter-media.py"), ytDlp.getPath(), url, work.getPath(),
+                proxy, cookieCopy == null ? "" : cookieCopy.getPath(), "0", "probe"), null);
+    }
+
+    private Response run(List<String> arguments, Consumer<String> progress) throws IOException, InterruptedException {
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+        List<String> command = new ArrayList<>();
+        Collections.addAll(command, new File(bin, "libpython.so").getPath(), "-c", launcher);
+        command.addAll(arguments);
         ProcessBuilder builder = new ProcessBuilder(command);
         Map<String, String> environment = builder.environment();
         environment.put("LD_LIBRARY_PATH", new File(python, "lib").getPath());

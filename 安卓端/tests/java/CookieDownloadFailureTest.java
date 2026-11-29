@@ -37,6 +37,12 @@ public final class CookieDownloadFailureTest {
         expect(Platform.BILIBILI, "UnicodeEncodeError: 'latin-1' codec can't encode characters", "Cookie 含有", true, true);
         expect(Platform.YOUTUBE, "ERROR: extractor returned an unrecognized error", "解析视频时");
         expect(Platform.YOUTUBE, null, "下载引擎异常退出，未返回错误详情");
+        expect(Platform.TWITTER, "No video could be found in this tweet", "没有可下载的站内视频");
+        expect(Platform.TWITTER, "Media #2 is not a video", "链接指定的 Twitter/X 附件");
+        String protectedTweet = "You are not authorized to view this protected tweet";
+        expect(Platform.TWITTER, protectedTweet, "导入并开启 Twitter/X Cookie");
+        expect(Platform.TWITTER, protectedTweet, "开启已导入的 Twitter/X Cookie", true, false);
+        expect(Platform.TWITTER, protectedTweet, "重新获取或导入 Twitter/X Cookie", true, true);
         String formatAdvice = "源素材没有可用的音频或音视频流。";
         String format = CookieDownloadFailure.describe("ERROR: Requested format is not available.",
                 Platform.YOUTUBE, "解析视频", true, true, formatAdvice);

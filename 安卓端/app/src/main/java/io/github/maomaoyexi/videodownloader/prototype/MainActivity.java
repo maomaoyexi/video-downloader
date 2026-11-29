@@ -2,7 +2,6 @@ package io.github.maomaoyexi.videodownloader.prototype;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -81,6 +80,8 @@ public final class MainActivity extends Activity {
     private static final String AGREEMENT_PREFERENCES = "usage_agreement";
     private static final String ACCEPTED_AGREEMENT_VERSION = "accepted_version";
     private static final int AGREEMENT_VERSION = 1;
+    private static final String APP_UPDATE_PREFERENCES = "app_updates";
+    private static final String IGNORED_UPDATE_VERSION = "ignored_version";
     private static final String BATTERY_SETUP_HANDLED = "battery_setup_handled";
     private static final String HEIGHT = "height";
     private static final String SUBTITLES = "subtitles";
@@ -89,6 +90,8 @@ public final class MainActivity extends Activity {
     private static final String VIDEO_CODEC = "videoCodec";
     private static final String OUTPUT_MODE = "outputMode";
     private static final String AUDIO_FORMAT = "audioFormat";
+    private static final String GIF_QUALITY = "gifQuality";
+    private static final String IMAGE_QUALITY = "imageQuality";
     private static final String COVER = "cover";
     private static final String FRAGMENTS = "fragments";
     private static final String COOKIE_PICKER_TOKEN = "cookiePickerToken";
@@ -101,16 +104,22 @@ public final class MainActivity extends Activity {
     private volatile WebView page;
     private DownloadPageState downloadPageState;
     private BrowserCookiePairing browserCookiePairing;
+    private final TwitterMediaInspection twitterMediaInspection = new TwitterMediaInspection();
     private int pageGeneration;
     private boolean pageResumed;
     private boolean startupPageLoaded;
     private boolean rendererReloaded;
     private boolean notificationPermissionPending;
-    private AlertDialog batterySetupDialog;
+    private AppDialog appDialog;
+    private int nextAppDialogId;
     private String destinationPickerToken;
     private Platform cookiePickerPlatform;
     private String cookiePickerToken;
     private boolean checkingAppUpdate;
+    private boolean startupUpdateChecked;
+    private boolean manualUpdateRequested;
+    private boolean showUpdateProgress;
+    private AppUpdates.Release pendingStartupUpdate;
     private WebView handlingBack;
     private OnBackInvokedCallback backCallback;
     private AppUpdates.Release availableAppUpdate;
@@ -118,6 +127,8 @@ public final class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        showUpdateProgress = getIntent().getBooleanExtra("show_app_update", false)
+                || state != null && state.getBoolean("show_app_update");
         DownloadService.runStartupMaintenance(getApplicationContext());
         downloadPageState = DownloadPageState.restore(state == null ? null : state.getBundle(PAGE_STATE));
         if (state != null) {
@@ -145,6 +156,16 @@ public final class MainActivity extends Activity {
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notificationPermissionPending = true;
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent.getBooleanExtra("show_app_update", false)) {
+            showUpdateProgress = true;
+            maybeShowUpdateProgress();
         }
     }
 
@@ -180,7 +201,10 @@ public final class MainActivity extends Activity {
                             if ("\"ready\"".equals(result)) {
                                 startupPageLoaded = true;
                                 if (!pageResumed) setPagePolling(false);
+                                showAppDialog();
                                 maybeShowBatterySetup();
+                                maybeShowUpdateProgress();
+                                maybeCheckStartupUpdate();
                             } else {
                                 boolean unsupported = "\"unsupported\"".equals(result);
                                 releasePage(view);
@@ -220,6 +244,7 @@ public final class MainActivity extends Activity {
         if (view == null) return;
         startupPageLoaded = false;
         page = null;
+        twitterMediaInspection.cancel();
         downloadPageState.detachPage(pageGeneration);
         if (browserCookiePairing != null) {
             browserCookiePairing.close();
@@ -271,6 +296,9 @@ public final class MainActivity extends Activity {
         pageResumed = true;
         if (page != null) page.onResume();
         setPagePolling(true);
+        showAppDialog();
+        maybeShowUpdateProgress();
+        maybeCheckStartupUpdate();
     }
 
     @Override
@@ -290,7 +318,12 @@ public final class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) maybeShowBatterySetup();
+        if (hasFocus) {
+            showAppDialog();
+            maybeShowBatterySetup();
+            maybeShowUpdateProgress();
+            maybeShowStartupUpdate();
+        }
     }
 
     @Override
@@ -299,6 +332,8 @@ public final class MainActivity extends Activity {
         if (requestCode == REQUEST_NOTIFICATIONS) {
             notificationPermissionPending = false;
             maybeShowBatterySetup();
+            maybeShowUpdateProgress();
+            maybeShowStartupUpdate();
         }
     }
 
@@ -308,7 +343,7 @@ public final class MainActivity extends Activity {
     }
 
     private void maybeShowBatterySetup() {
-        if (!startupPageLoaded || notificationPermissionPending || batterySetupDialog != null
+        if (!startupPageLoaded || notificationPermissionPending || appDialog != null
                 || !hasWindowFocus() || isFinishing() || isDestroyed() || !hasAcceptedAgreement()) return;
 
         SharedPreferences onboarding = getSharedPreferences("onboarding", MODE_PRIVATE);
@@ -320,21 +355,15 @@ public final class MainActivity extends Activity {
             return;
         }
 
-        batterySetupDialog = new AlertDialog.Builder(this)
-                .setTitle("允许后台下载")
-                .setMessage("允许应用在后台运行，可减少息屏或切到后台时的下载中断。"
-                        + "如果手机还有单独的省电策略，请在「应用信息」的电池设置中选择「无限制」。")
-                .setPositiveButton("去设置", (dialog, which) -> {
+        openAppDialog("允许后台下载", "允许应用在后台运行，可减少息屏或切到后台时的下载中断。"
+                        + "如果手机还有单独的省电策略，请在「应用信息」的电池设置中选择「无限制」。",
+                "暂不设置", recordChoice, () -> {
                     recordChoice.run();
                     openBatterySettings(true);
-                })
-                .setNeutralButton("应用信息", (dialog, which) -> {
+                }, "去设置", () -> {
                     recordChoice.run();
                     openBatterySettings(false);
-                })
-                .setNegativeButton("暂不设置", (dialog, which) -> recordChoice.run())
-                .setOnCancelListener(dialog -> recordChoice.run())
-                .show();
+                }, "应用信息");
     }
 
     private void openBatterySettings(boolean requestExemption) {
@@ -365,7 +394,7 @@ public final class MainActivity extends Activity {
         }
         if (handlingBack == view) return;
         handlingBack = view;
-        view.evaluateJavascript("window.handleDownloaderBack()", handled -> {
+        view.evaluateJavascript("window.dismissUpdateDownloadDialog() || window.dismissAppDialog() || window.handleDownloaderBack()", handled -> {
             if (handlingBack == view) handlingBack = null;
             if (isCurrentPage(view) && !"true".equals(handled)) super.onBackPressed();
         });
@@ -375,6 +404,7 @@ public final class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString(DESTINATION_PICKER_TOKEN, destinationPickerToken);
+        state.putBoolean("show_app_update", showUpdateProgress);
         state.putBundle(PAGE_STATE, downloadPageState.save());
         if (cookiePickerToken != null) {
             state.putString(COOKIE_PICKER_TOKEN, cookiePickerToken);
@@ -490,7 +520,7 @@ public final class MainActivity extends Activity {
                 startActivity(savedMediaIntent(media, type));
             } catch (ActivityNotFoundException | SecurityException error) {
                 Toast.makeText(MainActivity.this,
-                        "无法打开播放器，可从下载目录打开文件。", Toast.LENGTH_SHORT).show();
+                        "无法打开此文件，可从下载目录打开。", Toast.LENGTH_SHORT).show();
             }
         });
         return "";
@@ -499,7 +529,7 @@ public final class MainActivity extends Activity {
     private String savedMediaType(Uri media) {
         try {
             String type = getContentResolver().getType(media);
-            if (type != null && (type.startsWith("audio/") || type.startsWith("video/"))) return type;
+            if (isViewableMediaType(type)) return type;
         } catch (RuntimeException ignored) {
             // Fall back to the original MediaStore metadata query.
         }
@@ -513,7 +543,11 @@ public final class MainActivity extends Activity {
     }
 
     private static String playbackType(String type) {
-        return type != null && (type.startsWith("audio/") || type.startsWith("video/")) ? type : "video/mp4";
+        return isViewableMediaType(type) ? type : "video/mp4";
+    }
+
+    private static boolean isViewableMediaType(String type) {
+        return type != null && (type.startsWith("audio/") || type.startsWith("video/") || type.startsWith("image/"));
     }
 
     private static Intent savedMediaIntent(Uri media, String type) {
@@ -581,26 +615,26 @@ public final class MainActivity extends Activity {
                 candidates.putIfAbsent(app, new Intent(browse).setClassName(app, match.activityInfo.name));
             }
         }
-        if (candidates.isEmpty()) {
-            openVideoDirectoryPicker(directory, path);
-            return;
+        List<String> labels = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+        for (Intent candidate : candidates.values()) {
+            ResolveInfo handler = packages.resolveActivity(candidate, 0);
+            if (handler == null || handler.activityInfo == null) continue;
+            labels.add(handler.activityInfo.applicationInfo.loadLabel(packages).toString());
+            actions.add(() -> launchVideoLocation(candidate, directory, path));
         }
-        List<Intent> options = new ArrayList<>(candidates.values());
-        Intent first = options.get(0);
-        if (options.size() > 1) {
-            Intent chooser = Intent.createChooser(first, "打开方式")
-                    .putExtra(Intent.EXTRA_ALTERNATE_INTENTS, options.subList(1, options.size()).toArray(new Intent[0]));
-            launchVideoLocation(chooser, directory, path);
-            return;
+        if (actions.isEmpty()) {
+            labels.add("系统文件浏览器");
+            actions.add(() -> openVideoDirectoryPicker(directory, path));
         }
-        // Some system choosers immediately launch a single handler. Keep the user's choice explicit.
-        ResolveInfo only = packages.resolveActivity(first, 0);
-        CharSequence label = only == null ? "打开文件夹" : only.activityInfo.applicationInfo.loadLabel(packages);
-        new AlertDialog.Builder(this)
-                .setTitle("打开方式")
-                .setItems(new CharSequence[]{label}, (dialog, index) -> launchVideoLocation(first, directory, path))
-                .setNegativeButton("取消", null)
-                .show();
+        if (!candidates.containsKey(MT_MANAGER_PACKAGE)) {
+            Intent mt = packages.getLaunchIntentForPackage(MT_MANAGER_PACKAGE);
+            if (mt != null) {
+                labels.add("MT 管理器（手动定位）");
+                actions.add(() -> launchVideoLocation(mt, directory, path));
+            }
+        }
+        openAppDialog("打开方式", path, labels, actions);
     }
 
     private static void addMtLocator(PackageManager packages, Map<String, Intent> candidates, Uri media, String mediaType) {
@@ -619,7 +653,8 @@ public final class MainActivity extends Activity {
         Uri tree = DownloadDestination.currentTree(this);
         if (tree != null) {
             try {
-                browseMediaDirectory(null, null, DownloadDestination.treeDocument(tree), "自选下载目录");
+                browseMediaDirectory(null, null, DownloadDestination.treeDocument(tree),
+                        DownloadDestination.snapshot(this).label);
             } catch (RuntimeException error) {
                 Toast.makeText(this, "无法打开自选下载目录，请在设置中重新选择。", Toast.LENGTH_SHORT).show();
             }
@@ -668,7 +703,7 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
         }
         if (isFinishing()) DownloadDestination.finishSelection(destinationPickerToken, "", false);
-        if (batterySetupDialog != null) batterySetupDialog.dismiss();
+        appDialog = null;
         if (isFinishing()) {
             closeCookiePicker("");
             DownloadService.cancelCollection();
@@ -679,7 +714,8 @@ public final class MainActivity extends Activity {
     }
 
     private static String validateDownloadOptions(int height, int rateLimitKiB,
-                                                  String videoCodec, int fragments, String outputMode, String audioFormat) {
+                                                  String videoCodec, int fragments, String outputMode, String audioFormat,
+                                                  String gifQuality, String imageQuality) {
         if (!DownloadService.validResolution(height)) return "请选择有效的下载档位。";
         if (rateLimitKiB < 0 || rateLimitKiB > DownloadService.MAX_RATE_LIMIT_KIB) {
             return "请输入 0–102400 之间的整数限速。";
@@ -687,6 +723,8 @@ public final class MainActivity extends Activity {
         if (!DownloadService.validVideoCodec(videoCodec)) return "请选择有效的视频编码。";
         if (!DownloadService.validOutputMode(outputMode)) return "请选择有效的音画输出模式。";
         if (MediaTracks.AudioFormat.fromId(audioFormat) == null) return "请选择有效的音频格式。";
+        if (MediaTracks.GifQuality.fromId(gifQuality) == null) return "请选择有效的 GIF 画质。";
+        if (TwitterImages.Quality.fromId(imageQuality) == null) return "请选择有效的图片画质。";
         if (!DownloadService.validFragments(fragments)) return "分片并发请输入 1–16 之间的整数。";
         return "";
     }
@@ -712,20 +750,40 @@ public final class MainActivity extends Activity {
         return false;
     }
 
+    private void maybeCheckStartupUpdate() {
+        if (!startupUpdateChecked && startupPageLoaded && pageResumed && hasAcceptedAgreement()) {
+            startupUpdateChecked = true;
+            checkAppUpdate();
+        }
+        maybeShowStartupUpdate();
+    }
+
+    private void requestManualAppUpdate() {
+        startupUpdateChecked = true;
+        pendingStartupUpdate = null;
+        manualUpdateRequested = true;
+        checkAppUpdate();
+    }
+
     private void checkAppUpdate() {
         if (checkingAppUpdate || isFinishing() || isDestroyed()) return;
         checkingAppUpdate = true;
         availableAppUpdate = null;
+        Context context = getApplicationContext();
+        WeakReference<MainActivity> owner = new WeakReference<>(this);
         new Thread(() -> {
             AppUpdates.Result result;
             try {
-                String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
                 result = AppUpdates.check(version);
             } catch (PackageManager.NameNotFoundException error) {
                 result = AppUpdates.Result.error("无法读取当前应用版本。");
             }
             AppUpdates.Result completed = result;
-            runOnUiThread(() -> showAppUpdate(completed));
+            new Handler(Looper.getMainLooper()).post(() -> {
+                MainActivity activity = owner.get();
+                if (activity != null) activity.showAppUpdate(completed);
+            });
         }, "app-update-check").start();
     }
 
@@ -733,6 +791,12 @@ public final class MainActivity extends Activity {
         checkingAppUpdate = false;
         if (isFinishing() || isDestroyed()) return;
         availableAppUpdate = result.release;
+        if (!manualUpdateRequested) {
+            pendingStartupUpdate = result.release;
+            maybeShowStartupUpdate();
+            return;
+        }
+        manualUpdateRequested = false;
         JSONObject detail = new JSONObject();
         try {
             detail.put("status", result.status).put("message", result.message);
@@ -746,6 +810,101 @@ public final class MainActivity extends Activity {
         if (page != null) {
             page.evaluateJavascript("window.dispatchEvent(new CustomEvent('app-update-result', {detail:" + json + "}))", null);
         }
+    }
+
+    private void maybeShowStartupUpdate() {
+        AppUpdates.Release update = pendingStartupUpdate;
+        if (update == null || appDialog != null || !startupPageLoaded || !pageResumed
+                || !hasWindowFocus() || !hasAcceptedAgreement() || notificationPermissionPending
+                || isFinishing() || isDestroyed()) return;
+        pendingStartupUpdate = null;
+        SharedPreferences preferences = getSharedPreferences(APP_UPDATE_PREFERENCES, MODE_PRIVATE);
+        if (AppUpdateDownload.hasDownload(this, update.versionName)
+                || !AppUpdates.shouldPrompt(update, preferences.getString(IGNORED_UPDATE_VERSION, null))) return;
+        Runnable ignore = () -> preferences.edit().putString(IGNORED_UPDATE_VERSION, update.versionName).apply();
+        openAppDialog("发现新版本 " + update.versionName,
+                "可下载新版安装包并覆盖安装。取消后，发布更高版本时会再次提醒。",
+                "取消", ignore, () -> openUpdateDownload(update), "下载更新", null, null);
+    }
+
+    private static final class AppDialog {
+        final int id;
+        final JSONObject detail;
+        final Map<String, Runnable> actions;
+
+        AppDialog(int id, JSONObject detail, Map<String, Runnable> actions) {
+            this.id = id;
+            this.detail = detail;
+            this.actions = actions;
+        }
+    }
+
+    private void openAppDialog(String title, String message, String cancelLabel, Runnable cancel,
+                               Runnable primary, String primaryLabel, Runnable secondary, String secondaryLabel) {
+        if (appDialog != null) return;
+        try {
+            Map<String, Runnable> actions = new LinkedHashMap<>();
+            actions.put("cancel", cancel);
+            actions.put("primary", primary);
+            if (secondary != null) actions.put("secondary", secondary);
+            showAppDialog(new JSONObject().put("title", title).put("message", message)
+                    .put("cancel", cancelLabel).put("primary", primaryLabel).put("secondary", secondaryLabel), actions);
+        } catch (JSONException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
+    private void openAppDialog(String title, String message, List<String> labels, List<Runnable> callbacks) {
+        if (appDialog != null) return;
+        try {
+            Map<String, Runnable> actions = new LinkedHashMap<>();
+            actions.put("cancel", null);
+            for (int i = 0; i < callbacks.size(); i++) actions.put(Integer.toString(i), callbacks.get(i));
+            showAppDialog(new JSONObject().put("title", title).put("message", message)
+                    .put("cancel", "取消").put("options", new JSONArray(labels)), actions);
+        } catch (JSONException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
+    private void showAppDialog(JSONObject detail, Map<String, Runnable> actions) throws JSONException {
+        int id = ++nextAppDialogId;
+        appDialog = new AppDialog(id, detail.put("id", id), actions);
+        showAppDialog();
+    }
+
+    private void showAppDialog() {
+        WebView view = page;
+        if (appDialog == null || !startupPageLoaded || !pageResumed || !isCurrentPage(view)) return;
+        String json = appDialog.detail.toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+        view.evaluateJavascript("window.showAppDialog(" + json + ")", null);
+    }
+
+    private void openUpdateDownload(AppUpdates.Release update) {
+        String error = AppUpdateDownload.start(this, update);
+        WebView view = page;
+        if (view != null && isCurrentPage(view) && startupPageLoaded) {
+            view.evaluateJavascript("window.openUpdateDownloadDialog(" + JSONObject.quote(error) + ")", null);
+        }
+    }
+
+    private void maybeShowUpdateProgress() {
+        WebView view = page;
+        if (!showUpdateProgress || view == null || !isCurrentPage(view) || !startupPageLoaded
+                || !pageResumed || notificationPermissionPending || !hasAcceptedAgreement()) return;
+        showUpdateProgress = false;
+        getIntent().removeExtra("show_app_update");
+        view.evaluateJavascript("window.openUpdateDownloadDialog()", null);
+    }
+
+    private void openProjectLink(Uri uri, String errorMessage) {
+        runOnUiThread(() -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
+            } catch (ActivityNotFoundException | SecurityException error) {
+                Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private final class Bridge {
@@ -828,22 +987,24 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public String start(String url, int height, boolean proxyEnabled, String proxyAddress, String proxyPort,
                             boolean subtitles, int rateLimitKiB, String videoContainer, String videoCodec,
-                            String proxyScheme, int fragments, String outputMode, String audioFormat, boolean cover) {
+                            String proxyScheme, int fragments, String outputMode, String audioFormat, boolean cover,
+                            String gifQuality, String imageQuality) {
             return DownloadService.enqueue(MainActivity.this, url, height, proxyEnabled, proxyAddress, proxyPort,
                     subtitles, rateLimitKiB, outputMode, videoCodec, proxyScheme, fragments, audioFormat, cover, null,
-                    consumeBatchQualityPolicy());
+                    consumeBatchQualityPolicy(), gifQuality, imageQuality);
         }
 
         @JavascriptInterface
         public String startWithSubtitles(String url, int height, boolean proxyEnabled, String proxyAddress,
                                          String proxyPort, boolean subtitles, int rateLimitKiB, String videoContainer,
                                          String videoCodec, String proxyScheme, int fragments, String outputMode,
-                                         String audioFormat, boolean cover, String selection) {
+                                         String audioFormat, boolean cover, String selection, String gifQuality,
+                                         String imageQuality) {
             boolean skipQualityFallback = consumeBatchQualityPolicy();
             if (selection == null) return "请选择有效的字幕轨道。";
             return DownloadService.enqueue(MainActivity.this, url, height, proxyEnabled, proxyAddress, proxyPort,
                     subtitles, rateLimitKiB, outputMode, videoCodec, proxyScheme, fragments, audioFormat, cover, selection,
-                    skipQualityFallback);
+                    skipQualityFallback, gifQuality, imageQuality);
         }
 
         @JavascriptInterface
@@ -923,6 +1084,8 @@ public final class MainActivity extends Activity {
                         .put(VIDEO_CODEC, defaults.getString(VIDEO_CODEC, "auto"))
                         .put(OUTPUT_MODE, defaults.getString(OUTPUT_MODE, defaults.getInt(HEIGHT, 0) == -3 ? "audio" : "video"))
                         .put(AUDIO_FORMAT, defaults.getString(AUDIO_FORMAT, "m4a"))
+                        .put(GIF_QUALITY, defaults.getString(GIF_QUALITY, MediaTracks.GifQuality.STANDARD.id))
+                        .put(IMAGE_QUALITY, defaults.getString(IMAGE_QUALITY, TwitterImages.Quality.ORIGINAL.id))
                         .put(COVER, defaults.getBoolean(COVER, false))
                         .put(FRAGMENTS, defaults.getInt(FRAGMENTS, 1)).toString();
             } catch (JSONException error) {
@@ -933,13 +1096,16 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public String saveDownloadDefaults(int height, boolean subtitles, int rateLimitKiB,
                                            String videoContainer, String videoCodec, int fragments, String outputMode,
-                                           String audioFormat, boolean cover) {
-            String error = validateDownloadOptions(height, rateLimitKiB, videoCodec, fragments, outputMode, audioFormat);
+                                           String audioFormat, boolean cover, String gifQuality, String imageQuality) {
+            String error = validateDownloadOptions(height, rateLimitKiB, videoCodec, fragments, outputMode, audioFormat,
+                    gifQuality, imageQuality);
             if (!error.isEmpty()) return error;
             boolean written = getSharedPreferences(DOWNLOAD_DEFAULTS, MODE_PRIVATE).edit()
                     .putInt(HEIGHT, height).putBoolean(SUBTITLES, subtitles).putInt(RATE_LIMIT, rateLimitKiB)
                     .putString(VIDEO_CONTAINER, "mp4").putString(VIDEO_CODEC, videoCodec).putString(OUTPUT_MODE, outputMode)
                     .putString(AUDIO_FORMAT, audioFormat).putBoolean(COVER, cover)
+                    .putString(GIF_QUALITY, gifQuality)
+                    .putString(IMAGE_QUALITY, imageQuality)
                     .putInt(FRAGMENTS, fragments).commit();
             return written ? "" : "无法保存默认下载选项。";
         }
@@ -959,10 +1125,11 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public String saveDownloadPreset(String input, int height, boolean subtitles, int rateLimitKiB,
                                          String videoContainer, String videoCodec, int fragments, String outputMode,
-                                         String audioFormat, boolean cover) {
+                                         String audioFormat, boolean cover, String gifQuality, String imageQuality) {
             String name = validatedPresetName(input);
             if (name == null) return "预设名称需为 1–40 个字符。";
-            String invalidOptions = validateDownloadOptions(height, rateLimitKiB, videoCodec, fragments, outputMode, audioFormat);
+            String invalidOptions = validateDownloadOptions(height, rateLimitKiB, videoCodec, fragments, outputMode,
+                    audioFormat, gifQuality, imageQuality);
             if (!invalidOptions.isEmpty()) return invalidOptions;
             synchronized (DOWNLOAD_PRESETS_LOCK) {
                 try {
@@ -972,7 +1139,9 @@ public final class MainActivity extends Activity {
                     JSONObject item = new JSONObject().put("name", name).put(HEIGHT, height)
                             .put(SUBTITLES, subtitles).put(RATE_LIMIT, rateLimitKiB)
                             .put(VIDEO_CONTAINER, "mp4").put(VIDEO_CODEC, videoCodec).put(FRAGMENTS, fragments)
-                            .put(OUTPUT_MODE, outputMode).put(AUDIO_FORMAT, audioFormat).put(COVER, cover);
+                            .put(OUTPUT_MODE, outputMode).put(AUDIO_FORMAT, audioFormat).put(COVER, cover)
+                            .put(GIF_QUALITY, gifQuality);
+                    item.put(IMAGE_QUALITY, imageQuality);
                     int index = downloadPresetIndex(presets, name);
                     presets.put(index == -1 ? presets.length() : index, item);
                     return writeDownloadPresets(store, previous, presets) ? "" : "无法保存配置预设。";
@@ -1014,15 +1183,69 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void checkAppUpdate() {
-            runOnUiThread(MainActivity.this::checkAppUpdate);
+            runOnUiThread(MainActivity.this::requestManualAppUpdate);
         }
 
         @JavascriptInterface
         public void openAppUpdate() {
             runOnUiThread(() -> {
                 if (!isFinishing() && !isDestroyed() && availableAppUpdate != null) {
-                    openProjectLink(Uri.parse(availableAppUpdate.downloadUrl), "无法打开更新下载，请检查是否安装了浏览器。");
+                    openUpdateDownload(availableAppUpdate);
                 }
+            });
+        }
+
+        @JavascriptInterface
+        public String updateDownloadState() {
+            return AppUpdateDownload.snapshot(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void stopAppUpdate() {
+            if (isCurrentPage(source)) AppUpdateDownload.cancel(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public String retryAppUpdate() {
+            if (!isCurrentPage(source)) return "请重新打开应用后再试。";
+            return AppUpdateDownload.retry(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void installAppUpdate() {
+            runOnUiThread(() -> {
+                if (!isCurrentPage(source)) return;
+                File apk = AppUpdateDownload.readyApk(getApplicationContext());
+                String version = AppUpdateDownload.readyVersion(getApplicationContext());
+                String message = AppUpdateInstaller.install(MainActivity.this, apk, version);
+                if (!message.isEmpty()) {
+                    source.evaluateJavascript("window.showUpdateDownloadMessage(" + JSONObject.quote(message) + ")", null);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openManualAppUpdate() {
+            runOnUiThread(() -> {
+                if (!isCurrentPage(source)) return;
+                String version = AppUpdateDownload.targetVersion(getApplicationContext());
+                if (version == null && availableAppUpdate != null) version = availableAppUpdate.versionName;
+                if (AppUpdates.parseVersion(version) != null) {
+                    openProjectLink(Uri.parse(AppUpdates.releasePage(version)), "无法打开该版本的发布页。");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void respondToAppDialog(int id, String choice) {
+            runOnUiThread(() -> {
+                AppDialog current = appDialog;
+                if (!isCurrentPage(source) || current == null || current.id != id
+                        || !current.actions.containsKey(choice)) return;
+                appDialog = null;
+                Runnable action = current.actions.get(choice);
+                if (action != null) action.run();
+                source.post(MainActivity.this::maybeShowStartupUpdate);
             });
         }
 
@@ -1037,7 +1260,11 @@ public final class MainActivity extends Activity {
             int previousVersion = agreement.getInt(ACCEPTED_AGREEMENT_VERSION, 0);
             if (previousVersion == AGREEMENT_VERSION) return true;
             if (agreement.edit().putInt(ACCEPTED_AGREEMENT_VERSION, AGREEMENT_VERSION).commit()) {
-                runOnUiThread(MainActivity.this::maybeShowBatterySetup);
+                runOnUiThread(() -> {
+                    maybeShowBatterySetup();
+                    maybeShowUpdateProgress();
+                    maybeCheckStartupUpdate();
+                });
                 return true;
             }
             agreement.edit().putInt(ACCEPTED_AGREEMENT_VERSION, previousVersion).apply();
@@ -1052,16 +1279,6 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void openProjectPage() {
             openProjectLink(PROJECT_PAGE, "无法打开项目主页。");
-        }
-
-        private void openProjectLink(Uri uri, String errorMessage) {
-            runOnUiThread(() -> {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
-                } catch (ActivityNotFoundException | SecurityException error) {
-                    Toast.makeText(MainActivity.this, errorMessage, Toast.LENGTH_SHORT).show();
-                }
-            });
         }
 
         @JavascriptInterface
@@ -1102,6 +1319,20 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public String collectionState() {
             return DownloadService.collectionState();
+        }
+
+        @JavascriptInterface
+        public void inspectTwitterMedia(String token, String urls, boolean proxyEnabled, String proxyAddress,
+                                        String proxyPort, String proxyScheme) {
+            if (isCurrentPage(source)) {
+                twitterMediaInspection.inspect(getApplicationContext(), token, urls, proxyEnabled, proxyAddress,
+                        proxyPort, proxyScheme);
+            }
+        }
+
+        @JavascriptInterface
+        public String twitterMediaState() {
+            return twitterMediaInspection.snapshot();
         }
 
         @JavascriptInterface

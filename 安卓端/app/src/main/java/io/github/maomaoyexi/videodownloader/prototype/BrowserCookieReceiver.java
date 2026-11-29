@@ -140,7 +140,9 @@ final class BrowserCookieReceiver {
         }
 
         private void serve() {
-            String failure = TIMED_OUT;
+            String failure = platform == PlatformCookies.Platform.TWITTER
+                    ? "获取超时。请确认已安装 1.0.0 或更新版本的扩展，并在扩展中授权 Twitter/X。"
+                    : TIMED_OUT;
             try {
                 while (!server.isClosed()) {
                     server.setSoTimeout(timeRemaining());

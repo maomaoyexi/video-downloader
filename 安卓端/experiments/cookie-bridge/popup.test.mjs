@@ -69,7 +69,8 @@ async function openPopup(context, extensionApis, url = "https://extension.test/p
       element("pairing-form").querySelector('button[type="submit"]').click();
       await setImmediate();
     },
-    authorizationButton: document.querySelector('[data-site="bilibili"]')
+    authorizationButton: document.querySelector('[data-site="bilibili"]'),
+    siteButton: site => document.querySelector(`[data-site="${site}"]`)
   };
 }
 
@@ -104,6 +105,31 @@ test("仅支持回调的 Chromium API 可以保存配对并授权站点", async 
   await setImmediate();
   assert.deepEqual([...allowedOrigins], ["https://*.bilibili.com/*"]);
   assert.match(popup.authorizationButton.textContent, /撤销/);
+});
+
+test("Firefox 和 Chromium 配对后可单独授权及撤销 x.com", async context => {
+  for (const [apiName, directory, asyncCall, optionalPermissions] of [
+    ["browser", "firefox", method => async details => method(details), "optional_permissions"],
+    ["chrome", "edge", callbackCall, "optional_host_permissions"]
+  ]) {
+    const manifest = JSON.parse(readFileSync(new URL(`./${directory}/manifest.json`, import.meta.url), "utf8"));
+    assert.ok(manifest[optionalPermissions].includes("https://x.com/*"));
+    const { api, allowedOrigins } = mockExtension(asyncCall);
+    const popup = await openPopup(context, { [apiName]: api });
+    const twitter = popup.siteButton("twitter");
+    assert.equal(twitter.disabled, true);
+    await popup.save(syntheticCode);
+    popup.authorizationButton.click();
+    await setImmediate();
+    assert.match(twitter.textContent, /^授权 Twitter\/X$/);
+    twitter.click();
+    await setImmediate();
+    assert.deepEqual([...allowedOrigins], ["https://*.bilibili.com/*", "https://x.com/*"]);
+    assert.match(twitter.textContent, /^撤销 Twitter\/X 授权$/);
+    twitter.click();
+    await setImmediate();
+    assert.deepEqual([...allowedOrigins], ["https://*.bilibili.com/*"]);
+  }
 });
 
 test("配对弹窗无法访问扩展存储时会提示浏览器限制", async context => {

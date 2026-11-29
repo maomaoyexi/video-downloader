@@ -28,16 +28,22 @@ final class PlatformCookies {
 
     enum Platform {
         BILIBILI("bilibili", "B 站", "bilibili.com"),
-        YOUTUBE("youtube", "YouTube", "youtube.com");
+        YOUTUBE("youtube", "YouTube", "youtube.com"),
+        TWITTER("twitter", "Twitter/X", "x.com", "twitter.com");
 
         final String id;
         final String label;
         final Pattern domains;
 
-        Platform(String id, String label, String domain) {
+        Platform(String id, String label, String... domainNames) {
             this.id = id;
             this.label = label;
-            domains = Pattern.compile("\\.?([a-z0-9-]+\\.)*" + Pattern.quote(domain), Pattern.CASE_INSENSITIVE);
+            String[] alternatives = new String[domainNames.length];
+            for (int index = 0; index < domainNames.length; index++) {
+                alternatives[index] = Pattern.quote(domainNames[index]);
+            }
+            domains = Pattern.compile("\\.?(?:[a-z0-9-]+\\.)*(?:" + String.join("|", alternatives) + ")",
+                    Pattern.CASE_INSENSITIVE);
         }
 
         static Platform fromId(String id) {

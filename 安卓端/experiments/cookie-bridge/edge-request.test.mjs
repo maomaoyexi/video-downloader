@@ -12,18 +12,20 @@ function runScript(directory, name, context) {
 function createEdgeSession({
   granted = true, tabId = 42, incognito = false, workerIncognito = false, callbackOnly = false,
   stores = [{ id: "other", tabIds: [72] }, { id: "regular", tabIds: [42] }],
-  cookieApi = true, permissionApi = true, workerResponse = "ok", pageResponse = "ok", signalTimeout = true
+  cookieApi = true, permissionApi = true, workerResponse = "ok", pageResponse = "ok", signalTimeout = true,
+  platform = "bilibili", domain = "bilibili.com", origin = "https://*.bilibili.com/*",
+  cookieFields = [{}, { domain: ".youtube.com" }]
 } = {}) {
   const key = Buffer.alloc(32, 23);
   const state = { pairingCode: key.toString("base64url") };
   const endpoint = "http://127.0.0.1:23841/cookie-bridge/v1/";
   const nonce = Buffer.alloc(16, 17).toString("base64url");
   const expiry = Math.floor(Date.now() / 1000) + 60;
-  const canonical = ["cookie-bridge-v1", "23841", "bilibili", nonce, expiry].join("\n");
+  const canonical = ["cookie-bridge-v1", "23841", platform, nonce, expiry].join("\n");
   const mac = createHmac("sha256", key).update(canonical).digest("base64url");
-  const fragment = "#" + ["bilibili", nonce, expiry, mac].join(".");
+  const fragment = "#" + [platform, nonce, expiry, mac].join(".");
   const cookie = {
-    domain: ".bilibili.com", hostOnly: false, path: "/", secure: true, httpOnly: true,
+    domain: `.${domain}`, hostOnly: false, path: "/", secure: true, httpOnly: true,
     session: true, name: "SYNTHETIC_COOKIE", value: "sample"
   };
   const cookieQueries = [];
@@ -64,7 +66,7 @@ function createEdgeSession({
       set: asyncMethod(fields => { Object.assign(state, fields); })
     } },
     permissions: permissionApi ? { contains: asyncMethod(({ origins }) => {
-      assert.deepEqual(Array.from(origins), ["https://*.bilibili.com/*"]);
+      assert.deepEqual(Array.from(origins), [origin]);
       return granted;
     }) } : undefined,
     cookies: {
@@ -75,9 +77,8 @@ function createEdgeSession({
       getAll: cookieApi ? asyncMethod(filters => {
         cookieQueries.push({ ...filters });
         return [
-          cookie,
-          { ...cookie, domain: ".youtube.com" },
-          { ...cookie, partitionKey: { topLevelSite: "https://bilibili.com" } }
+          ...cookieFields.map(fields => ({ ...cookie, ...fields })),
+          { ...cookie, partitionKey: { topLevelSite: `https://${domain}` } }
         ];
       }) : undefined
     }
@@ -155,6 +156,36 @@ test("Edge 按请求标签页选择 Cookie 存储并将指定平台 Cookie 加�
   assert.equal(edge.payloads.length, 1);
 });
 
+const twitterSite = { platform: "twitter", domain: "x.com", origin: "https://x.com/*" };
+const twitterLogin = { name: "auth_token", value: "synthetic-login" };
+
+test("Chromium 收到已配对的 X 请求时只加密回传 x.com 的 Cookie", async () => {
+  const edge = createEdgeSession({ ...twitterSite, cookieFields: [
+    twitterLogin, { name: "ct0", value: "synthetic-csrf" },
+    { ...twitterLogin, domain: ".twitter.com" }, { ...twitterLogin, domain: ".api.x.com" },
+    { domain: ".bilibili.com" }
+  ] });
+  assert.match(await edge.openPage(), /已传回下载工具/);
+  assert.deepEqual(edge.cookieQueries, [{ domain: "x.com", storeId: "regular" }]);
+  assert.deepEqual(edge.payloads, [
+    "# Netscape HTTP Cookie File\n" +
+    "#HttpOnly_.x.com\tTRUE\t/\tTRUE\t\tauth_token\tsynthetic-login\n" +
+    "#HttpOnly_.x.com\tTRUE\t/\tTRUE\t\tct0\tsynthetic-csrf\n"
+  ]);
+});
+
+test("X 未登录时提示登录且不会回填匿名 Cookie", async () => {
+  for (const invalidLogin of [
+    { domain: ".twitter.com" }, { domain: ".api.x.com" }, { domain: "x.com", hostOnly: true },
+    { value: "" }, { session: false, expirationDate: 1 }, { path: "/account" },
+    { partitionKey: { topLevelSite: "https://x.com" } }
+  ]) {
+    const edge = createEdgeSession({ ...twitterSite, cookieFields: [{}, { ...twitterLogin, ...invalidLogin }] });
+    assert.match(await edge.openPage(), /请在 x\.com 登录/);
+    assert.deepEqual(edge.payloads, ["# prototype-error: no-cookies"]);
+  }
+});
+
 test("仅提供回调接口的 Chromium 可以将加密结果回传到本机", async () => {
   const edge = createEdgeSession({ callbackOnly: true });
   assert.equal(await edge.openPage(), "已传回下载工具，按返回键查看导入结果。");
@@ -163,10 +194,12 @@ test("仅提供回调接口的 Chromium 可以将加密结果回传到本机", a
 });
 
 test("Edge 未授权时显示提示，无需读取浏览器 Cookie 存储", async () => {
-  const edge = createEdgeSession({ granted: false });
-  assert.equal(await edge.openPage(), "请在扩展中授权对应平台，再回下载工具重试。");
-  assert.equal(edge.storeQueries, 0);
-  assert.deepEqual(edge.payloads, ["# prototype-error: missing-permission"]);
+  for (const site of [{}, twitterSite]) {
+    const edge = createEdgeSession({ ...site, granted: false });
+    assert.equal(await edge.openPage(), "请在扩展中授权对应平台，再回下载工具重试。");
+    assert.equal(edge.storeQueries, 0);
+    assert.deepEqual(edge.payloads, ["# prototype-error: missing-permission"]);
+  }
 });
 
 test("Edge 从 InPrivate 标签页发起时拒绝读取和传输", async () => {

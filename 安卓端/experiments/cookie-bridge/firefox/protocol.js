@@ -6,8 +6,11 @@ const PAIRING_KEY = "pairingCode";
 const MAX_COOKIE_BYTES = 2 * 1024 * 1024;
 const SEND_ERROR = "本机回传失败";
 const COOKIE_PLATFORMS = Object.freeze({
-  bilibili: { domain: "bilibili.com", origin: "https://*.bilibili.com/*", label: "B 站" },
-  youtube: { domain: "youtube.com", origin: "https://*.youtube.com/*", label: "YouTube" }
+  bilibili: { domain: "bilibili.com", origin: "https://*.bilibili.com/*", label: "B 站", includeSubdomains: true },
+  youtube: { domain: "youtube.com", origin: "https://*.youtube.com/*", label: "YouTube", includeSubdomains: true },
+  twitter: {
+    domain: "x.com", origin: "https://x.com/*", label: "Twitter/X", includeSubdomains: false, loginCookie: "auth_token"
+  }
 });
 
 const utf8 = new TextEncoder();

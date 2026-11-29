@@ -7,9 +7,7 @@ const buildDirectory = new URL("../../.build/", import.meta.url);
 const artifacts = new URL("cookie-bridge-preview/", buildDirectory);
 const signingDirectory = new URL("cookie-bridge-signing/", buildDirectory);
 const signingKey = new URL("edge-preview.pem", signingDirectory);
-const artifactName = "video-downloader-cookie-edge-preview";
 const files = [
-  ["edge", "manifest.json"],
   ["edge", "worker.js"],
   ["firefox", "background.js"],
   ["firefox", "bridge-page.js"],
@@ -116,8 +114,8 @@ function makeCrx(archive, privateKey) {
   return Buffer.concat([Buffer.from("Cr24"), littleEndian32(3), littleEndian32(header.length), header, archive]);
 }
 
-async function writeArtifact(extension, data) {
-  const target = new URL(artifactName + extension, artifacts);
+async function writeArtifact(filename, data) {
+  const target = new URL(filename, artifacts);
   const temporary = new URL(randomUUID() + ".tmp", artifacts);
   try {
     await writeFile(temporary, data, { flag: "wx" });
@@ -129,10 +127,13 @@ async function writeArtifact(extension, data) {
 }
 
 await Promise.all([mkdir(artifacts, { recursive: true }), mkdir(signingDirectory, { recursive: true })]);
+const manifest = await readFile(new URL("./edge/manifest.json", import.meta.url));
+const { version } = JSON.parse(manifest.toString("utf8"));
+const artifactName = `video-downloader-cookie-chromium-${version}`;
 const entries = await Promise.all(files.map(async ([directory, name]) => [
   name, await readFile(new URL("./" + directory + "/" + name, import.meta.url))
 ]));
-const archive = makeZip(entries);
+const archive = makeZip([["manifest.json", manifest], ...entries]);
 const packageData = makeCrx(archive, await loadSigningKey());
-await writeArtifact(".zip", archive);
-await writeArtifact(".crx", packageData);
+await writeArtifact(artifactName + ".zip", archive);
+await writeArtifact(artifactName + ".crx", packageData);

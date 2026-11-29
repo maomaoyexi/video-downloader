@@ -77,8 +77,8 @@ final class AppUpdates {
             String versionName = tag.substring(TAG_PREFIX.length());
             int[] version = parseVersion(versionName);
             if (version == null || latest != null && compare(version, latest.version) <= 0) continue;
-            String filename = "video-downloader-android-" + versionName + "-arm64-v8a.apk";
-            String url = DOWNLOAD_BASE + tag + "/" + filename;
+            String filename = apkFilename(versionName);
+            String url = apkDownloadUrl(versionName);
             JSONArray assets = item.optJSONArray("assets");
             if (assets == null) continue;
             for (int j = 0; j < assets.length(); j++) {
@@ -88,7 +88,9 @@ final class AppUpdates {
                         && url.equals(asset.optString("browser_download_url"))) {
                     String notes = item.isNull("body") ? "" : item.optString("body").trim();
                     if (notes.length() > 4000) notes = notes.substring(0, 4000) + "\n…";
-                    latest = new Release(versionName, version, notes, url);
+                    String digest = asset.optString("digest");
+                    String sha256 = digest.matches("sha256:[0-9a-f]{64}") ? digest.substring(7) : "";
+                    latest = new Release(versionName, version, notes, url, asset.optLong("size"), sha256);
                     break;
                 }
             }
@@ -110,6 +112,12 @@ final class AppUpdates {
             return new Result("current", null, "当前已经是最新版本。");
         }
         return new Result("available", latest, "");
+    }
+
+    static boolean shouldPrompt(Release available, String ignoredVersion) {
+        if (available == null) return false;
+        int[] ignored = parseVersion(ignoredVersion);
+        return ignored == null || compare(available.version, ignored) > 0;
     }
 
     private static int compare(int[] left, int[] right) {
@@ -143,13 +151,30 @@ final class AppUpdates {
         final int[] version;
         final String notes;
         final String downloadUrl;
+        final long size;
+        final String sha256;
 
-        Release(String versionName, int[] version, String notes, String downloadUrl) {
+        Release(String versionName, int[] version, String notes, String downloadUrl, long size, String sha256) {
             this.versionName = versionName;
             this.version = version;
             this.notes = notes;
             this.downloadUrl = downloadUrl;
+            this.size = size;
+            this.sha256 = sha256;
         }
+
+    }
+
+    static String apkFilename(String version) {
+        return "video-downloader-android-" + version + "-arm64-v8a.apk";
+    }
+
+    static String apkDownloadUrl(String version) {
+        return DOWNLOAD_BASE + TAG_PREFIX + version + "/" + apkFilename(version);
+    }
+
+    static String releasePage(String version) {
+        return "https://github.com/" + REPO + "/releases/tag/" + TAG_PREFIX + version;
     }
 
     static final class Result {

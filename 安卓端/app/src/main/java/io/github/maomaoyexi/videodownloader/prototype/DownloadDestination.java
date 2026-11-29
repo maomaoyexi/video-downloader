@@ -283,14 +283,14 @@ final class DownloadDestination {
         }
     }
 
-    static List<String> folders(String classification, String platformLabel, String outputMode, String author) {
-        if ("B 站".equals(platformLabel) || "YouTube".equals(platformLabel)) {
-            if (PLATFORM_AUTHOR.equals(classification)) return Arrays.asList(platformLabel, authorFolder(author));
-            if (PLATFORM.equals(classification)) return Collections.singletonList(platformLabel);
-        }
+    static List<String> folders(String classification, PlatformCookies.Platform platform, String outputMode, String author) {
+        String platformFolder = platform == PlatformCookies.Platform.TWITTER ? "Twitter" : platform.label;
+        if (PLATFORM_AUTHOR.equals(classification)) return Arrays.asList(platformFolder, authorFolder(author));
+        if (PLATFORM.equals(classification)) return Collections.singletonList(platformFolder);
         if (OUTPUT.equals(classification)) {
             String folder;
             switch (outputMode == null ? "" : outputMode) {
+                case "image": folder = "图片"; break;
                 case "audio": folder = "仅音频"; break;
                 case "video-and-audio": folder = "有声视频与独立音频"; break;
                 case "silent-video-and-audio": folder = "无声视频与独立音频"; break;

@@ -50,6 +50,8 @@ textarea:disabled{color:var(--fg3)}
 .chip[aria-current=true]{border-color:var(--fg);background:var(--fg);color:var(--surface)}
 .chip .youtube{background:#e00000}
 .chip .bili{background:#00a1d6}
+.chip .twitter{background:#1da1f2}
+@media(max-width:380px){.platforms .hint{display:none}.chip{padding:0 8px}}
 #platformHint{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .quality{min-width:0;margin-top:18px}
 .download-disclosure>summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px;border:1px solid var(--line2);border-radius:13px;background:var(--bg);font-weight:600;list-style:none;cursor:pointer}
@@ -65,13 +67,15 @@ textarea:disabled{color:var(--fg3)}
 .download-primary-options>details>summary>span:first-child{grid-column:1;grid-row:1}
 .download-primary-options>details>summary::after{grid-column:2;grid-row:1 / span 2;align-self:center}
 .download-primary-options .download-option-value{grid-column:1;grid-row:2;margin-left:0;overflow:hidden;text-align:left;text-overflow:ellipsis;white-space:nowrap}
-.output-mode,.audio-format,.quality-limit,.more-options,.video-codec{margin-top:8px}
+.output-mode,.audio-format,.quality-limit,.more-options,.video-codec,.gif-quality,.image-quality{margin-top:8px}
 .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:8px;padding:4px;background:var(--surface2);border-radius:16px}
 .output-mode .choices{grid-template-columns:minmax(0,1fr)}
 .output-mode .choice{justify-content:flex-start;padding:6px 8px;white-space:normal;text-align:left}
 .quality-limit .choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,56px),1fr))}
 .audio-format .choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,48px),1fr))}
 .video-codec .choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gif-quality .choice,.image-quality .choice{flex-direction:column;gap:2px;white-space:normal}
+.media-quality-spec{font-size:11px;font-weight:400}
 .output-options{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;margin-top:8px}
 .proxy-fields label{min-width:0;font-size:13px;color:var(--fg2)}
 .text-input{width:100%;min-width:0;min-height:44px;padding:0 9px;border:1px solid var(--line2);border-radius:var(--radius);background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:14px}
@@ -255,9 +259,9 @@ body.preview .demo{display:flex}
 .video-actions{display:flex;flex-wrap:wrap;gap:8px}
 #taskActions{margin-top:12px}
 #skipCurrent{margin-top:12px}
-.collection-dialog,.subtitle-dialog,.agreement-dialog,.history-delete-dialog,.quality-dialog{width:min(480px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;color:var(--fg)}
-.collection-dialog[open],.subtitle-dialog[open],.agreement-dialog[open],.history-delete-dialog[open],.quality-dialog[open]{display:flex;flex-direction:column}
-.collection-dialog::backdrop,.subtitle-dialog::backdrop,.agreement-dialog::backdrop,.history-delete-dialog::backdrop,.quality-dialog::backdrop{background:#16161a66}
+.collection-dialog,.subtitle-dialog,.agreement-dialog,.history-delete-dialog,.quality-dialog,.browser-cookie-dialog{width:min(480px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;color:var(--fg)}
+.collection-dialog[open],.subtitle-dialog[open],.agreement-dialog[open],.history-delete-dialog[open],.quality-dialog[open],.browser-cookie-dialog[open]{display:flex;flex-direction:column}
+.collection-dialog::backdrop,.subtitle-dialog::backdrop,.agreement-dialog::backdrop,.history-delete-dialog::backdrop,.quality-dialog::backdrop,.browser-cookie-dialog::backdrop{background:#16161a66}
 .agreement-dialog{width:min(420px,calc(100% - 24px))}
 .agreement-header,.agreement-footer{flex:none;padding:12px 16px}
 .agreement-text{min-height:0;max-height:188px;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px;border-block:1px solid var(--line)}
@@ -273,6 +277,8 @@ body.preview .demo{display:flex}
 #collectionStatus{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .collection-list{min-height:0;margin:0;padding:0 16px;overflow-y:auto;overscroll-behavior:contain;list-style:none;border-top:1px solid var(--line)}
 .collection-list li + li{border-top:1px solid var(--line)}
+.app-dialog-options li{padding:6px 0}
+.app-dialog-options .btn{width:100%;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .collection-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 0;cursor:pointer}
 .collection-row input{flex:none;width:18px;height:18px;margin:0 2px;accent-color:var(--fg)}
 .collection-row:has(input:disabled){color:var(--fg3);cursor:default}
@@ -289,6 +295,15 @@ body.preview .demo{display:flex}
 .collection-footer{border-top:1px solid var(--line)}
 .collection-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
 .quality-dialog .collection-header{flex:1 1 auto;min-height:0;overflow-y:auto}
+.browser-cookie-dialog .collection-header{overflow-wrap:anywhere}
+.browser-cookie-body{min-height:0;padding:12px 16px;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+.browser-cookie-body:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+.browser-cookie-options{display:grid;gap:8px}
+.browser-cookie-options .btn{display:grid;justify-content:stretch;padding:8px 12px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.browser-cookie-body .guide-copy{padding-bottom:0}
+.browser-cookie-body h3{font-size:14px;color:var(--fg)}
+.browser-cookie-body section + section{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.browser-cookie-dialog .collection-footer .feedback{margin:0 0 8px}
 #collectionCount{margin-bottom:8px}
 progress{display:block;width:100%;height:4px;margin-top:12px;appearance:none;overflow:hidden;border:0;border-radius:2px;background:var(--surface3)}
 progress::-webkit-progress-bar{background:var(--surface3);border-radius:2px}
@@ -327,24 +342,26 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     </div>
   </div>
 </header>
-<main id="downloadView" aria-label="下载视频">
+<main id="downloadView" aria-label="下载媒体">
   <form id="downloadForm" novalidate>
     <div class="card">
       <div class="link-heading">
-        <label for="url">视频链接</label>
+        <label for="url">下载链接</label>
         <div class="link-actions">
           <button class="btn" type="button" id="importLinks" hidden>导入 TXT</button>
-          <button class="btn" type="button" id="clearUrl" aria-label="清除视频链接" disabled>清除</button>
+          <button class="btn" type="button" id="clearUrl" aria-label="清除下载链接" disabled>清除</button>
           <button class="btn" type="button" id="paste">粘贴</button>
         </div>
       </div>
-      <textarea id="url" rows="3" inputmode="url" enterkeyhint="enter" placeholder="每行一个视频链接，最多 20 条" autocomplete="off" spellcheck="false" aria-describedby="platformHint formNote"></textarea>
+      <textarea id="url" rows="3" inputmode="url" enterkeyhint="enter" placeholder="每行一个链接，最多 20 条" autocomplete="off" spellcheck="false" aria-describedby="platformHint twitterMediaNote formNote"></textarea>
+      <p class="hint feedback" id="twitterMediaNote" role="status"></p>
       <div class="platforms">
         <span class="chip" id="youtubeChip" aria-current="false"><span class="dot youtube" aria-hidden="true"></span>YouTube</span>
         <span class="chip" id="biliChip" aria-current="false"><span class="dot bili" aria-hidden="true"></span>Bilibili</span>
+        <span class="chip" id="twitterChip" aria-current="false"><span class="dot twitter" aria-hidden="true"></span>Twitter/X</span>
         <span class="hint" aria-hidden="true">自动识别</span>
       </div>
-      <p id="platformHint" aria-live="polite">自动识别 YouTube 和哔哩哔哩链接</p>
+      <p id="platformHint" aria-live="polite">自动识别 YouTube、哔哩哔哩和 Twitter/X 链接</p>
       <p class="hint feedback" id="linksImportNote" role="status"></p>
       <p class="note" id="formNote" role="status"></p>
       <button class="btn primary download-action" type="submit" id="start">开始下载</button>
@@ -397,11 +414,39 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
               <button class="btn choice" type="button" data-video-codec="vp9" aria-pressed="false">VP9</button>
             </div>
           </details>
+          <details class="gif-quality download-disclosure" id="gifQualityPicker" hidden>
+            <summary id="gifQualitySummary"><span>GIF 画质</span><span class="download-option-value" id="gifQualityValue">标准</span></summary>
+            <div class="choices" role="group" aria-label="GIF 画质">
+              <button class="btn choice" type="button" data-gif-quality="high" data-label="高清" aria-pressed="false">
+                <span>高清</span><span class="media-quality-spec">≤720 px · 15 fps</span>
+              </button>
+              <button class="btn choice" type="button" data-gif-quality="standard" data-label="标准" aria-pressed="true">
+                <span>标准</span><span class="media-quality-spec">≤480 px · 10 fps</span>
+              </button>
+              <button class="btn choice" type="button" data-gif-quality="light" data-label="轻量" aria-pressed="false">
+                <span>轻量</span><span class="media-quality-spec">≤360 px · 8 fps</span>
+              </button>
+            </div>
+          </details>
+          <details class="image-quality download-disclosure" id="imageQualityPicker" hidden>
+            <summary id="imageQualitySummary"><span>图片画质</span><span class="download-option-value" id="imageQualityValue">原图</span></summary>
+            <div class="choices" role="group" aria-label="图片画质">
+              <button class="btn choice" type="button" data-image-quality="original" data-label="原图" aria-pressed="true">
+                <span>原图</span><span class="media-quality-spec">原始尺寸</span>
+              </button>
+              <button class="btn choice" type="button" data-image-quality="standard" data-label="标准" aria-pressed="false">
+                <span>标准</span><span class="media-quality-spec">≤1280 px</span>
+              </button>
+              <button class="btn choice" type="button" data-image-quality="light" data-label="轻量" aria-pressed="false">
+                <span>轻量</span><span class="media-quality-spec">≤720 px</span>
+              </button>
+            </div>
+          </details>
           <div class="output-options">
-            <label class="switch-row labeled-switch" id="subtitleOption">同时下载字幕<input type="checkbox" role="switch" id="downloadSubtitles"></label>
+            <label class="switch-row labeled-switch" id="subtitleOption">同时下载字幕<input type="checkbox" role="switch" id="downloadSubtitles" aria-describedby="subtitleHint"></label>
             <label class="switch-row labeled-switch">同时下载封面<input type="checkbox" role="switch" id="downloadCover"></label>
           </div>
-          <p class="hint subtitle-hint" id="subtitleHint" hidden>单条视频可选字幕。一次下载多条时保存可用的人工字幕。</p>
+          <p class="hint subtitle-hint" id="subtitleHint" hidden></p>
         </details>
       </details>
     </div>
@@ -570,10 +615,11 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
       <div>
         <div class="settings-content">
           <div class="cookie-actions" id="browserCookieTools" hidden>
-            <button type="button" class="btn" id="browserCookiePair">配对浏览器</button>
-            <button type="button" class="btn" id="browserCookieGuide" hidden>配对教程</button>
+            <button type="button" class="btn" id="browserCookiePair" aria-haspopup="dialog">配对浏览器</button>
+            <button type="button" class="btn" id="browserCookieGuide" aria-haspopup="dialog" hidden>配对教程</button>
             <button type="button" class="btn" id="browserCookieCancel" hidden>取消获取</button>
           </div>
+          <p class="hint feedback" id="browserCookieFeedback" role="status"></p>
           <div class="cookie-entry" data-cookie-platform="bilibili">
             <div class="cookie-head">
               <h3>B 站</h3>
@@ -600,6 +646,21 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
             </div>
             <p class="hint cookie-feedback" id="youtubeCookieStatus" data-cookie-status role="status">未导入 YouTube Cookie</p>
             <p class="hint cookie-feedback" id="youtubeCookieNote" data-cookie-note role="status"></p>
+            <p class="note" data-cookie-toggle-note role="alert"></p>
+          </div>
+          <div class="cookie-entry" data-cookie-platform="twitter">
+            <div class="cookie-head">
+              <h3>Twitter/X</h3>
+              <label class="switch-row"><input type="checkbox" role="switch" id="twitterCookieEnabled" data-cookie-enabled aria-label="使用 Twitter/X Cookie" aria-describedby="cookieHint" disabled></label>
+            </div>
+            <div class="cookie-actions">
+              <button type="button" class="btn" data-cookie-fetch aria-label="从浏览器获取 Twitter/X Cookie" aria-describedby="twitterCookieExtensionHint" hidden disabled>获取 Cookie</button>
+              <button type="button" class="btn" id="twitterCookieImport" data-cookie-import aria-label="为 Twitter/X 导入 cookies.txt" disabled>导入 cookies.txt</button>
+              <button type="button" class="btn" id="twitterCookieRemove" data-cookie-remove aria-label="移除 Twitter/X Cookie" hidden disabled>移除</button>
+            </div>
+            <p class="hint cookie-feedback" id="twitterCookieStatus" data-cookie-status role="status">未导入 Twitter/X Cookie</p>
+            <p class="hint cookie-feedback" id="twitterCookieExtensionHint" hidden>从浏览器获取需要扩展 1.0.0 或更新版本。</p>
+            <p class="hint cookie-feedback" data-cookie-note role="status"></p>
             <p class="note" data-cookie-toggle-note role="alert"></p>
           </div>
           <p class="hint cookie-feedback" id="cookieBusy" role="status">请在安卓应用内导入。</p>
@@ -673,10 +734,13 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
       <summary>快速开始</summary>
       <div class="guide-copy">
         <ol>
-          <li>粘贴 YouTube 或 B 站点播链接。</li>
+          <li>粘贴 YouTube、B 站点播链接或 Twitter/X 帖子链接。</li>
           <li>打开「下载选项」选择音画输出和画质。在「更多选项」中可以设置音频格式、编码偏好、字幕和封面。</li>
           <li>点「开始下载」。下载完成后，可在任务卡或「历史」播放和打开文件位置。</li>
         </ol>
+        <p>粘贴完整的 Twitter/X 帖子链接，可保存帖中的图片和 GIF。有多段视频时默认下载第一段。要下载指定附件，可粘贴带 <code>/photo/N</code> 或 <code>/video/N</code> 的链接。拿到 <code>t.co</code> 短链时，先在浏览器打开并复制完整的帖子链接。</p>
+        <p>粘贴完整的 Twitter/X 帖子链接后，应用会立即识别附件。同一链接的成功结果在当前页面可复用 10 分钟。识别到图片或 GIF 后，「下载选项 → 更多选项」会显示对应的画质设置。图片可选原图（默认）、标准（长边最多 1280 像素）或轻量（长边最多 720 像素）。GIF 可选高清、标准（默认）或轻量，三档都保留完整时长。识别期间可直接开始下载，使用当前档位。</p>
+        <p>「同时下载封面」用于保存视频封面。帖子自带图片和 GIF 会自动保存。图片或 GIF 任务完成后点「查看图片」可打开首个文件，点「打开文件位置」可查看同组文件。</p>
       </div>
     </details>
     <details class="guide-topic">
@@ -696,7 +760,8 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     <details class="guide-topic">
       <summary>Cookie 与网络</summary>
       <div class="guide-copy">
-        <p>遇到登录验证时，先在浏览器确认账号能播放该视频，再到「设置 → 平台 Cookie」为对应平台导入 Netscape 格式的 cookies.txt，并打开该平台的开关。「已配置」表示文件已导入。</p>
+        <p>遇到登录验证时，先在浏览器确认账号能打开该内容。在「设置 → 平台 Cookie」点「配对教程」，按所用浏览器的说明安装扩展并完成配对。配对后点平台旁的「获取 Cookie」，也可手动导入 Netscape 格式的 cookies.txt。导入后打开对应平台的开关。</p>
+        <p>从浏览器获取 Twitter/X Cookie 需要扩展 1.0.0 或更新版本。请在扩展里授权 Twitter/X，并在同一浏览器的 <code>x.com</code> 登录。</p>
         <p>手机 VPN 能正常访问平台时，通常关闭手动代理。需要代理时，在「网络与代理 → 代理」填写手机能访问的 HTTP 或 SOCKS5 地址和端口。「下载传输」里的限速和分片并发在关闭代理时也有效。</p>
       </div>
     </details>
@@ -704,6 +769,15 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
       <summary>专项归档</summary>
       <div class="guide-copy">
         <p>在「设置 → 专项归档」输入 FANBOX 公开单帖链接，先点「预览帖子」，再点「保存 ZIP」。归档保存在「下载 / 多平台下载 / FANBOX」。</p>
+      </div>
+    </details>
+    <details class="guide-topic">
+      <summary>应用更新</summary>
+      <div class="guide-copy">
+        <p>应用启动时会在后台检查 GitHub 上的安卓正式版。点「下载更新」可在应用内查看下载进度和大小。点「后台下载」可关闭进度窗口，并从通知或「设置 → 关于软件 → 查看更新下载」回到窗口。</p>
+        <p>下载并校验完成后，点「安装更新」，在 Android 系统安装器中确认。系统要求授权时，允许当前应用安装更新，返回应用后再点「安装更新」。</p>
+        <p>下载失败时可点「重试」或「手动下载」，手动下载会打开对应版本的 GitHub 发布页。「停止下载」只结束这次下载，仍可重试。在新版提示中点「取消」会跳过该版本，发布更高版本后会再次提示。也可以在「设置 → 关于软件」点「检查更新」，查看之前跳过的版本。</p>
+        <p>应用内下载的安装包会在升级后再次打开应用时自动清理。手动从浏览器下载的安装包可在系统下载目录删除。</p>
       </div>
     </details>
   </section>
@@ -726,9 +800,9 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     <details class="guide-topic">
       <summary>找不到下载的文件</summary>
       <div class="guide-copy">
-        <p>在「历史」找到对应记录，点「打开文件位置」。在「设置 → 下载与存储」可选择或打开下载目录。默认目录为「下载 / 多平台下载」。</p>
+        <p>在「历史」找到对应记录，点「打开文件位置」可选择兼容的文件管理器。在「设置 → 下载与存储」点「打开下载目录」可选择打开方式。选择「MT 管理器（手动定位）」时，请按窗口显示的目录路径查找。点「选择目录」可在系统文件选择器中选定目录并授权写入。默认目录为「下载 / 多平台下载」。</p>
         <p>默认按平台和作者分类，在平台目录下再按作者分文件夹。也可选「不分类」「按平台」或「按输出模式」。</p>
-        <p>在历史页顶部可用「平台」「作者」下拉菜单和标题搜索来筛选记录，也可勾选多条记录批量删除。开启「删除记录时同时删除本地文件」后，可一并删除关联的视频、音频、封面和字幕。</p>
+        <p>在历史页顶部可用「平台」「作者」下拉菜单和标题搜索来筛选记录，也可勾选多条记录批量删除。开启「删除记录时同时删除本地文件」后，可一并删除关联的视频、音频、图片、GIF、封面和字幕。</p>
       </div>
     </details>
   </section>
@@ -746,6 +820,7 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
       <div class="settings-links">
         <button type="button" class="btn" id="checkAppUpdate">检查更新</button>
         <button type="button" class="btn primary" id="downloadAppUpdate" hidden>下载更新</button>
+        <button type="button" class="btn" id="viewAppUpdateDownload" aria-haspopup="dialog" hidden>查看更新下载</button>
       </div>
       <p class="hint feedback" id="appUpdateNote" role="status"></p>
       <p class="hint feedback app-update-notes" id="appUpdateNotes" hidden></p>
@@ -754,16 +829,16 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
   <section class="card" aria-labelledby="aboutFeatures">
     <h2 id="aboutFeatures">安卓端功能</h2>
     <ul class="about-list">
-      <li>B 站和 YouTube 点播、分集选择与批量队列。</li>
+      <li>B 站与 YouTube 点播和分集选择、Twitter/X 帖子视频、图片和 GIF，支持批量队列。</li>
       <li>MP4 视频、独立音频、封面和 SRT 字幕。</li>
       <li>下载历史、文件定位和 FANBOX 公开单帖 ZIP 归档。</li>
     </ul>
     <details class="guide-topic">
       <summary>近期更新</summary>
       <div class="guide-copy">
-        <p>1.2.0 新增断点续传、未完成缓存上限、MP3 和浏览器 Cookie 配对。目录和缓存设置集中在「下载与存储」。</p>
-        <p>1.1.0 新增四种音画输出、可选音频格式、封面和字幕轨道选择、自选下载目录，以及历史筛选和批量删除。</p>
-        <p>本版还补充分集标题和多文件下载进度，并修复本地文件已被移除时无法联动删除历史的问题。</p>
+        <p>1.3.0 新增 Twitter/X 帖子视频、图片和 GIF 下载。识别到图片或 GIF 时可选三档画质，使用 1.0.0 或更新版本的浏览器扩展可获取 X Cookie。</p>
+        <p>支持应用内下载更新，可查看进度、切到后台下载，并在校验完成后启动系统安装器。下载失败时可重试或手动下载。</p>
+        <p>配对浏览器、配对教程和文件打开方式窗口采用应用内样式。打开下载目录时可选择兼容的文件管理器。</p>
       </div>
     </details>
   </section>
@@ -785,6 +860,67 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     </details>
   </section>
 </main>
+<dialog class="card browser-cookie-dialog" id="browserCookiePairDialog" aria-labelledby="browserCookiePairTitle">
+  <div class="collection-header">
+    <h2 id="browserCookiePairTitle" tabindex="-1">选择配对浏览器</h2>
+  </div>
+  <div class="browser-cookie-body" id="browserCookiePairBody">
+    <div class="browser-cookie-options" id="browserCookieFamilies">
+      <button type="button" class="btn" data-browser-family="firefox">Firefox</button>
+      <button type="button" class="btn" data-browser-family="other">其他浏览器<span class="hint">支持本地导入扩展</span></button>
+    </div>
+    <div class="browser-cookie-options" id="browserCookieChoices" hidden></div>
+    <div class="guide-copy" id="browserCookiePairInstructions" hidden>
+      <p>复制配对码，在浏览器扩展中粘贴并授权站点。</p>
+      <p>重置配对码后，之前配对过的扩展需要重新配对。</p>
+    </div>
+  </div>
+  <div class="collection-footer">
+    <p class="hint feedback" id="browserCookiePairFeedback" role="status"></p>
+    <div class="collection-actions">
+      <button type="button" class="btn" id="browserCookiePairClose">关闭</button>
+      <button type="button" class="btn" id="browserCookiePairBack" hidden>返回</button>
+      <button type="button" class="btn" id="browserCookieReset" hidden>重置并复制</button>
+      <button type="button" class="btn primary" id="browserCookieCopy" hidden>复制配对码</button>
+    </div>
+  </div>
+</dialog>
+<dialog class="card browser-cookie-dialog" id="browserCookieGuideDialog" aria-labelledby="browserCookieGuideTitle">
+  <div class="collection-header">
+    <h2 id="browserCookieGuideTitle" tabindex="-1">浏览器配对教程</h2>
+  </div>
+  <div class="browser-cookie-body" id="browserCookieGuideBody" tabindex="0" role="region" aria-label="安装和配对步骤">
+    <section class="guide-copy" aria-labelledby="browserCookieGuideFirefox">
+      <h3 id="browserCookieGuideFirefox">Firefox 安卓版 142 或以上</h3>
+      <ol>
+        <li>点「用 Firefox 下载 XPI」，在 Firefox 中等 .xpi 文件下载完成。</li>
+        <li>打开 Firefox 的「设置 → 关于 Firefox」，快速连续点 Firefox 图标 5 次。</li>
+        <li>返回 Firefox 设置，点「从文件安装扩展」，选择刚下载的 .xpi 文件，再点「添加」。</li>
+      </ol>
+      <button type="button" class="btn" data-browser-extension="firefox">用 Firefox 下载 XPI</button>
+    </section>
+    <section class="guide-copy" aria-labelledby="browserCookieGuideOther">
+      <h3 id="browserCookieGuideOther">其他支持本地导入扩展的浏览器</h3>
+      <p>点「其他浏览器扩展」，从 GitHub 下载浏览器支持的 .zip 或 .crx 文件，再到浏览器的扩展管理页导入。</p>
+      <button type="button" class="btn" data-browser-extension="other">其他浏览器扩展</button>
+    </section>
+    <section class="guide-copy" aria-labelledby="browserCookieGuideSteps">
+      <h3 id="browserCookieGuideSteps">配对并获取 Cookie</h3>
+      <ol>
+        <li>打开「配对浏览器」，选择安装了扩展的浏览器，再点「复制配对码」。</li>
+        <li>在浏览器的扩展菜单打开配对扩展，粘贴配对码并保存。在扩展里授权要使用的平台，并在该浏览器的普通标签页登录对应站点。</li>
+        <li>回到 App，在对应平台点「获取 Cookie」。看到「已导入」后，开启该平台的「使用 Cookie」。</li>
+      </ol>
+      <p>获取 Twitter/X Cookie 需要扩展 1.0.0 或更新版本。请在浏览器登录 <code>x.com</code>，也可在 App 手动导入 cookies.txt。</p>
+    </section>
+  </div>
+  <div class="collection-footer">
+    <p class="hint feedback" id="browserCookieGuideFeedback" role="status"></p>
+    <div class="collection-actions">
+      <button type="button" class="btn" id="browserCookieGuideClose">关闭</button>
+    </div>
+  </div>
+</dialog>
 <dialog class="card agreement-dialog" id="agreementDialog" aria-labelledby="agreementTitle" aria-describedby="agreementHint">
   <div class="agreement-header">
     <h2 id="agreementTitle" tabindex="-1">使用与免责协议</h2>
@@ -902,6 +1038,34 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     <button type="button" class="btn primary" id="batchQualityAllow">允许降档</button>
   </div>
 </dialog>
+<dialog class="card quality-dialog" id="appDialog" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
+  <div class="collection-header">
+    <h2 id="appDialogTitle" tabindex="-1"></h2>
+    <p class="hint" id="appDialogMessage" hidden></p>
+  </div>
+  <ul class="collection-list app-dialog-options" id="appDialogOptions" hidden></ul>
+  <div class="collection-footer collection-actions">
+    <button type="button" class="btn" id="appDialogCancel"></button>
+    <button type="button" class="btn" id="appDialogSecondary" hidden></button>
+    <button type="button" class="btn primary" id="appDialogPrimary"></button>
+  </div>
+</dialog>
+<dialog class="card quality-dialog" id="updateDownloadDialog" aria-labelledby="updateDownloadTitle" aria-describedby="updateDownloadStatus">
+  <div class="collection-header">
+    <h2 id="updateDownloadTitle" tabindex="-1">下载更新</h2>
+    <p class="hint" id="updateDownloadStatus" role="status"></p>
+    <progress id="updateDownloadProgress" aria-label="更新下载进度" hidden></progress>
+    <p class="hint" id="updateDownloadSize" hidden></p>
+    <p class="hint feedback" id="updateDownloadMessage" role="alert"></p>
+  </div>
+  <div class="collection-footer collection-actions">
+    <button type="button" class="btn" id="updateDownloadBackground">关闭</button>
+    <button type="button" class="btn" id="updateDownloadStop" hidden>停止下载</button>
+    <button type="button" class="btn" id="updateDownloadManual" hidden>手动下载</button>
+    <button type="button" class="btn primary" id="updateDownloadRetry" hidden>重试</button>
+    <button type="button" class="btn primary" id="updateDownloadInstall" hidden>安装更新</button>
+  </div>
+</dialog>
 <template id="settingsPicker">
   <div class="settings-picker">
     <button type="button" class="btn settings-picker-toggle" aria-expanded="false"><span></span></button>
@@ -979,6 +1143,7 @@ const hasCollectionBridge = typeof bridge?.inspectCollection === "function" &&
 const hasSubtitleBridge = typeof bridge?.inspectSubtitles === "function" &&
   typeof bridge.subtitleState === "function" && typeof bridge.cancelSubtitles === "function" &&
   typeof bridge.startWithSubtitles === "function";
+const hasTwitterMediaBridge = typeof bridge?.inspectTwitterMedia === "function" && typeof bridge.twitterMediaState === "function";
 const hasQualityPreflight = typeof bridge?.resolveQualityPrompt === "function" &&
   typeof bridge.setNextBatchQualityPolicy === "function";
 const hasLinksImport = typeof bridge?.importLinks === "function" && typeof bridge.linksImportState === "function";
@@ -1011,6 +1176,7 @@ const cookieControls = Array.from(cookieList.querySelectorAll("[data-cookie-plat
   removeButton: row.querySelector("[data-cookie-remove]"),
   note: row.querySelector("[data-cookie-note]"),
 }));
+const twitterCookieIndex = cookieControls.findIndex(({platform}) => platform === "twitter");
 byId("transferFields").hidden = !hasDownloadDefaults;
 byId("settingsPresets").hidden = !hasDownloadPresets;
 byId("downloadDestinationSection").hidden = !hasDownloadDestination && !hasDownloadDirectory && !hasInterruptedCacheLimit;
@@ -1073,6 +1239,14 @@ const audioFormatPicker = byId("audioFormatPicker");
 const videoCodecButtons = new Map(Array.from(document.querySelectorAll("[data-video-codec]"),
   button => [button.dataset.videoCodec, button]));
 const videoCodecPicker = byId("videoCodecPicker");
+const gifQualityButtons = new Map(Array.from(document.querySelectorAll("[data-gif-quality]"),
+  button => [button.dataset.gifQuality, button]));
+const gifQualityPicker = byId("gifQualityPicker");
+const defaultGifQuality = "standard";
+const imageQualityButtons = new Map(Array.from(document.querySelectorAll("[data-image-quality]"),
+  button => [button.dataset.imageQuality, button]));
+const imageQualityPicker = byId("imageQualityPicker");
+const defaultImageQuality = "original";
 const downloadSubtitles = byId("downloadSubtitles");
 const downloadCover = byId("downloadCover");
 const rateLimit = byId("rateLimit");
@@ -1182,6 +1356,17 @@ let selectedHeight = 0;
 let selectedOutputMode = "video";
 let selectedAudioFormat = "m4a";
 let selectedVideoCodec = "auto";
+let selectedGifQuality = defaultGifQuality;
+let selectedImageQuality = defaultImageQuality;
+let twitterMediaUrls = "";
+let twitterCookieKey = "";
+let twitterMediaInspection;
+let twitterMediaSequence = 0;
+let twitterMediaPaused = false;
+let twitterInspectionNetwork = "";
+const twitterMediaCache = new Map();
+const twitterMediaCacheTtl = 10 * 60 * 1000;
+const twitterMediaCacheLimit = 32;
 let destinationError = "";
 let linksImportRevision;
 let pageDraftReady = false;
@@ -1236,7 +1421,7 @@ const historyActions = new Map([
 ]);
 const historyActionSelector = Array.from(historyActions.keys(), key => `[${key}]`).join(", ");
 const historySelectSelector = "input[data-history-select]";
-const historyPlatforms = new Map([["bilibili", "B 站"], ["youtube", "YouTube"], ["unknown", "未知平台"]]);
+const historyPlatforms = new Map([["bilibili", "B 站"], ["youtube", "YouTube"], ["twitter", "Twitter/X"], ["unknown", "未知平台"]]);
 const historyReadError = "暂时无法读取下载历史。";
 const playbackError = "暂时无法播放此文件。";
 const locationError = "暂时无法打开文件位置。";
@@ -1259,9 +1444,14 @@ function showHistoryNote(message, row) {
   } else if (historyNote.parentElement !== historyView) byId("historyHeader").after(historyNote);
   if (historyNote.textContent !== message) historyNote.textContent = message;
 }
-function primaryMediaName({outputMode, audioOnly}) {
+function primaryMediaName({outputMode, audioOnly, imageOnly}) {
+  if (outputMode === "image" || imageOnly === true) return "图片";
   if (outputMode === "audio" || (!outputMode && audioOnly === true)) return "音频";
   return outputMode === "silent-video-and-audio" ? "无声视频" : "视频";
+}
+function primaryMediaAction(record) {
+  const media = primaryMediaName(record);
+  return (media === "图片" ? "查看" : "播放") + media;
 }
 function historyPlatformId(record) {
   return historyPlatforms.has(record.platform) ? record.platform : "unknown";
@@ -1318,7 +1508,6 @@ function createHistoryEntry(record) {
   const checkbox = row.querySelector(historySelectSelector);
   checkbox.parentElement.hidden = !historySelectionMode;
   checkbox.checked = selectedHistoryIds.has(String(record.id));
-  const mediaName = primaryMediaName(record);
   const title = historyRecordTitle(record);
   checkbox.setAttribute("aria-label", "选择记录：" + title);
   const heading = document.createElement("h2");
@@ -1339,7 +1528,7 @@ function createHistoryEntry(record) {
   const location = row.querySelector("[data-history-location]");
   const remove = row.querySelector("[data-history-delete]");
   if (record.status === "completed") {
-    play.textContent = "播放" + mediaName;
+    play.textContent = primaryMediaAction(record);
     play.hidden = !historyHasMainFile(record);
     play.setAttribute("aria-label", play.textContent + "：" + title);
     audio.hidden = record.hasAudioFile !== true || typeof bridge?.playHistoryAudio !== "function";
@@ -1740,7 +1929,7 @@ function render(state, importingLinks = false) {
   byId("taskActions").hidden = !hasSavedMedia;
   const play = byId("playVideo");
   play.hidden = !canPlay;
-  const playText = "播放" + primaryMediaName(state);
+  const playText = primaryMediaAction(state);
   if (play.textContent !== playText) play.textContent = playText;
   byId("playCompanionAudio").hidden = !canPlayAudio;
   byId("openVideoLocation").hidden = !canOpenLocation;
@@ -1777,6 +1966,12 @@ function selectAudioFormat(format) {
 function selectVideoCodec(codec) {
   selectedVideoCodec = selectDownloadChoice(videoCodecButtons, codec, "auto", "videoCodecValue");
 }
+function selectGifQuality(quality) {
+  selectedGifQuality = selectDownloadChoice(gifQualityButtons, quality, defaultGifQuality, "gifQualityValue");
+}
+function selectImageQuality(quality) {
+  selectedImageQuality = selectDownloadChoice(imageQualityButtons, quality, defaultImageQuality, "imageQualityValue");
+}
 function selectDownloadChoice(buttons, value, fallback, summaryId) {
   const selected = buttons.has(value) ? value : fallback;
   for (const [key, button] of buttons) {
@@ -1791,6 +1986,10 @@ function selectDownloadChoice(buttons, value, fallback, summaryId) {
 function renderDownloadOptions() {
   const audioOnly = selectedOutputMode === "audio";
   const supportsAudioFormat = selectedOutputMode !== "video";
+  const hasTwitter = recognizedPlatforms.has("twitter");
+  const twitterOnly = hasTwitter && recognizedPlatforms.size === 1;
+  const hasGif = twitterMediaInspection?.hasGif === true;
+  const hasPhoto = twitterMediaInspection?.hasPhoto === true;
   const locked = byId("start").disabled;
   audioFormatPicker.hidden = !supportsAudioFormat;
   if (!supportsAudioFormat) audioFormatPicker.open = false;
@@ -1800,12 +1999,26 @@ function renderDownloadOptions() {
   qualityChoices.hidden = audioOnly;
   videoCodecPicker.hidden = audioOnly;
   if (audioOnly) videoCodecPicker.open = false;
-  byId("subtitleHint").hidden = !hasSubtitleBridge || !downloadSubtitles.checked;
+  gifQualityPicker.hidden = !hasGif;
+  if (!hasGif) gifQualityPicker.open = false;
+  imageQualityPicker.hidden = !hasPhoto;
+  if (!hasPhoto) imageQualityPicker.open = false;
+  const subtitleHint = byId("subtitleHint");
+  let subtitleText = "";
+  if (twitterOnly) subtitleText = "Twitter/X 帖子暂不下载字幕。";
+  else if (downloadSubtitles.checked && hasSubtitleBridge) {
+    subtitleText = hasTwitter ? "一次下载多条时，仅为 B 站和 YouTube 保存可用的人工字幕。" :
+      "单条视频可选字幕。一次下载多条时保存可用的人工字幕。";
+  }
+  subtitleHint.hidden = !subtitleText;
+  if (subtitleHint.textContent !== subtitleText) subtitleHint.textContent = subtitleText;
   for (const button of qualityButtons) button.disabled = audioOnly || locked;
   for (const button of outputModeButtons.values()) button.disabled = locked;
   for (const button of audioFormatButtons.values()) button.disabled = !supportsAudioFormat || locked;
   for (const button of videoCodecButtons.values()) button.disabled = audioOnly || locked;
-  downloadSubtitles.disabled = locked;
+  for (const button of gifQualityButtons.values()) button.disabled = !hasGif || locked;
+  for (const button of imageQualityButtons.values()) button.disabled = !hasPhoto || locked;
+  downloadSubtitles.disabled = locked || twitterOnly;
   downloadCover.disabled = locked;
   const quality = qualityValue.textContent;
   const mode = outputModeButtons.get(selectedOutputMode).dataset.label;
@@ -1818,7 +2031,13 @@ function renderDownloadOptions() {
     extraOptions.push(audioFormatButtons.get(selectedAudioFormat).textContent);
   }
   if (!audioOnly && selectedVideoCodec !== "auto") extraOptions.push(videoCodecButtons.get(selectedVideoCodec).textContent);
-  if (downloadSubtitles.checked) extraOptions.push("字幕");
+  if (hasGif && selectedGifQuality !== defaultGifQuality) {
+    extraOptions.push(`GIF ${gifQualityButtons.get(selectedGifQuality).dataset.label}`);
+  }
+  if (hasPhoto && selectedImageQuality !== defaultImageQuality) {
+    extraOptions.push(`图片 ${imageQualityButtons.get(selectedImageQuality).dataset.label}`);
+  }
+  if (downloadSubtitles.checked && !twitterOnly) extraOptions.push("字幕");
   if (downloadCover.checked) extraOptions.push("封面");
   const extraText = extraOptions.length ? extraOptions.join(" · ") : "默认";
   if (moreOptionsValue.textContent !== extraText) moreOptionsValue.textContent = extraText;
@@ -1878,6 +2097,7 @@ function renderBatchItems(items) {
 }
 function readNative(forceInterruptedRefresh = false) {
   const state = JSON.parse(bridge.snapshot());
+  setTwitterMediaPaused(state.busy === true);
   let linksImport;
   if (hasLinksImport) {
     try { linksImport = JSON.parse(bridge.linksImportState()); }
@@ -1896,13 +2116,21 @@ function readNative(forceInterruptedRefresh = false) {
   if (linksImport) refreshLinksImport(linksImport);
   if (canReadDownloadDestination) refreshDownloadDestination(state.busy);
   if (hasCookieBridge) renderCookies(state.busy);
+  readTwitterMediaInspection();
   if (hasFanbox) renderFanbox();
   if (!historyView.hidden) requestHistoryRefresh();
   refreshCollection();
   refreshSubtitleTracks();
+  refreshUpdateDownload();
 }
 function renderCookies(downloadBusy) {
   const states = cookieControls.map(({platform}) => JSON.parse(bridge.cookieState(platform)));
+  const twitter = states[twitterCookieIndex];
+  const key = twitter?.enabled === true && twitter.configured === true ? String(twitter.revision ?? 0) : "";
+  if (twitterCookieKey !== key) {
+    twitterCookieKey = key;
+    if (scheduleTwitterMediaInspection()) renderDownloadOptions();
+  }
   const cookieBusy = states.some(state => state.busy);
   const busy = downloadBusy || cookieBusy;
   const fetching = Boolean(browserCookiePrototype?.currentPlatform());
@@ -1912,7 +2140,7 @@ function renderCookies(downloadBusy) {
     enabled.disabled = busy;
     const importStatus = (state.configured ? "已导入 " : "未导入 ") + label + " Cookie";
     if (status.textContent !== importStatus) status.textContent = importStatus;
-    fetchButton.disabled = busy;
+    if (fetchButton) fetchButton.disabled = busy;
     importButton.disabled = busy;
     removeButton.hidden = !state.configured;
     removeButton.disabled = busy || !state.configured;
@@ -1928,22 +2156,167 @@ function renderCookies(downloadBusy) {
     downloadBusy ? "当前任务结束后可更改 Cookie。" : cookieBusy ? "正在处理 Cookie…" : "";
   if (busyNote.textContent !== message) busyNote.textContent = message;
 }
+const browserCookiePairDialog = byId("browserCookiePairDialog");
+const browserCookieGuideDialog = byId("browserCookieGuideDialog");
+const browserCookieChoices = byId("browserCookieChoices");
+let browserCookiePairStep = "family";
+let browserCookieFamily;
+let browserCookieChoice;
+let browserCookiePairOpener;
+let browserCookieFetchTrigger;
+
+function showBrowserCookiePairStep(step, message = "", error = false) {
+  browserCookiePairStep = step;
+  const selectingFamily = step === "family";
+  const selectingBrowser = step === "browser";
+  const title = byId("browserCookiePairTitle");
+  if (selectingFamily) title.textContent = "选择配对浏览器";
+  else if (selectingBrowser) {
+    title.textContent = browserCookieFamily === "firefox" ? "选择 Firefox 版本" : "选择已导入扩展的浏览器";
+  } else title.textContent = `配对 ${browserCookieChoice.label}`;
+  byId("browserCookieFamilies").hidden = !selectingFamily;
+  browserCookieChoices.hidden = !selectingBrowser;
+  byId("browserCookiePairInstructions").hidden = step !== "code";
+  byId("browserCookieReset").hidden = step !== "code";
+  byId("browserCookieCopy").hidden = step !== "code";
+  byId("browserCookiePairBack").hidden = selectingFamily;
+  byId("browserCookiePairBody").scrollTop = 0;
+  setFeedback("browserCookiePairFeedback", message, error);
+  if (browserCookiePairDialog.open) title.focus({preventScroll:true});
+}
+
+function openBrowserCookiePairing(opener, message = "") {
+  if (browserCookiePairDialog.open || browserCookieGuideDialog.open) return;
+  browserCookiePairOpener = opener;
+  browserCookieChoices.replaceChildren();
+  setFeedback("browserCookieFeedback", "");
+  showBrowserCookiePairStep("family", message);
+  browserCookiePairDialog.showModal();
+  byId("browserCookiePairTitle").focus({preventScroll:true});
+}
+
+function selectBrowserCookieChoice(browser) {
+  browserCookieChoice = browser;
+  showBrowserCookiePairStep("code");
+}
+
+function selectBrowserCookieFamily(family) {
+  browserCookieFamily = family;
+  browserCookieChoices.replaceChildren();
+  let browsers;
+  try {
+    browsers = JSON.parse(browserCookiePrototype.browserChoices(family)).filter(browser =>
+      typeof browser?.packageName === "string" && typeof browser.label === "string");
+  } catch {
+    showBrowserCookiePairStep("browser", "暂时无法读取可配对的浏览器，请重试。", true);
+    return;
+  }
+  if (browsers.length === 0) {
+    const message = family === "firefox" ? "未找到可配对的 Firefox，请先安装浏览器和配套扩展。" :
+      "未找到可配对的其他浏览器。你仍可导入 cookies.txt。";
+    showBrowserCookiePairStep("browser", message);
+    return;
+  }
+  if (family === "firefox" && browsers.length === 1) {
+    selectBrowserCookieChoice(browsers[0]);
+    return;
+  }
+  for (const browser of browsers) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "btn";
+    option.dataset.browserPackage = browser.packageName;
+    option.textContent = browser.label;
+    option.addEventListener("click", () => selectBrowserCookieChoice(browser));
+    browserCookieChoices.append(option);
+  }
+  showBrowserCookiePairStep("browser");
+}
+
+function closeBrowserCookiePairing() {
+  browserCookiePairDialog.close();
+  browserCookiePairOpener?.focus({preventScroll:true});
+}
+
+function backBrowserCookiePairing() {
+  if (browserCookiePairStep === "family") closeBrowserCookiePairing();
+  else if (browserCookiePairStep === "code" && browserCookieChoices.childElementCount) showBrowserCookiePairStep("browser");
+  else showBrowserCookiePairStep("family");
+}
+
+function copyBrowserCookiePairingCode(rotate) {
+  if (!browserCookiePairDialog.open || browserCookiePairStep !== "code") return;
+  setFeedback("browserCookiePairFeedback", "");
+  try { browserCookiePrototype.copyPairingCode(browserCookieFamily, browserCookieChoice.packageName, rotate); }
+  catch { setFeedback("browserCookiePairFeedback", "无法复制配对码，请重试。", true); }
+}
+
+function closeBrowserCookieGuide() {
+  browserCookieGuideDialog.close();
+  byId("browserCookieGuide").focus({preventScroll:true});
+}
+
 if (hasCookieBridge) {
   if (browserCookiePrototype) {
+    const pairButton = byId("browserCookiePair");
+    const guideButton = byId("browserCookieGuide");
     byId("browserCookieTools").hidden = false;
-    byId("browserCookiePair").addEventListener("click", () => browserCookiePrototype.pair());
-    if (typeof browserCookiePrototype.showGuide === "function") {
-      const guideButton = byId("browserCookieGuide");
+    byId("twitterCookieExtensionHint").hidden = false;
+    pairButton.addEventListener("click", () => openBrowserCookiePairing(pairButton));
+    for (const button of byId("browserCookieFamilies").querySelectorAll("[data-browser-family]")) {
+      button.addEventListener("click", () => selectBrowserCookieFamily(button.dataset.browserFamily));
+    }
+    byId("browserCookiePairClose").addEventListener("click", closeBrowserCookiePairing);
+    byId("browserCookiePairBack").addEventListener("click", backBrowserCookiePairing);
+    byId("browserCookieCopy").addEventListener("click", () => copyBrowserCookiePairingCode(false));
+    byId("browserCookieReset").addEventListener("click", () => copyBrowserCookiePairingCode(true));
+    browserCookiePairDialog.addEventListener("cancel", event => {
+      event.preventDefault();
+      backBrowserCookiePairing();
+    });
+    if (typeof browserCookiePrototype.openExtension === "function") {
       guideButton.hidden = false;
-      guideButton.addEventListener("click", () => browserCookiePrototype.showGuide());
+      guideButton.addEventListener("click", () => {
+        setFeedback("browserCookieFeedback", "");
+        setFeedback("browserCookieGuideFeedback", "");
+        browserCookieGuideDialog.showModal();
+        byId("browserCookieGuideBody").scrollTop = 0;
+        byId("browserCookieGuideTitle").focus({preventScroll:true});
+      });
+      for (const button of browserCookieGuideDialog.querySelectorAll("[data-browser-extension]")) {
+        button.addEventListener("click", () => {
+          setFeedback("browserCookieGuideFeedback", "");
+          try { browserCookiePrototype.openExtension(button.dataset.browserExtension); }
+          catch { setFeedback("browserCookieGuideFeedback", "无法打开扩展下载页面，请重试。", true); }
+        });
+      }
+      byId("browserCookieGuideClose").addEventListener("click", closeBrowserCookieGuide);
+      browserCookieGuideDialog.addEventListener("cancel", event => {
+        event.preventDefault();
+        closeBrowserCookieGuide();
+      });
     }
     byId("browserCookieCancel").addEventListener("click", () => browserCookiePrototype.cancel());
+    window.addEventListener("browser-cookie-pair", event => {
+      const message = event.detail?.message;
+      openBrowserCookiePairing(browserCookieFetchTrigger ?? pairButton, typeof message === "string" ? message : "");
+      browserCookieFetchTrigger = undefined;
+    });
+    window.addEventListener("browser-cookie-feedback", event => {
+      const {action, message, error} = event.detail ?? {};
+      if (typeof message !== "string") return;
+      let feedback = "browserCookieFeedback";
+      if (browserCookieGuideDialog.open && action !== "pair") feedback = "browserCookieGuideFeedback";
+      if (browserCookiePairDialog.open && action !== "guide") feedback = "browserCookiePairFeedback";
+      setFeedback(feedback, message, error === true);
+    });
   }
   for (const {platform, enabled, toggleNote, fetchButton, importButton, removeButton} of cookieControls) {
-    if (browserCookiePrototype) {
+    if (browserCookiePrototype && fetchButton) {
       fetchButton.hidden = false;
       fetchButton.addEventListener("click", () => {
         toggleNote.textContent = "";
+        browserCookieFetchTrigger = fetchButton;
         browserCookiePrototype.fetch(platform);
         readNative();
       });
@@ -1967,6 +2340,19 @@ if (hasCookieBridge) {
 const youtubeHosts = ["youtube.com", "www.youtube.com", "m.youtube.com"];
 const bilibiliHosts = ["bilibili.com", "www.bilibili.com", "m.bilibili.com"];
 const bilibiliShortHosts = ["b23.tv", "bili2233.cn"];
+const twitterHost = /^(?:www\.|m\.|mobile\.)?(?:twitter|x)\.com$/;
+const twitterPostPath = /^\/(?:[A-Za-z0-9_]{1,15}\/status|i\/web\/status|statuses)\/[0-9]{1,20}(?:\/(?:video|photo)\/[1-9][0-9]{0,2})?\/?$/;
+const platformChips = [
+  {id:"youtube", label:"YouTube", element:byId("youtubeChip")},
+  {id:"bilibili", label:"哔哩哔哩", element:byId("biliChip")},
+  {id:"twitter", label:"Twitter/X", element:byId("twitterChip")},
+];
+const recognizedPlatforms = new Set();
+function platformForHost(host) {
+  if (host === "youtu.be" || youtubeHosts.includes(host)) return "youtube";
+  if (bilibiliShortHosts.includes(host) || bilibiliHosts.includes(host)) return "bilibili";
+  return twitterHost.test(host) ? "twitter" : "";
+}
 function collectionKind(target) {
   const host = target.hostname;
   if (bilibiliShortHosts.includes(host) || bilibiliHosts.includes(host)) {
@@ -1981,12 +2367,12 @@ function collectionKind(target) {
   return "";
 }
 function validate(value) {
-  if (/\s/.test(value)) return "请输入完整的视频链接。";
+  if (/\s/.test(value)) return "请输入完整的下载链接。";
   let target;
   try { target = new URL(value); }
-  catch { return "请输入完整的视频链接。"; }
+  catch { return "请输入完整的下载链接。"; }
   if (!["https:", "http:"].includes(target.protocol) || target.username || target.password || target.port) {
-    return "请使用正常的 YouTube 或哔哩哔哩观看链接。";
+    return "请使用正常的 YouTube、哔哩哔哩视频或 Twitter/X 帖子链接。";
   }
   const host = target.hostname;
   if (host === "youtu.be" || bilibiliShortHosts.includes(host)) {
@@ -2003,15 +2389,20 @@ function validate(value) {
     return /^\/video\/(?:BV[\w]+|av\d+)\/?$/i.test(target.pathname) ? "" :
       "请输入单个哔哩哔哩点播视频链接。";
   }
-  return "安卓端支持 YouTube 和哔哩哔哩点播。";
+  if (twitterHost.test(host)) {
+    return twitterPostPath.test(target.pathname) ? "" :
+      "请输入 Twitter/X 帖子链接，例如 x.com/用户名/status/帖子编号。";
+  }
+  if (host === "t.co") return "请先打开 t.co 短链，再复制完整的 Twitter/X 帖子链接。";
+  return "安卓端支持 YouTube、哔哩哔哩视频和 Twitter/X 帖子链接。";
 }
 function videoLinks(text) {
   return text.split(/\r\n?|\n/).map((line, index) => ({url:line.trim(), line:index + 1}))
     .filter(link => link.url);
 }
 function validateLinks(links) {
-  if (!links.length) return "请输入完整的视频链接。";
-  if (links.length > maxLinks) return `一次最多下载 ${maxLinks} 条视频。`;
+  if (!links.length) return "请输入完整的下载链接。";
+  if (links.length > maxLinks) return `一次最多提交 ${maxLinks} 条链接。`;
   for (const {url, line} of links) {
     let message = url.length > maxLinkLength ? `链接不能超过 ${maxLinkLength} 个字符。` : validate(url);
     if (!message && links.length > 1 && collectionKind(new URL(url)) === "playlist") {
@@ -2026,7 +2417,7 @@ function setFeedback(id, message, error = false) {
   if (note.textContent !== message) note.textContent = message;
   note.dataset.error = String(error);
 }
-function formatCacheSize(bytes) {
+function formatByteSize(bytes) {
   const units = ["B", "KiB", "MiB", "GiB", "TiB"];
   let unit = 0;
   while (bytes >= 1024 && unit < units.length - 1) {
@@ -2059,7 +2450,7 @@ function refreshInterruptedDownloads() {
         const link = row.querySelector("[data-interrupted-url]");
         link.textContent = item.url;
         link.hidden = !item.url || item.url === title;
-        row.querySelector("[data-interrupted-size]").textContent = `已保存 ${formatCacheSize(item.bytes)}`;
+        row.querySelector("[data-interrupted-size]").textContent = `已保存 ${formatByteSize(item.bytes)}`;
         row.querySelector('[data-interrupted-action="resume"]').disabled = interruptedBusy;
         return row;
       });
@@ -2067,7 +2458,7 @@ function refreshInterruptedDownloads() {
       for (const row of rows) interruptedRows.set(row.dataset.interruptedId, row);
       interruptedList.replaceChildren(...rows);
       const size = records.reduce((total, item) => total + item.bytes, 0);
-      byId("interruptedDownloadsCount").textContent = rows.length ? `${rows.length} 项 · ${formatCacheSize(size)}` : "";
+      byId("interruptedDownloadsCount").textContent = rows.length ? `${rows.length} 项 · ${formatByteSize(size)}` : "";
       interruptedPayload = payload;
       interruptedPanel.hidden = false;
       if (focusedRow && interruptedRows.has(focusedRow.dataset.interruptedId)) {
@@ -2230,30 +2621,129 @@ function refreshClearButton() {
   const input = byId("url");
   byId("clearUrl").disabled = input.disabled || !input.value;
 }
-function refreshPlatform() {
+function cancelTwitterMediaInspection() {
+  const previous = twitterMediaInspection;
+  twitterMediaInspection = undefined;
+  setFeedback("twitterMediaNote", "");
+  if (!previous) return;
+  clearTimeout(previous.timer);
+  if (previous.pending) {
+    try { bridge.inspectTwitterMedia(previous.token, "", false, "", "", "http"); }
+    catch {}
+  }
+}
+function setTwitterMediaPaused(paused) {
+  if (paused === twitterMediaPaused) return;
+  twitterMediaPaused = paused;
+  if (!paused) scheduleTwitterMediaInspection();
+  else if (!twitterMediaInspection?.finished) cancelTwitterMediaInspection();
+}
+function scheduleTwitterMediaInspection(immediate = false) {
+  if (!hasTwitterMediaBridge) return false;
+  const enabled = byId("proxyEnabled").checked;
+  const address = enabled ? byId("proxyAddress").value.trim() : "";
+  const port = enabled ? byId("proxyPort").value.trim() : "";
+  const scheme = enabled ? proxyScheme.value : "http";
+  const urls = enabled && !validProxy(scheme, address, port) ? "" : twitterMediaUrls;
+  const network = JSON.stringify([enabled, address, port, scheme, twitterCookieKey]);
+  const networkChanged = network !== twitterInspectionNetwork;
+  if (networkChanged) {
+    twitterInspectionNetwork = network;
+    twitterMediaCache.clear();
+  }
+  const previous = twitterMediaInspection;
+  if (!networkChanged && urls === (previous?.key ?? "")) {
+    if (!immediate || previous?.pending || (previous?.finished && previous.expiresAt > Date.now()) || !urls) {
+      return false;
+    }
+  }
+
+  cancelTwitterMediaInspection();
+  if (urls && !twitterMediaPaused) {
+    const cached = twitterMediaCache.get(urls);
+    if (cached?.expiresAt > Date.now()) {
+      twitterMediaInspection = {...cached, key:urls, finished:true};
+      return true;
+    }
+    twitterMediaCache.delete(urls);
+    const request = {key:urls, token:`${Date.now()}-${++twitterMediaSequence}`, pending:false};
+    twitterMediaInspection = request;
+    const inspect = () => {
+      if (twitterMediaInspection !== request) return;
+      try {
+        bridge.inspectTwitterMedia(request.token, urls, enabled, address, port, scheme);
+        request.pending = true;
+        setFeedback("twitterMediaNote", "正在识别帖子内容…");
+      } catch {
+        request.finished = true;
+      }
+    };
+    if (immediate) inspect();
+    else request.timer = setTimeout(inspect, 350);
+  }
+  return true;
+}
+function readTwitterMediaInspection() {
+  const request = twitterMediaInspection;
+  if (!request?.pending) return;
+  try {
+    const state = JSON.parse(bridge.twitterMediaState());
+    if (state?.token !== request.token || state.status !== "ready") return;
+    request.pending = false;
+    request.finished = true;
+    request.hasGif = state.hasGif === true;
+    request.hasPhoto = state.hasPhoto === true;
+    setFeedback("twitterMediaNote", "");
+    if (state.cacheable === true) {
+      request.expiresAt = Date.now() + twitterMediaCacheTtl;
+      if (twitterMediaCache.size >= twitterMediaCacheLimit) {
+        twitterMediaCache.delete(twitterMediaCache.keys().next().value);
+      }
+      twitterMediaCache.set(request.key, {
+        hasGif:request.hasGif, hasPhoto:request.hasPhoto, expiresAt:request.expiresAt
+      });
+    }
+    if (request.hasGif || request.hasPhoto) renderDownloadOptions();
+  } catch {}
+}
+function refreshPlatform(immediate = false) {
   refreshClearButton();
-  let youtube = false;
-  let bilibili = false;
+  recognizedPlatforms.clear();
+  const twitterUrls = new Set();
   for (const {url} of videoLinks(byId("url").value).slice(0, maxLinks)) {
     if (url.length > maxLinkLength || validate(url)) continue;
-    const host = new URL(url).hostname;
-    if (host === "youtu.be" || /(^|\.)youtube\.com$/.test(host)) youtube = true;
-    else bilibili = true;
-    if (youtube && bilibili) break;
+    const target = new URL(url);
+    const platform = platformForHost(target.hostname);
+    recognizedPlatforms.add(platform);
+    if (platform === "twitter") {
+      twitterUrls.add("https://x.com" + target.pathname.replace(/\/$/, ""));
+    }
   }
-  byId("youtubeChip").setAttribute("aria-current", String(youtube));
-  byId("biliChip").setAttribute("aria-current", String(bilibili));
+  twitterMediaUrls = [...twitterUrls].join("\n");
+  scheduleTwitterMediaInspection(immediate);
+  const names = [];
+  for (const {id, label, element} of platformChips) {
+    const recognized = recognizedPlatforms.has(id);
+    element.setAttribute("aria-current", String(recognized));
+    if (recognized) names.push(label);
+  }
   const hint = byId("platformHint");
-  let text = "自动识别 YouTube 和哔哩哔哩链接";
-  if (youtube && bilibili) text = "已识别 YouTube 和哔哩哔哩链接";
-  else if (youtube) text = "已识别为 YouTube";
-  else if (bilibili) text = "已识别为哔哩哔哩";
+  const text = names.length > 1 ? `已识别 ${names.join("、")} 链接` :
+    names.length === 1 ? `已识别为 ${names[0]}` : "自动识别 YouTube、哔哩哔哩和 Twitter/X 链接";
   if (hint.textContent !== text) hint.textContent = text;
+  renderDownloadOptions();
 }
-byId("url").addEventListener("input", () => {
+let linkPastePending = false;
+byId("url").addEventListener("paste", () => {
+  linkPastePending = true;
+  setTimeout(() => { linkPastePending = false; }, 0);
+});
+byId("url").addEventListener("input", event => {
   byId("formNote").textContent = "";
   setFeedback("linksImportNote", "");
-  refreshPlatform();
+  const pasted = event.inputType === "insertFromPaste" || linkPastePending;
+  linkPastePending = false;
+  refreshPlatform(pasted);
   savePageDraft();
 });
 byId("playVideo").addEventListener("click", () => bridge?.playVideo());
@@ -2272,6 +2762,7 @@ byId("openVideoLocation").addEventListener("click", () => {
 });
 function clearProxyNote() {
   byId("proxyNote").textContent = "";
+  if (scheduleTwitterMediaInspection()) renderDownloadOptions();
   savePageDraft();
 }
 byId("proxyEnabled").addEventListener("change", clearProxyNote);
@@ -2304,6 +2795,8 @@ for (const [picker, buttons, select] of [
   [outputModePicker, outputModeButtons, selectOutputMode],
   [audioFormatPicker, audioFormatButtons, selectAudioFormat],
   [videoCodecPicker, videoCodecButtons, selectVideoCodec],
+  [gifQualityPicker, gifQualityButtons, selectGifQuality],
+  [imageQualityPicker, imageQualityButtons, selectImageQuality],
 ]) {
   for (const [value, button] of buttons) {
     button.addEventListener("click", () => {
@@ -2337,7 +2830,7 @@ byId("paste").addEventListener("click", async () => {
     const copied = bridge ? bridge.clipboardText() : await navigator.clipboard.readText();
     if (!copied) throw Error();
     byId("url").value = copied.includes("\n") || copied.includes("\r") ? copied : copied.trim();
-    refreshPlatform();
+    refreshPlatform(true);
     savePageDraft();
   } catch {
     byId("url").focus();
@@ -2370,11 +2863,13 @@ function checkTransferSettings(rateLimitKiB, fragments) {
   jumpToSettingsSection(byId("proxyDisclosure"));
   return false;
 }
-function savedOutputOptions({height, outputMode, subtitles, audioFormat, cover}) {
+function savedOutputOptions({height, outputMode, subtitles, audioFormat, cover, gifQuality, imageQuality}) {
   const legacyAudio = height === -3;
   const mode = legacyAudio ? "audio" : outputModeButtons.has(outputMode) ? outputMode : "video";
   return {height:legacyAudio ? 0 : height, outputMode:mode, subtitles:subtitles === true,
-    audioFormat:audioFormatButtons.has(audioFormat) ? audioFormat : "m4a", cover:cover === true};
+    audioFormat:audioFormatButtons.has(audioFormat) ? audioFormat : "m4a", cover:cover === true,
+    gifQuality:gifQualityButtons.has(gifQuality) ? gifQuality : defaultGifQuality,
+    imageQuality:imageQualityButtons.has(imageQuality) ? imageQuality : defaultImageQuality};
 }
 function applyDownloadOptions(options) {
   if (Number.isInteger(options.rateLimitKiB) && options.rateLimitKiB >= 0 && options.rateLimitKiB <= maxRateLimitKiB) {
@@ -2388,16 +2883,19 @@ function applyDownloadOptions(options) {
   selectDownloadHeight(output.height);
   selectOutputMode(output.outputMode);
   selectAudioFormat(output.audioFormat);
+  selectGifQuality(output.gifQuality);
+  selectImageQuality(output.imageQuality);
   renderDownloadOptions();
 }
 function currentDownloadOptions() {
   return {...savedOutputOptions({height:selectedHeight, outputMode:selectedOutputMode, subtitles:downloadSubtitles.checked,
-    audioFormat:selectedAudioFormat, cover:downloadCover.checked}),
+    audioFormat:selectedAudioFormat, cover:downloadCover.checked, gifQuality:selectedGifQuality, imageQuality:selectedImageQuality}),
     rateLimitKiB:currentRateLimit(), videoCodec:selectedVideoCodec, fragments:currentFragments()};
 }
 function downloadOptionArgs(options) {
-  const {height, subtitles, outputMode, audioFormat, cover} = savedOutputOptions(options);
-  return [height, subtitles, options.rateLimitKiB, "mp4", options.videoCodec, options.fragments, outputMode, audioFormat, cover];
+  const {height, subtitles, outputMode, audioFormat, cover, gifQuality, imageQuality} = savedOutputOptions(options);
+  return [height, subtitles, options.rateLimitKiB, "mp4", options.videoCodec, options.fragments, outputMode, audioFormat,
+    cover, gifQuality, imageQuality];
 }
 function persistDownloadDefaults(options) {
   const error = "无法加载配置预设。";
@@ -2627,6 +3125,139 @@ if (typeof bridge?.openProjectPage === "function") {
     bridge.openProjectPage();
   });
 }
+const hasUpdateDownload = typeof bridge?.updateDownloadState === "function";
+const updateDownloadDialog = byId("updateDownloadDialog");
+const updateDownloadLabels = new Map([
+  ["idle", ""], ["downloading", "正在下载更新…"], ["verifying", "正在校验安装包…"],
+  ["ready", "校验完成，可以安装更新。"], ["error", "更新下载失败。"], ["canceled", "已停止下载。"],
+]);
+let availableUpdateVersion = null;
+let updateDownload = {status:"idle"};
+let updateDownloadRequested = false;
+let updateStartError = "";
+let updateActionMessage = "";
+
+function readUpdateDownload() {
+  if (!hasUpdateDownload) return;
+  let next;
+  try { next = JSON.parse(bridge.updateDownloadState()); }
+  catch { return; }
+  if (!updateDownloadLabels.has(next?.status)) return;
+  if (next.status !== updateDownload.status || next.version !== updateDownload.version) {
+    updateStartError = "";
+    updateActionMessage = "";
+  }
+  updateDownload = next;
+}
+function refreshUpdateDownload() {
+  if (!hasUpdateDownload) return;
+  readUpdateDownload();
+  renderUpdateDownload();
+}
+function renderUpdateDownload() {
+  const {version, received, total, message, stopping} = updateDownload;
+  const ongoing = updateDownload.status === "downloading" || updateDownload.status === "verifying";
+  const status = !ongoing && updateStartError ? "error" : updateDownload.status;
+  const sameVersion = version && version === availableUpdateVersion;
+  byId("downloadAppUpdate").hidden = availableUpdateVersion === null || ongoing || Boolean(sameVersion);
+  byId("viewAppUpdateDownload").hidden = status === "idle";
+  if (status === "idle") {
+    updateDownloadRequested = false;
+    window.dismissUpdateDownloadDialog();
+    return;
+  }
+  if (!updateDownloadDialog.open && (!updateDownloadRequested || document.visibilityState === "hidden" ||
+      document.querySelector("dialog[open]"))) return;
+  const title = version && (!updateStartError || updateDownload.status === "error") ? `下载更新 ${version}` : "下载更新";
+  setFeedback("updateDownloadTitle", title);
+  const statusText = status !== "error" && message ? message : updateDownloadLabels.get(status);
+  setFeedback("updateDownloadStatus", stopping ? "正在停止下载…" : statusText);
+  const error = updateActionMessage || updateStartError || (status === "error" ? message || "请重试或手动下载。" : "");
+  setFeedback("updateDownloadMessage", error, Boolean(error));
+  const progress = byId("updateDownloadProgress");
+  const bytes = Number.isFinite(received) && received >= 0 ? received : 0;
+  const hasTotal = Number.isFinite(total) && total > 0;
+  progress.hidden = !ongoing;
+  if (status === "downloading" && hasTotal) {
+    progress.max = total;
+    progress.value = Math.min(bytes, total);
+  } else {
+    progress.removeAttribute("value");
+  }
+  const size = byId("updateDownloadSize");
+  size.hidden = !ongoing && status !== "ready";
+  const downloaded = `已下载 ${formatByteSize(bytes)}`;
+  const percent = hasTotal ? ` / ${formatByteSize(total)}（${Math.min(100, Math.floor(bytes / total * 100))}%）` : "";
+  setFeedback("updateDownloadSize", size.hidden ? "" : downloaded + percent);
+  byId("updateDownloadBackground").textContent = ongoing ? "后台下载" : "关闭";
+  byId("updateDownloadStop").hidden = !ongoing;
+  byId("updateDownloadStop").disabled = stopping === true;
+  byId("updateDownloadRetry").hidden = status !== "error" && status !== "canceled";
+  byId("updateDownloadManual").hidden = ongoing || (!error && status !== "canceled");
+  byId("updateDownloadInstall").hidden = status !== "ready";
+  updateDownloadRequested = false;
+  if (!updateDownloadDialog.open) {
+    updateDownloadDialog.showModal();
+    byId("updateDownloadTitle").focus({preventScroll:true});
+  }
+}
+window.openUpdateDownloadDialog = error => {
+  if (!hasUpdateDownload) return;
+  readUpdateDownload();
+  if (typeof error === "string") {
+    updateStartError = error;
+    updateActionMessage = "";
+  }
+  updateDownloadRequested = true;
+  renderUpdateDownload();
+};
+window.dismissUpdateDownloadDialog = () => {
+  if (!updateDownloadDialog.open) return false;
+  updateDownloadRequested = false;
+  updateDownloadDialog.close();
+  return true;
+};
+window.showUpdateDownloadMessage = message => {
+  updateActionMessage = typeof message === "string" ? message : "";
+  renderUpdateDownload();
+};
+function startAvailableUpdate() {
+  try {
+    const error = bridge.openAppUpdate();
+    if (typeof error === "string") window.openUpdateDownloadDialog(error);
+  } catch {
+    const message = "无法开始下载更新，请重试。";
+    if (hasUpdateDownload) window.openUpdateDownloadDialog(message);
+    else setFeedback("appUpdateNote", message, true);
+  }
+}
+byId("viewAppUpdateDownload").addEventListener("click", () => window.openUpdateDownloadDialog());
+byId("updateDownloadBackground").addEventListener("click", () => window.dismissUpdateDownloadDialog());
+updateDownloadDialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  window.dismissUpdateDownloadDialog();
+});
+for (const [id, action, fallback] of [
+  ["updateDownloadStop", "stopAppUpdate", "无法停止更新下载，请重试。"],
+  ["updateDownloadRetry", "retryAppUpdate", "无法重新下载更新，请重试。"],
+  ["updateDownloadInstall", "installAppUpdate", "无法打开系统安装器，可以手动下载更新。"],
+  ["updateDownloadManual", "openManualAppUpdate", "无法打开该版本的发布页。"],
+]) {
+  const button = byId(id);
+  button.addEventListener("click", () => {
+    if (!updateDownloadDialog.open || button.hidden || button.disabled) return;
+    if (action === "retryAppUpdate" && updateStartError && updateDownload.status === "idle") {
+      startAvailableUpdate();
+      return;
+    }
+    let message;
+    try { message = bridge[action](); }
+    catch { message = fallback; }
+    readUpdateDownload();
+    if (action !== "openManualAppUpdate" || message) window.showUpdateDownloadMessage(message);
+    else renderUpdateDownload();
+  });
+}
 if (typeof bridge?.checkAppUpdate === "function" && typeof bridge.openAppUpdate === "function") {
   const checkButton = byId("checkAppUpdate");
   const downloadButton = byId("downloadAppUpdate");
@@ -2640,7 +3271,8 @@ if (typeof bridge?.checkAppUpdate === "function" && typeof bridge.openAppUpdate 
     const validVersion = typeof version === "string" && version.trim();
     notes.textContent = available && typeof releaseNotes === "string" ? releaseNotes.trim() : "";
     notes.hidden = !notes.textContent;
-    downloadButton.hidden = !available;
+    availableUpdateVersion = available ? validVersion || "" : null;
+    renderUpdateDownload();
     const notice = typeof message === "string" ? message.trim() : "";
     switch (status) {
       case "available":
@@ -2660,7 +3292,8 @@ if (typeof bridge?.checkAppUpdate === "function" && typeof bridge.openAppUpdate 
   checkButton.addEventListener("click", () => {
     if (checkButton.disabled) return;
     checkButton.disabled = true;
-    downloadButton.hidden = true;
+    availableUpdateVersion = null;
+    renderUpdateDownload();
     notes.hidden = true;
     setFeedback("appUpdateNote", "正在检查更新…");
     try { bridge.checkAppUpdate(); }
@@ -2670,9 +3303,7 @@ if (typeof bridge?.checkAppUpdate === "function" && typeof bridge.openAppUpdate 
     if (checkButton.disabled) showUpdateResult(event.detail ?? undefined);
   });
   downloadButton.addEventListener("click", () => {
-    if (downloadButton.hidden) return;
-    try { bridge.openAppUpdate(); }
-    catch { setFeedback("appUpdateNote", "暂时无法打开下载页面，请重试。", true); }
+    if (!downloadButton.hidden) startAvailableUpdate();
   });
 }
 function renderFanbox() {
@@ -2732,12 +3363,13 @@ if (hasFanbox) {
   });
 }
 function startNative(value, options, selectedSubtitles = null) {
-  const {height, proxy, address, port, subtitles, rateLimitKiB, videoCodec, scheme, fragments, outputMode, audioFormat, cover} = options;
+  const {height, proxy, address, port, subtitles, rateLimitKiB, videoCodec, scheme, fragments, outputMode, audioFormat, cover,
+    gifQuality = defaultGifQuality, imageQuality = defaultImageQuality} = options;
   const args = [value, height, proxy, address, port, subtitles, rateLimitKiB, "mp4",
     videoCodec, scheme, fragments, outputMode, audioFormat, cover];
   byId("formNote").textContent = selectedSubtitles === null
-    ? bridge.start(...args)
-    : bridge.startWithSubtitles(...args, JSON.stringify(selectedSubtitles));
+    ? bridge.start(...args, gifQuality, imageQuality)
+    : bridge.startWithSubtitles(...args, JSON.stringify(selectedSubtitles), gifQuality, imageQuality);
   readNative();
 }
 function qualityLabel(height) {
@@ -3094,7 +3726,8 @@ byId("downloadForm").addEventListener("submit", event => {
   if (bridge) {
     const value = links.length === 1 ? links[0].url : input;
     byId("url").blur();
-    const options = {...settings, proxy, address, port, scheme};
+    const twitterOnly = links.every(({url}) => platformForHost(new URL(url).hostname) === "twitter");
+    const options = {...settings, proxy, address, port, scheme, subtitles:settings.subtitles && !twitterOnly};
     const kind = hasCollectionBridge && links.length === 1 && collectionKind(new URL(value));
     if (kind) {
       collectionRequest = {url:value, kind, options};
@@ -3150,6 +3783,67 @@ byId("skipCurrent").addEventListener("click", () => {
 });
 const agreementContents = byId("agreementContents").content;
 byId("aboutAgreementText").append(agreementContents.cloneNode(true));
+
+const appDialog = byId("appDialog");
+let appDialogRequest;
+let lastAppDialogId = 0;
+function renderAppDialog() {
+  if (!appDialogRequest || document.visibilityState === "hidden" || document.querySelector("dialog[open]")) return;
+  const {title, message, cancel, primary, secondary, options} = appDialogRequest;
+  byId("appDialogTitle").textContent = title;
+  byId("appDialogMessage").textContent = message;
+  byId("appDialogMessage").hidden = !message;
+  byId("appDialogCancel").textContent = cancel;
+  byId("appDialogPrimary").textContent = primary ?? "";
+  byId("appDialogPrimary").hidden = !primary;
+  byId("appDialogSecondary").textContent = secondary ?? "";
+  byId("appDialogSecondary").hidden = !secondary;
+  const list = byId("appDialogOptions");
+  list.hidden = !options?.length;
+  list.replaceChildren(...(options ?? []).map((label, index) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn";
+    button.textContent = label;
+    button.addEventListener("click", () => respondToAppDialog(String(index)));
+    item.append(button);
+    return item;
+  }));
+  appDialog.showModal();
+  byId("appDialogTitle").focus({preventScroll:true});
+}
+window.showAppDialog = detail => {
+  if (!Number.isInteger(detail?.id) || detail.id <= lastAppDialogId) return;
+  lastAppDialogId = detail.id;
+  appDialogRequest = detail;
+  renderAppDialog();
+};
+function respondToAppDialog(choice) {
+  if (!appDialog.open || !appDialogRequest) return false;
+  const {id} = appDialogRequest;
+  appDialogRequest = undefined;
+  appDialog.close();
+  bridge.respondToAppDialog(id, choice);
+  return true;
+}
+window.dismissAppDialog = () => respondToAppDialog("cancel");
+for (const [id, choice] of [["appDialogCancel","cancel"], ["appDialogPrimary","primary"],
+    ["appDialogSecondary","secondary"]]) {
+  byId(id).addEventListener("click", () => respondToAppDialog(choice));
+}
+appDialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  window.dismissAppDialog();
+});
+document.addEventListener("close", event => {
+  if (event.target !== appDialog) renderAppDialog();
+  renderUpdateDownload();
+}, true);
+document.addEventListener("visibilitychange", () => {
+  renderAppDialog();
+  refreshUpdateDownload();
+});
 
 function requireAgreement() {
   if (typeof bridge?.isAgreementAccepted !== "function" || typeof bridge.acceptAgreement !== "function") return;
@@ -3296,6 +3990,14 @@ let webBackPending = false;
 window.addEventListener("popstate", () => { webBackPending = false; });
 window.handleDownloaderBack = () => {
   if (historyDeleteRunning || webBackPending) return true;
+  if (browserCookiePairDialog.open) {
+    backBrowserCookiePairing();
+    return true;
+  }
+  if (browserCookieGuideDialog.open) {
+    closeBrowserCookieGuide();
+    return true;
+  }
   if (activeSettingsPicker) {
     closeSettingsPicker();
     return true;
@@ -3310,7 +4012,10 @@ if (bridge) {
   let pageVisible = true;
   window.setDownloaderPageVisible = visible => {
     pageVisible = visible;
-    if (visible) readNative(true);
+    if (visible) {
+      readNative(true);
+      renderAppDialog();
+    }
   };
   readNative();
   setInterval(() => {

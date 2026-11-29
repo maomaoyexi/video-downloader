@@ -291,7 +291,7 @@ test("关于页可在浏览器预览及版本信息异常时打开", context => 
     }
 });
 
-test("关于页检查应用更新，收到结果后提供手动下载", context => {
+test("关于页检查应用更新，收到结果后等待用户点下载", context => {
     let checks = 0;
     let downloads = 0;
     const { window, element, show, click } = openPage(context, {
@@ -369,6 +369,131 @@ test("检查更新区区分已是最新版、尚未发布和检查错误，并�
     assert.equal(note.dataset.error, "true");
     result(null);
     assert.match(note.textContent, /检查更新失败/);
+});
+
+test("应用内下载更新可转到后台，继续查看进度并在校验后安装", context => {
+    const mib = 1024 * 1024;
+    let state = { status: "idle" };
+    let downloads = 0;
+    let installs = 0;
+    const { window, element, show, click, refresh } = openPage(context, {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+        checkAppUpdate: () => {},
+        openAppUpdate: () => {
+            downloads++;
+            state = { status: "downloading", version: "1.2.2", received: 2 * mib, total: 8 * mib };
+            window.openUpdateDownloadDialog("");
+        },
+        updateDownloadState: () => JSON.stringify(state),
+        stopAppUpdate: () => assert.fail("关闭进度窗口不能停止传输"),
+        installAppUpdate: () => { installs++; },
+        respondToAppDialog: () => {},
+    });
+    click("openSettings");
+    click("openAbout");
+    assert.equal(show("viewAppUpdateDownload"), false);
+    click("checkAppUpdate");
+    window.dispatchEvent(new window.CustomEvent("app-update-result", {
+        detail: { status: "available", version: "1.2.2" },
+    }));
+    click("downloadAppUpdate");
+
+    const dialog = element("updateDownloadDialog");
+    assert.equal(downloads, 1);
+    assert.equal(dialog.open, true);
+    assert.match(element("updateDownloadTitle").textContent, /1\.2\.2/);
+    const progress = element("updateDownloadProgress");
+    assert.equal(progress.max, 8 * mib);
+    assert.equal(progress.value, 2 * mib);
+    assert.match(element("updateDownloadSize").textContent, /2 MiB \/ 8 MiB（25%）/);
+    assert.equal(element("updateDownloadBackground").textContent, "后台下载");
+    assert.equal(element("updateDownloadInstall").hidden, true);
+    click("updateDownloadBackground");
+    assert.equal(dialog.open, false);
+    assert.equal(show("viewAppUpdateDownload"), true);
+    assert.equal(show("downloadAppUpdate"), false);
+    state.received = 4 * mib;
+    refresh();
+    assert.equal(dialog.open, false, "后台下载不会反复弹出进度窗口");
+    click("viewAppUpdateDownload");
+    assert.equal(dialog.open, true);
+    assert.equal(progress.value, 4 * mib);
+    assert.equal(window.dismissUpdateDownloadDialog(), true);
+    assert.equal(window.dismissUpdateDownloadDialog(), false);
+
+    window.showAppDialog({ id: 1, title: "打开方式", cancel: "取消" });
+    assert.equal(element("appDialog").open, true);
+    window.openUpdateDownloadDialog();
+    assert.equal(dialog.open, false, "通知入口等待当前应用弹窗关闭");
+    assert.equal(window.dismissUpdateDownloadDialog(), false);
+    assert.equal(window.dismissAppDialog(), true);
+    refresh();
+    assert.equal(dialog.open, true);
+
+    state = { ...state, status: "verifying", received: state.total };
+    refresh();
+    assert.match(element("updateDownloadStatus").textContent, /正在校验/);
+    assert.equal(progress.hasAttribute("value"), false);
+    assert.equal(element("updateDownloadInstall").hidden, true);
+    state.status = "ready";
+    refresh();
+    assert.equal(element("updateDownloadStop").hidden, true);
+    assert.equal(element("updateDownloadInstall").hidden, false);
+    assert.equal(element("updateDownloadManual").hidden, true);
+    click("updateDownloadInstall");
+    assert.equal(installs, 1);
+    window.showUpdateDownloadMessage("无法打开系统安装器，可以手动下载更新。");
+    assert.match(element("updateDownloadMessage").textContent, /无法打开系统安装器/);
+    assert.equal(element("updateDownloadManual").hidden, false);
+});
+
+test("停止更新仅取消传输，失败可重试或打开该版发布页", context => {
+    let state = { status: "downloading", version: "1.2.2", received: 1024, total: 0 };
+    let stopRequests = 0;
+    let retryRequests = 0;
+    let manualRequests = 0;
+    const { window, element, click, refresh } = openPage(context, {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+        updateDownloadState: () => JSON.stringify(state),
+        stopAppUpdate: () => {
+            stopRequests++;
+            state.stopping = true;
+        },
+        retryAppUpdate: () => {
+            retryRequests++;
+            state = { status: "downloading", version: state.version, received: 0, total: 1024 };
+            return "";
+        },
+        openManualAppUpdate: () => { manualRequests++; },
+    });
+    window.openUpdateDownloadDialog();
+    assert.equal(element("updateDownloadProgress").hasAttribute("value"), false);
+    assert.equal(element("updateDownloadSize").textContent, "已下载 1 KiB");
+    click("updateDownloadStop");
+    assert.equal(element("updateDownloadStop").disabled, true);
+    click("updateDownloadStop");
+    assert.equal(stopRequests, 1);
+    assert.match(element("updateDownloadStatus").textContent, /正在停止下载/);
+    state = { status: "canceled", version: state.version };
+    refresh();
+    assert.match(element("updateDownloadStatus").textContent, /已停止下载/);
+    assert.equal(element("updateDownloadRetry").hidden, false);
+    click("updateDownloadRetry");
+    assert.equal(retryRequests, 1);
+    assert.equal(element("updateDownloadStop").disabled, false);
+
+    state = { status: "error", version: state.version, message: "更新包校验失败。" };
+    refresh();
+    assert.equal(element("updateDownloadMessage").textContent, state.message);
+    assert.equal(element("updateDownloadManual").hidden, false);
+    assert.equal(element("updateDownloadInstall").hidden, true);
+    click("updateDownloadManual");
+    assert.equal(manualRequests, 1);
+    assert.equal(element("updateDownloadMessage").textContent, state.message);
+    click("updateDownloadRetry");
+    assert.equal(retryRequests, 2);
+    assert.equal(element("updateDownloadMessage").textContent, "");
+    assert.equal(element("updateDownloadManual").hidden, true);
 });
 
 test("从设置配置代理并返回下载，原有任务参数保留", { timeout: 4000 }, async context => {
@@ -454,7 +579,7 @@ test("从设置配置代理并返回下载，原有任务参数保留", { timeou
     assert.equal(element("url").value, url);
     assert.equal(element("resolutionValue").textContent, "720p");
     click("start");
-    assert.deepEqual(started, [[url, 720, true, "127.0.0.1", "3128", false, 512, "mp4", "auto", "socks5", 4, "video", "m4a", false]]);
+    assert.deepEqual(started, [[url, 720, true, "127.0.0.1", "3128", false, 512, "mp4", "auto", "socks5", 4, "video", "m4a", false, "standard", "original"]]);
 
     click("openSettings");
     assert.equal(element("proxyEnabled").disabled, true);
@@ -475,7 +600,7 @@ test("从设置配置代理并返回下载，原有任务参数保留", { timeou
     element("fragments").value = "6";
     await returnToDownload();
     click("start");
-    assert.deepEqual(started[1], [url, 720, false, "127.0.0.1", "", false, 1024, "mp4", "auto", "socks5", 6, "video", "m4a", false]);
+    assert.deepEqual(started[1], [url, 720, false, "127.0.0.1", "", false, 1024, "mp4", "auto", "socks5", 6, "video", "m4a", false, "standard", "original"]);
 });
 
 test("加载默认画质和分片设置，使用 MP4 并保留编码偏好", { timeout: 4000 }, async context => {
@@ -504,7 +629,7 @@ test("加载默认画质和分片设置，使用 MP4 并保留编码偏好", { t
     assert.equal(element("videoCodecValue").textContent, "H.264");
     assert.equal(fragmentsInput.value, "8");
     click("start");
-    assert.deepEqual(starts, [[url, 720, false, "", "", true, 3500, "mp4", "h264", "http", 8, "video", "m4a", false]]);
+    assert.deepEqual(starts, [[url, 720, false, "", "", true, 3500, "mp4", "h264", "http", 8, "video", "m4a", false, "standard", "original"]]);
 
     fragmentsInput.value = "17";
     click("start");
@@ -543,7 +668,7 @@ test("加载默认画质和分片设置，使用 MP4 并保留编码偏好", { t
     element("outputModePicker").querySelector('[data-output-mode="audio"]').click();
     assert.equal(codec.hidden, true);
     click("start");
-    assert.deepEqual(starts[1], [url, 720, false, "", "", true, 2048, "mp4", "vp9", "http", 6, "audio", "m4a", false]);
+    assert.deepEqual(starts[1], [url, 720, false, "", "", true, 2048, "mp4", "vp9", "http", 6, "audio", "m4a", false, "standard", "original"]);
 });
 
 test("设置可异步读取所选下载目录、保存分类方式并恢复默认位置", context => {
@@ -658,6 +783,31 @@ test("设置可异步读取所选下载目录、保存分类方式并恢复默�
     assert.equal(element("downloadDestinationSummary").textContent, "保存到「" + defaultLabel + "」");
     assert.equal(status.textContent, "已恢复默认下载目录。");
     assert.equal(picker.textContent.trim(), "按平台和作者");
+});
+
+test("打开方式弹窗逐项提交选择，取消后不打开目录", context => {
+    const actions = [];
+    const { window, element } = openPage(context, {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+        respondToAppDialog: (...args) => actions.push(args),
+    });
+    const payload = { id: 1, title: "打开方式", message: "Download/多平台下载", cancel: "取消",
+        options: ["系统文件浏览器", "<MT>（手动定位）"] };
+    window.showAppDialog(payload);
+    const dialog = element("appDialog");
+    const list = element("appDialogOptions");
+    const choices = [...list.querySelectorAll("button")];
+    assert.equal(dialog.open, true);
+    assert.deepEqual(choices.map(button => button.textContent), payload.options);
+    assert.equal(choices[1].children.length, 0);
+    assert.equal(element("appDialogPrimary").hidden, true);
+    choices[1].click();
+    assert.equal(dialog.open, false);
+    window.showAppDialog({ ...payload, id: 2, options: [payload.options[0]] });
+    assert.equal(list.querySelectorAll("button").length, 1);
+    assert.equal(window.dismissAppDialog(), true);
+    assert.equal(dialog.open, false);
+    assert.deepEqual(actions, [[1, "1"], [2, "cancel"]]);
 });
 
 test("仅提供打开目录接口时，「下载与存储」仍可打开下载目录", context => {
@@ -882,6 +1032,7 @@ test("各平台 Cookie 显示常驻导入状态，开关独立且关闭时仍可
     const cookies = {
         bilibili: { configured: true, enabled: true, message: "" },
         youtube: { configured: false, enabled: false, message: "" },
+        twitter: { configured: false, enabled: false, message: "" },
     };
     const actions = [];
     const { window, element, show, click, refresh } = openPage(context, {
@@ -923,6 +1074,7 @@ test("各平台 Cookie 显示常驻导入状态，开关独立且关闭时仍可
     click("cookieDisclosure");
     assert.equal(show("cookieList"), true);
     assert.equal(disclosure.getAttribute("aria-expanded"), "true");
+    assert.equal(element("twitterCookieStatus").textContent, "未导入 Twitter/X Cookie");
     assert.equal(biliToggle.checked, true);
     assert.equal(youtubeToggle.checked, false);
     assert.equal(element("biliCookieStatus").textContent, "已导入 B 站 Cookie");
@@ -997,37 +1149,170 @@ test("各平台 Cookie 显示常驻导入状态，开关独立且关闭时仍可
     assert.equal(removeButton.hidden, true);
     assert.equal(element("biliCookieStatus").textContent, "已导入 B 站 Cookie");
     assert.deepEqual(actions, [["import", "youtube"], ["import", "youtube"], ["remove", "youtube"]]);
+
+    click("twitterCookieImport");
+    Object.assign(cookies.twitter, { configured: true, message: "已导入 Twitter/X Cookie。" });
+    busy = false;
+    refresh();
+    assert.equal(element("twitterCookieStatus").textContent, "已导入 Twitter/X Cookie");
+    click("twitterCookieEnabled");
+    assert.equal(cookies.twitter.enabled, true);
+    click("twitterCookieRemove");
+    assert.equal(element("twitterCookieStatus").textContent, "未导入 Twitter/X Cookie");
+    assert.deepEqual(actions.slice(-2), [["import", "twitter"], ["remove", "twitter"]]);
 });
 
-test("配对教程位于浏览器配对旁，打开教程不会开始配对", context => {
+const cookiePairingDownloader = {
+    snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+    cookieState: () => JSON.stringify({ configured: false, busy: false, enabled: false }),
+    setPlatformCookiesEnabled: () => "",
+};
+
+function openCookieSettings(context, browserCookiePrototype) {
+    const page = openPage(context, cookiePairingDownloader, browserCookiePrototype);
+    page.click("openSettings");
+    page.click("cookieDisclosure");
+    return page;
+}
+
+test("配对教程在应用内打开，分别提供 Firefox 和其他浏览器的扩展下载", context => {
     const actions = [];
-    const downloader = {
-        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
-        cookieState: () => JSON.stringify({ configured: false, busy: false, enabled: false }),
-        setPlatformCookiesEnabled: () => "",
-    };
     const prototype = {
         currentPlatform: () => "",
-        pair: () => actions.push("pair"),
-        showGuide: () => actions.push("showGuide"),
+        browserChoices: family => { actions.push(["choose", family]); return "[]"; },
+        copyPairingCode: (...args) => actions.push(["copy", ...args]),
+        openExtension: family => actions.push(["openExtension", family]),
     };
-    const { element, show, click } = openPage(context, downloader, prototype);
-    click("openSettings");
-    click("cookieDisclosure");
+    const { window, element, show, click } = openCookieSettings(context, prototype);
     const guide = element("browserCookieGuide");
     assert.equal(guide?.parentElement, element("browserCookieTools"));
     assert.equal(guide.previousElementSibling, element("browserCookiePair"));
     assert.equal(show("browserCookieGuide"), true);
     click("browserCookieGuide");
-    assert.deepEqual(actions, ["showGuide"]);
+    const dialog = element("browserCookieGuideDialog");
+    assert.equal(dialog.open, true);
+    assert.equal(element("browserCookiePairDialog").open, false);
+    assert.match(dialog.textContent, /Firefox.*142/);
+    assert.match(dialog.textContent, /Firefox 图标\s*5\s*次/);
+    assert.match(dialog.textContent, /从文件安装扩展/);
+    assert.match(dialog.textContent, /Twitter\/X.*扩展 1\.0\.0/);
+    assert.deepEqual(actions, []);
 
-    const withoutPrototype = openPage(context, downloader);
-    withoutPrototype.click("openSettings");
-    withoutPrototype.click("cookieDisclosure");
+    dialog.querySelector('[data-browser-extension="firefox"]').click();
+    dialog.querySelector('[data-browser-extension="other"]').click();
+    assert.deepEqual(actions, [["openExtension", "firefox"], ["openExtension", "other"]]);
+    const message = "没有找到可打开链接的浏览器。";
+    window.dispatchEvent(new window.CustomEvent("browser-cookie-feedback", {
+        detail: { action: "guide", message, error: true },
+    }));
+    assert.equal(element("browserCookieGuideFeedback").textContent, message);
+    assert.equal(element("browserCookieGuideFeedback").dataset.error, "true");
+    assert.equal(window.handleDownloaderBack(), true);
+    assert.equal(dialog.open, false);
+    assert.equal(show("cookieList"), true);
+    assert.equal(window.document.activeElement, guide);
+    click("browserCookieGuide");
+    assert.equal(element("browserCookieGuideFeedback").textContent, "");
+    click("browserCookieGuideClose");
+    assert.equal(dialog.open, false);
+
+    const withoutPrototype = openCookieSettings(context);
     assert.equal(withoutPrototype.show("browserCookieGuide"), false);
     const preview = openPage(context, undefined, prototype);
     preview.click("openSettings");
     assert.equal(preview.show("browserCookieGuide"), false);
+});
+
+test("配对浏览器可选择安装项、复制和重置配对码，并逐步返回", context => {
+    const copies = [];
+    const label = "<em>测试浏览器</em>";
+    const browsers = {
+        firefox: [{ packageName: "org.mozilla.firefox", label: "Firefox" }],
+        other: [
+            { packageName: "com.mi.globalbrowser", label: "小米浏览器" },
+            { packageName: "com.example.browser", label },
+        ],
+    };
+    const { window, element, show, click } = openCookieSettings(context, {
+        currentPlatform: () => "",
+        browserChoices: family => JSON.stringify(browsers[family]),
+        copyPairingCode: (...args) => copies.push(args),
+        openExtension: () => {},
+    });
+    const dialog = element("browserCookiePairDialog");
+    const family = value => dialog.querySelector(`[data-browser-family="${value}"]`);
+    const browser = value => dialog.querySelector(`[data-browser-package="${value}"]`);
+    click("browserCookiePair");
+    assert.equal(dialog.open, true);
+    family("other").click();
+    const choice = browser("com.example.browser");
+    assert.equal(choice.textContent.trim(), label);
+    assert.equal(choice.querySelector("em"), null);
+    choice.click();
+    assert.equal(show("browserCookieCopy"), true);
+    click("browserCookieCopy");
+    const message = "配对码已复制，请在浏览器扩展中粘贴。";
+    window.dispatchEvent(new window.CustomEvent("browser-cookie-feedback", {
+        detail: { action: "pair", message, error: false },
+    }));
+    assert.equal(element("browserCookiePairFeedback").textContent, message);
+    click("browserCookieReset");
+
+    assert.equal(window.handleDownloaderBack(), true);
+    assert.equal(dialog.open, true);
+    assert.ok(browser("com.mi.globalbrowser"));
+    assert.equal(show("browserCookieCopy"), false);
+    click("browserCookiePairBack");
+    family("firefox").click();
+    assert.equal(show("browserCookieCopy"), true);
+    click("browserCookieCopy");
+    assert.deepEqual(copies, [
+        ["other", "com.example.browser", false],
+        ["other", "com.example.browser", true],
+        ["firefox", "org.mozilla.firefox", false],
+    ]);
+
+    click("browserCookiePairClose");
+    assert.equal(dialog.open, false);
+    assert.equal(show("cookieList"), true);
+    assert.equal(window.document.activeElement, element("browserCookiePair"));
+});
+
+test("获取 Cookie 需要配对时打开配对窗口，未找到浏览器时可返回设置", context => {
+    const message = "请先配对已安装扩展的浏览器。";
+    const platforms = [];
+    const { window, element, show } = openCookieSettings(context, {
+        currentPlatform: () => "",
+        browserChoices: () => "[]",
+        copyPairingCode: () => {},
+        fetch(platform) {
+            platforms.push(platform);
+            window.dispatchEvent(new window.CustomEvent("browser-cookie-pair", { detail: { message } }));
+        },
+    });
+    const dialog = element("browserCookiePairDialog");
+    const supportedPlatforms = ["bilibili", "youtube", "twitter"];
+    for (const platform of supportedPlatforms) {
+        const row = element("cookieList").querySelector('[data-cookie-platform="' + platform + '"]');
+        const fetchButton = row.querySelector("[data-cookie-fetch]");
+        assert.ok(fetchButton, platform + " 缺少获取 Cookie 按钮");
+        assert.equal(fetchButton.hidden, false);
+        fetchButton.click();
+        assert.equal(dialog.open, true);
+        assert.equal(element("browserCookiePairFeedback").textContent, message);
+
+        dialog.querySelector('[data-browser-family="other"]').click();
+        assert.equal(dialog.querySelector("[data-browser-package]"), null);
+        assert.equal(show("browserCookieCopy"), false);
+        assert.match(element("browserCookiePairFeedback").textContent, /未找到|未检测到|没有找到/);
+        assert.equal(window.handleDownloaderBack(), true);
+        assert.equal(dialog.open, true);
+        assert.equal(window.handleDownloaderBack(), true);
+        assert.equal(dialog.open, false);
+        assert.equal(show("cookieList"), true);
+        assert.equal(window.document.activeElement, fetchButton);
+    }
+    assert.deepEqual(platforms, supportedPlatforms);
 });
 
 test("下载历史按变更异步刷新，部分删除后刷新剩余文件", { timeout: 4000 }, async context => {
@@ -1191,6 +1476,8 @@ test("下载历史可用平台和作者下拉筛选，列表倒序并保留播�
           outputMode: "silent-video-and-audio", finishedAt: 1699999999000 },
         { id: "bilibilisecond", platform: "bilibili", title: "另一个视频", authorFolder: "作者甲", outputMode: "video",
           finishedAt: 1700000001500 },
+        { id: "twitter", platform: "twitter", title: "帖子视频", authorFolder: "x-author",
+          outputMode: "video", finishedAt: 1699999998000 },
     ].map(record => ({ status: "completed", ...record }));
     const actions = [];
     const { window, element, click, refresh } = openPage(context, {
@@ -1210,9 +1497,11 @@ test("下载历史可用平台和作者下拉筛选，列表倒序并保留播�
     };
     const platforms = element("historyPlatformFilterOptions");
     const authors = element("historyAuthorFilterOptions");
-    assert.deepEqual(ids(), ["bilibilinew", "bilibilisecond", "youtube", "old", "youtubeold"]);
-    assert.deepEqual(Array.from(platforms.querySelectorAll("button"), button => button.value), ["", "bilibili", "youtube"]);
-    assert.deepEqual(Array.from(authors.querySelectorAll("button"), button => button.value), ["", "未知作者", "作者甲", "作者乙"]);
+    const expectedIds = ["bilibilinew", "bilibilisecond", "youtube", "old", "youtubeold", "twitter"];
+    assert.deepEqual(ids(), expectedIds);
+    assert.deepEqual(Array.from(platforms.querySelectorAll("button"), button => button.value), ["", "bilibili", "youtube", "twitter"]);
+    assert.deepEqual(Array.from(authors.querySelectorAll("button"), button => button.value),
+        ["", "未知作者", "作者甲", "作者乙", "x-author"]);
 
     select("historyPlatformFilter", "youtube");
     assert.deepEqual(ids(), ["youtube", "youtubeold"]);
@@ -1234,9 +1523,50 @@ test("下载历史可用平台和作者下拉筛选，列表倒序并保留播�
 
     select("historyPlatformFilter", "");
     assert.equal(element("historyAuthorFilter").value, "");
-    assert.deepEqual(ids(), ["bilibilinew", "bilibilisecond", "youtube", "old", "youtubeold"]);
+    assert.deepEqual(ids(), expectedIds);
+    select("historyPlatformFilter", "twitter");
+    assert.deepEqual(ids(), ["twitter"]);
+    assert.match(list.textContent, /Twitter\/X/);
+    assert.deepEqual(Array.from(authors.querySelectorAll("button"), button => button.value), ["", "x-author"]);
     assert.equal(list.querySelectorAll(".history-group, .history-disclosure").length, 0);
     assert.equal(element("historyEmpty").hidden, true);
+});
+
+test("Twitter/X 图片历史可查看首张，并列出待删除的原图和 GIF", async context => {
+    const actions = [];
+    const records = [{ id: "images", title: "原图和动图", platform: "twitter", authorFolder: "作者",
+        status: "completed", finishedAt: 1700000000000, outputMode: "image", hasMainFile: true,
+        mediaNames: ["第一张.jpg"], attachmentNames: ["第二张.png", "第三张.gif"] }];
+    const { window, element, click } = openPage(context, {
+        snapshot: () => '{"busy":false}',
+        readHistoryFixture: () => JSON.stringify(records),
+        playHistoryVideo: id => { actions.push(["image", id]); return ""; },
+        openHistoryVideoLocation: id => { actions.push(["location", id]); return ""; },
+        deleteHistoryFixture(id, deleteFiles) {
+            actions.push(["delete", id, deleteFiles]);
+            records.length = 0;
+            return "";
+        },
+    });
+    click("openHistory");
+    await settleHistory();
+    const list = element("historyList");
+    const play = list.querySelector("[data-history-play]");
+    assert.equal(play.textContent, "查看图片");
+    assert.equal(play.getAttribute("aria-label"), "查看图片：原图和动图");
+    play.click();
+    list.querySelector("[data-history-location]").click();
+    assert.deepEqual(actions, [["image", "images"], ["location", "images"]]);
+
+    click("historyDeleteFiles");
+    list.querySelector("[data-history-delete]").click();
+    assert.deepEqual(Array.from(element("historyDeleteMediaNames").children, file => file.textContent),
+        ["第一张.jpg", "第二张.png", "第三张.gif"]);
+    const closed = new Promise(resolve => window.addEventListener("popstate", resolve, { once: true }));
+    click("historyDeleteConfirm");
+    await closed;
+    assert.deepEqual(actions.at(-1), ["delete", "images", true]);
+    assert.equal(list.querySelector("[data-history-id]"), null);
 });
 
 test("批量删除只处理已筛选结果中的勾选记录，取消不删除，失败可重试", { timeout: 4000 }, async context => {

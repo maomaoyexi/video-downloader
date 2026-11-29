@@ -161,6 +161,32 @@ test("进度卡显示速度和剩余时间，下载完成后可播放和打开�
     }
 });
 
+test("图片任务完成后可查看图片和打开文件位置", context => {
+    let state = { phase: "正在解析", detail: "正在读取 Twitter/X 帖子的图片和视频。", percent: -1, busy: true };
+    const actions = [];
+    const page = openPage(context, {
+        snapshot: () => JSON.stringify(state),
+        playVideo: () => actions.push("image"),
+        openVideoLocation: () => { actions.push("location"); return ""; },
+    });
+    const play = page.element("playVideo");
+    const location = page.element("openVideoLocation");
+    assert.equal(page.element("progress").hidden, false);
+    assert.equal(page.element("progress").hasAttribute("value"), false);
+    assert.equal(play.hidden, true);
+
+    state = { phase: "下载完成", detail: "已保存 2 个文件", percent: 100, busy: false,
+        canPlay: true, imageOnly: true };
+    page.tick();
+    assert.equal(play.hidden, false);
+    assert.equal(play.textContent, "查看图片");
+    assert.equal(location.hidden, false);
+    assert.equal(page.element("playCompanionAudio").hidden, true);
+    play.click();
+    location.click();
+    assert.deepEqual(actions, ["image", "location"]);
+});
+
 test("普通浏览器模拟完成后仍隐藏播放按钮", context => {
     const page = openPage(context);
     assert.equal(page.element("playVideo")?.hidden ?? true, true, "预览初始状态应隐藏播放按钮");
@@ -387,12 +413,12 @@ test("四种音画输出提交独立模式，音频模式保留原画质及字�
     chooseMode("audio");
     assert.equal(page.element("audioFormatValue").textContent, "WAV");
     assert.deepEqual(started, [
-        [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", false],
-        [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", true],
-        [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "mp3", true],
-        [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "flac", true],
-        [url, 720, false, "", "", true, 0, "mp4", "av1", "http", 1, "video-and-audio", "opus", true],
-        [url, 720, false, "", "", true, 0, "mp4", "av1", "http", 1, "silent-video-and-audio", "wav", true],
+        [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", false, "standard", "original"],
+        [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", true, "standard", "original"],
+        [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "mp3", true, "standard", "original"],
+        [url, 720, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "flac", true, "standard", "original"],
+        [url, 720, false, "", "", true, 0, "mp4", "av1", "http", 1, "video-and-audio", "opus", true, "standard", "original"],
+        [url, 720, false, "", "", true, 0, "mp4", "av1", "http", 1, "silent-video-and-audio", "wav", true, "standard", "original"],
     ]);
 });
 
@@ -527,7 +553,7 @@ test("批量链接按行校验并一次提交，任务卡显示队列进度和�
     page.element("downloadSubtitles").click();
     start.click();
     assert.equal(accepted.length, 1);
-    assert.deepEqual(accepted[0], [input.value, 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", false]);
+    assert.deepEqual(accepted[0], [input.value, 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", false, "standard", "original"]);
     assert.match(page.element("batchPosition").textContent, /1\s*\/\s*2/);
     assert.match(page.element("cancel").textContent, /停止队列/);
 
@@ -622,7 +648,7 @@ test("手选画质的批量只确认一次统一策略，自动、最高和仅�
         });
         assert.equal(dialog.open, false);
         assert.deepEqual(accepted.splice(0), [["policy", policy],
-            ["start", links, height, false, "", "", false, 0, "mp4", "auto", "http", 1, "video", "m4a", false]]);
+            ["start", links, height, false, "", "", false, 0, "mp4", "auto", "http", 1, "video", "m4a", false, "standard", "original"]]);
     }
     for (const height of [0, -1]) {
         select(height);
@@ -858,7 +884,7 @@ test("B 站多 P 初始不选，按分 P 顺序提交，单次限选 20 条", co
     assert.equal(page.element("collectionDialog").open, false);
     const picked = [...entries.slice(0, 19), entries[20]];
     assert.deepEqual(page.downloads, [[picked.map(entry => entry.url).join("\n"), 1080, true, "127.0.0.1", "7890",
-        true, 2048, "mp4", "av1", "socks5", 5, "silent-video-and-audio", "opus", true]]);
+        true, 2048, "mp4", "av1", "socks5", 5, "silent-video-and-audio", "opus", true, "standard", "original"]]);
     assert.equal(page.cancellations(), 1);
 });
 
@@ -937,9 +963,9 @@ test("B 站单 P 自动下载，显式分 P 不做预检，带列表的单视频
     assert.equal(page.element("collectionSingle").hidden, false);
     page.element("collectionSingle").click();
     assert.deepEqual(page.downloads, [
-        [url + "?p=2", 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", false],
-        [url, 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "m4a", false],
-        [watch, 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "m4a", false],
+        [url + "?p=2", 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "video", "m4a", false, "standard", "original"],
+        [url, 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "m4a", false, "standard", "original"],
+        [watch, 0, false, "", "", true, 0, "mp4", "auto", "http", 1, "audio", "m4a", false, "standard", "original"],
     ]);
 });
 
@@ -1065,7 +1091,7 @@ test("人工和自动字幕可分别勾选，搜索语言时保留已选轨道",
         0, "mp4", "auto", "socks5", 1, "video", "m4a", false, JSON.stringify([
             { language: "en", source: "manual" }, { language: "en", source: "auto" },
             { language: "ja", source: "auto" },
-        ])]]);
+        ]), "standard", "original"]]);
 });
 
 test("字幕目录读取失败可重试，无可用字幕仍可下载视频", context => {
@@ -1087,7 +1113,7 @@ test("字幕目录读取失败可重试，无可用字幕仍可下载视频", co
     assert.equal(page.element("subtitleStart").hidden, true);
     page.element("subtitleSkip").click();
 
-    assert.deepEqual(page.downloads, [[url, 0, false, "", "", false, 0, "mp4", "auto", "http", 1, "video", "m4a", true]]);
+    assert.deepEqual(page.downloads, [[url, 0, false, "", "", false, 0, "mp4", "auto", "http", 1, "video", "m4a", true, "standard", "original"]]);
     assert.equal(page.subtitleDownloads.length, 0);
     assert.equal(page.element("downloadSubtitles").checked, true);
 });
@@ -1142,7 +1168,7 @@ test("字幕最多选择 20 条，搜索隐藏的轨道仍计入上限", context
     assert.equal(checks[20].disabled, false);
     checks[20].click();
     page.element("subtitleStart").click();
-    const submitted = JSON.parse(page.subtitleDownloads[0].at(-1));
+    const submitted = JSON.parse(page.subtitleDownloads[0].at(-3));
     assert.equal(submitted.length, 20);
     assert.deepEqual(submitted.at(-1), { language: "en-21", source: "auto" });
     assert.ok(!submitted.some(track => track.language === "en-20"));
@@ -1172,5 +1198,432 @@ test("只输出音频时可选择单条字幕，批量仍保存人工字幕", co
     assert.equal(page.downloads.length, 2);
     assert.equal(page.subtitleDownloads[0][5], true);
     assert.equal(page.subtitleDownloads[0][11], "audio");
-    assert.deepEqual(JSON.parse(page.subtitleDownloads[0].at(-1)), [{ language: "en", source: "auto" }]);
+    assert.deepEqual(JSON.parse(page.subtitleDownloads[0].at(-3)), [{ language: "en", source: "auto" }]);
+});
+
+test("Twitter/X 帖子可直接提交，混合队列保留其他平台的字幕选项", context => {
+    const page = openSubtitlePage(context);
+    const url = "https://mobile.twitter.com/i/web/status/123456789/video/2?s=20";
+    const input = page.element("url");
+    const subtitles = page.element("downloadSubtitles");
+    const twitterChip = page.element("twitterChip");
+    const youtubeChip = page.element("youtubeChip");
+    const updateInput = value => {
+        input.value = value;
+        input.dispatchEvent(new page.window.Event("input"));
+    };
+
+    updateInput(url);
+    assert.equal(twitterChip.getAttribute("aria-current"), "true");
+    assert.equal(youtubeChip.getAttribute("aria-current"), "false");
+    assert.equal(subtitles.disabled, true);
+    assert.equal(subtitles.checked, true);
+    assert.match(page.element("subtitleHint").textContent, /Twitter\/X/);
+    page.submit(url);
+    assert.equal(page.inspections.length, 0);
+    assert.equal(page.subtitleInspections.length, 0);
+    assert.equal(page.downloads[0][0], url);
+    assert.equal(page.downloads[0][5], false);
+
+    const batch = "https://x.com/example/status/987654321\nhttps://youtu.be/jNQXAC9IVRw";
+    updateInput(batch);
+    assert.equal(twitterChip.getAttribute("aria-current"), "true");
+    assert.equal(youtubeChip.getAttribute("aria-current"), "true");
+    assert.equal(subtitles.disabled, false);
+    page.submit(batch);
+    assert.equal(page.downloads[1][0], batch);
+    assert.equal(page.downloads[1][5], true);
+    assert.deepEqual(page.downloads[1].slice(-2), ["standard", "original"]);
+
+    page.submit("https://t.co/example");
+    assert.match(page.element("formNote").textContent, /完整的 Twitter\/X 帖子链接/);
+    page.submit("https://x.com/i/spaces/abcdefghijkl");
+    assert.match(page.element("formNote").textContent, /请输入 Twitter\/X 帖子链接/);
+    page.submit("https://x.com.example/example/status/123456789");
+    assert.match(page.element("formNote").textContent, /安卓端支持/);
+    assert.equal(page.downloads.length, 2);
+
+    const image = "https://x.com/example/status/123456789/photo/2";
+    updateInput(image);
+    assert.equal(twitterChip.getAttribute("aria-current"), "true");
+    page.submit(image);
+    assert.equal(page.downloads[2][0], image);
+    assert.equal(page.downloads[2][5], false);
+    page.submit(image.replace("/2", "/0"));
+    assert.match(page.element("formNote").textContent, /请输入 Twitter\/X 帖子链接/);
+    assert.equal(page.downloads.length, 3);
+});
+
+function openTwitterMediaPage(context, bridge = {}) {
+    const inspections = [];
+    const downloads = [];
+    let result = { status: "ready" };
+    let now = Date.now();
+    const timeouts = new Map();
+    let nextTimeout = 0;
+    const page = openPage(context, {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
+        inspectTwitterMedia: (...args) => {
+            inspections.push(args);
+            result = { token: args[0], status: "loading" };
+        },
+        twitterMediaState: () => JSON.stringify(result),
+        start: (...args) => { downloads.push(args); return ""; },
+        ...bridge,
+    }, window => {
+        window.Date = class extends window.Date {
+            static now() { return now; }
+        };
+        window.setTimeout = callback => {
+            const id = ++nextTimeout;
+            timeouts.set(id, callback);
+            return id;
+        };
+        window.clearTimeout = id => timeouts.delete(id);
+    });
+    return {
+        ...page,
+        inspections,
+        downloads,
+        advanceTime(milliseconds) { now += milliseconds; },
+        editLinks(value, inputType) {
+            const input = page.element("url");
+            input.value = value;
+            input.dispatchEvent(new page.window.InputEvent("input", { inputType }));
+        },
+        flushChanges() {
+            const callbacks = [...timeouts.values()];
+            timeouts.clear();
+            for (const callback of callbacks) callback();
+        },
+        mediaResult(value, token = inspections.at(-1)[0]) {
+            result = { status: "ready", token, ...value };
+            page.tick();
+        },
+    };
+}
+
+test("X 链接粘贴后立即识别，等待时仍可开始下载", context => {
+    const url = "https://x.com/example/status/123456789";
+    const page = openTwitterMediaPage(context, { clipboardText: () => url });
+    const note = page.element("twitterMediaNote");
+    page.editLinks(url);
+    assert.equal(page.inspections.length, 0);
+
+    page.element("paste").click();
+    assert.equal(page.inspections.length, 1);
+    assert.equal(page.inspections[0][1], url);
+    assert.equal(note.textContent, "正在识别帖子内容…");
+    assert.equal(page.element("start").disabled, false);
+    page.element("start").click();
+    assert.equal(page.downloads.length, 1);
+
+    page.editLinks(url, "insertFromPaste");
+    page.flushChanges();
+    assert.equal(page.inspections.length, 1, "同一链接正在识别时不重复请求");
+    page.mediaResult({ cacheable: true, hasGif: true, hasPhoto: false });
+    assert.equal(note.textContent, "");
+
+    const photoUrl = "https://x.com/example/status/987654321/photo/1";
+    page.editLinks(photoUrl, "insertFromPaste");
+    assert.equal(page.inspections.length, 2);
+    assert.equal(page.inspections[1][1], photoUrl);
+    page.mediaResult({ cacheable: true, hasGif: false, hasPhoto: true });
+
+    const legacyUrl = "https://x.com/example/status/31415926";
+    page.element("url").dispatchEvent(new page.window.Event("paste"));
+    page.editLinks(legacyUrl);
+    assert.equal(page.inspections.length, 3);
+    assert.equal(page.inspections[2][1], legacyUrl);
+    page.element("clearUrl").click();
+    assert.equal(note.textContent, "");
+});
+
+test("X 附件识别成功后可复用十分钟，纯视频结果也会缓存", context => {
+    const page = openTwitterMediaPage(context);
+    const gif = page.element("gifQualityPicker");
+    const photo = page.element("imageQualityPicker");
+    const note = page.element("twitterMediaNote");
+    const gifUrl = "https://x.com/example/status/123456789";
+    const sharedGifUrl = "https://mobile.twitter.com/example/status/123456789/?s=20#media";
+    const videoUrl = "https://x.com/example/status/987654321";
+
+    page.editLinks(gifUrl, "insertFromPaste");
+    page.mediaResult({ cacheable: true, hasGif: true, hasPhoto: false });
+    assert.equal(gif.hidden, false);
+    page.editLinks(videoUrl, "insertFromPaste");
+    page.mediaResult({ cacheable: true, hasGif: false, hasPhoto: false });
+    assert.equal(gif.hidden, true);
+
+    page.advanceTime(10 * 60 * 1000 - 1);
+    page.editLinks(sharedGifUrl, "insertFromPaste");
+    assert.equal(page.inspections.length, 2);
+    assert.equal(gif.hidden, false);
+    assert.equal(note.textContent, "");
+    page.editLinks(videoUrl, "insertFromPaste");
+    assert.equal(page.inspections.length, 2);
+    assert.equal(gif.hidden, true);
+    assert.equal(photo.hidden, true);
+
+    page.advanceTime(1);
+    page.editLinks(videoUrl, "insertFromPaste");
+    assert.equal(page.inspections.length, 3);
+    assert.equal(page.inspections[2][1], videoUrl);
+    assert.equal(note.textContent, "正在识别帖子内容…");
+});
+
+test("X 附件仅部分识别时显示已知画质选项，重新粘贴会再查询", context => {
+    const page = openTwitterMediaPage(context);
+    const url = "https://x.com/example/status/123456789\nhttps://x.com/example/status/987654321";
+    const gif = page.element("gifQualityPicker");
+    page.editLinks(url, "insertFromPaste");
+    page.mediaResult({ cacheable: false, hasGif: true, hasPhoto: false });
+    assert.equal(gif.hidden, false);
+    assert.equal(page.element("twitterMediaNote").textContent, "");
+
+    page.editLinks(url, "insertFromPaste");
+    assert.equal(page.inspections.length, 2);
+    assert.equal(gif.hidden, true);
+    page.mediaResult({ cacheable: false, hasGif: false, hasPhoto: false });
+    page.element("clearUrl").click();
+    page.editLinks(url, "insertFromPaste");
+    assert.equal(page.inspections.length, 3, "完全失败的识别结果也不复用");
+});
+
+test("X 帖子只显示实际包含的图片和 GIF 画质选项", context => {
+    const page = openTwitterMediaPage(context);
+    const gif = page.element("gifQualityPicker");
+    const photo = page.element("imageQualityPicker");
+    const videoUrl = "https://x.com/example/status/123456789/video/2";
+    const photoUrl = "https://x.com/example/status/987654321/photo/1";
+    page.editLinks(videoUrl);
+    assert.equal(gif.hidden, true, "普通 X 链接也要先识别附件");
+    assert.equal(photo.hidden, true);
+    page.flushChanges();
+    page.mediaResult({ hasGif: false, hasPhoto: false });
+    assert.equal(gif.hidden, true);
+    assert.equal(photo.hidden, true);
+
+    page.editLinks(photoUrl);
+    page.flushChanges();
+    page.mediaResult({ hasGif: false, hasPhoto: true });
+    assert.equal(gif.hidden, true);
+    assert.equal(photo.hidden, false);
+    assert.equal(photo.parentElement, page.element("moreOptionsPicker"));
+    assert.deepEqual(Array.from(photo.querySelectorAll("button"), ({ dataset }) => dataset.label),
+        ["原图", "标准", "轻量"]);
+
+    const gifUrl = "https://x.com/icedrkgaqt/status/2126659332167401866";
+    page.editLinks(gifUrl);
+    assert.equal(photo.hidden, true);
+    page.flushChanges();
+    page.mediaResult({ hasGif: true, hasPhoto: false });
+    assert.equal(gif.hidden, false);
+    assert.equal(photo.hidden, true);
+
+    page.editLinks(`${gifUrl}\nhttps://youtu.be/jNQXAC9IVRw\n${photoUrl}`);
+    page.flushChanges();
+    assert.equal(page.inspections.at(-1)[1], `${gifUrl}\n${photoUrl}`);
+    page.mediaResult({ hasGif: true, hasPhoto: true });
+    assert.equal(gif.hidden, false);
+    assert.equal(photo.hidden, false);
+});
+
+test("快速换链接和清空输入时只接受最新的 X 附件识别结果", context => {
+    const page = openTwitterMediaPage(context);
+    const gif = page.element("gifQualityPicker");
+    const photo = page.element("imageQualityPicker");
+    const gifUrl = "https://x.com/example/status/123456789";
+    const photoUrl = "https://x.com/example/status/987654321/photo/1";
+    page.editLinks("https://x.com/example/status/12");
+    page.editLinks(gifUrl);
+    assert.equal(page.inspections.length, 0, "输入时暂不请求媒体元数据");
+    page.flushChanges();
+    assert.equal(page.inspections.length, 1);
+    const [first, checkedUrl] = page.inspections[0];
+    assert.equal(checkedUrl, gifUrl);
+
+    page.editLinks(photoUrl);
+    page.mediaResult({ hasGif: true }, first);
+    assert.equal(gif.hidden, true);
+    page.flushChanges();
+    const [second, selection] = page.inspections.at(-1);
+    assert.notEqual(second, first);
+    assert.equal(selection, photoUrl);
+    page.mediaResult({ hasGif: true }, first);
+    assert.equal(gif.hidden, true);
+    page.mediaResult({ hasPhoto: true }, second);
+    assert.equal(photo.hidden, false);
+
+    page.editLinks(gifUrl);
+    assert.equal(photo.hidden, true);
+    page.flushChanges();
+    const [third] = page.inspections.at(-1);
+    page.element("clearUrl").click();
+    assert.equal(page.inspections.at(-1)[1], "");
+    page.mediaResult({ hasGif: true }, third);
+    assert.equal(gif.hidden, true);
+    assert.equal(photo.hidden, true);
+});
+
+test("X 的代理和 Cookie 变化后重新识别附件", context => {
+    let enabled = false;
+    let revision = 1;
+    const page = openTwitterMediaPage(context, {
+        cookieState: platform => JSON.stringify(platform === "twitter" ? { enabled, configured: true, revision } : {}),
+        setPlatformCookiesEnabled(platform, value) {
+            assert.equal(platform, "twitter");
+            enabled = value;
+            return "";
+        },
+        importCookies(platform) {
+            assert.equal(platform, "twitter");
+            revision++;
+        },
+    });
+    const photo = page.element("imageQualityPicker");
+    const url = "https://x.com/example/status/987654321/photo/1";
+    page.editLinks(url);
+    page.flushChanges();
+    page.mediaResult({ cacheable: true, hasPhoto: true });
+    assert.equal(photo.hidden, false);
+
+    page.element("proxyEnabled").click();
+    assert.equal(photo.hidden, true);
+    page.flushChanges();
+    assert.equal(page.inspections.length, 1, "代理设置无效时不发送探测请求");
+    const port = page.element("proxyPort");
+    page.element("proxyAddress").value = "127.0.0.1";
+    port.value = "1080";
+    page.element("proxyScheme").value = "socks5";
+    port.dispatchEvent(new page.window.Event("input"));
+    page.flushChanges();
+    assert.deepEqual(page.inspections.at(-1).slice(1), [url, true, "127.0.0.1", "1080", "socks5"]);
+    page.mediaResult({ cacheable: true, hasPhoto: true });
+    assert.equal(photo.hidden, false);
+
+    const cookie = page.element("cookieList").querySelector('[data-cookie-platform="twitter"]');
+    cookie.querySelector("[data-cookie-enabled]").click();
+    assert.equal(photo.hidden, true);
+    page.flushChanges();
+    assert.equal(page.inspections.length, 3);
+    page.mediaResult({ cacheable: true, hasPhoto: true });
+    assert.equal(photo.hidden, false);
+
+    cookie.querySelector("[data-cookie-import]").click();
+    assert.equal(photo.hidden, true, "替换已启用的 Cookie 时也重新识别");
+    page.flushChanges();
+    assert.equal(page.inspections.length, 4);
+    page.mediaResult({ cacheable: true, hasPhoto: false });
+    assert.equal(photo.hidden, true);
+
+    cookie.querySelector("[data-cookie-enabled]").click();
+    page.flushChanges();
+    assert.equal(page.inspections.length, 5, "关闭 Cookie 后不复用修改前的缓存");
+    page.mediaResult({ cacheable: true, hasPhoto: false });
+
+    page.element("proxyEnabled").click();
+    page.flushChanges();
+    assert.equal(page.inspections.length, 6, "恢复直连后也需要重新识别");
+    assert.deepEqual(page.inspections.at(-1).slice(1), [url, false, "", "", "http"]);
+});
+
+test("下载期间暂停未完成的 X 附件识别，下载结束后继续识别", context => {
+    let busy = false;
+    const page = openTwitterMediaPage(context, {
+        snapshot: () => JSON.stringify({ phase: busy ? "正在下载" : "等待添加任务", detail: "", percent: -1, busy }),
+    });
+    const gif = page.element("gifQualityPicker");
+    const url = "https://x.com/example/status/123456789";
+    page.editLinks(url);
+    page.flushChanges();
+    const [first] = page.inspections.at(-1);
+    busy = true;
+    page.tick();
+    assert.equal(page.inspections.at(-1)[1], "");
+    page.mediaResult({ hasGif: true }, first);
+    assert.equal(gif.hidden, true);
+    busy = false;
+    page.tick();
+    page.flushChanges();
+    const [second, checkedUrl] = page.inspections.at(-1);
+    assert.notEqual(second, first);
+    assert.equal(checkedUrl, url);
+    page.mediaResult({ hasGif: true }, second);
+    assert.equal(gif.hidden, false);
+});
+
+test("X 图片和 GIF 画质可折叠选择，任务和页面草稿保留所选档位", context => {
+    const url = "https://x.com/example/status/123456789";
+    let draft = JSON.stringify({ url, options: { height: 0, outputMode: "video" } });
+    let busy = false;
+    const bridge = {
+        snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy }),
+        pageDraft: () => draft,
+        savePageDraft: value => { draft = value; },
+    };
+    const page = openTwitterMediaPage(context, bridge);
+    const picker = page.element("gifQualityPicker");
+    const summary = page.element("gifQualitySummary");
+    const choiceButtons = Array.from(picker.querySelectorAll("button"));
+    assert.equal(picker.parentElement, page.element("moreOptionsPicker"));
+    assert.equal(picker.hidden, true);
+    assert.equal(picker.open, false);
+    assert.equal(page.element("gifQualityValue").textContent, "标准", "旧草稿使用标准档");
+    assert.equal(page.element("imageQualityValue").textContent, "原图", "旧草稿使用原图");
+    assert.deepEqual(choiceButtons.map(button => [button.dataset.gifQuality, button.dataset.label]),
+        [["high", "高清"], ["standard", "标准"], ["light", "轻量"]]);
+    page.flushChanges();
+    page.element("start").click();
+    assert.deepEqual(page.downloads[0].slice(-2), ["standard", "original"], "识别中也可直接开始下载");
+    page.mediaResult({ hasGif: true, hasPhoto: true });
+    assert.equal(picker.hidden, false);
+    page.element("resolutionSummary").click();
+    page.element("moreOptionsSummary").click();
+    for (const button of [...choiceButtons].reverse()) {
+        summary.click();
+        assert.equal(picker.open, true);
+        button.click();
+        assert.equal(picker.open, false);
+        assert.equal(page.window.document.activeElement, summary);
+        assert.equal(picker.querySelector('[aria-pressed="true"]'), button);
+        assert.equal(page.element("gifQualityValue").textContent, button.dataset.label);
+        page.element("start").click();
+    }
+    assert.deepEqual(page.downloads.map(args => args.at(-2)), ["standard", "light", "standard", "high"]);
+    const photoPicker = page.element("imageQualityPicker");
+    const photoSummary = page.element("imageQualitySummary");
+    photoSummary.click();
+    assert.equal(photoPicker.open, true);
+    photoPicker.querySelector('[data-image-quality="light"]').click();
+    assert.equal(photoPicker.open, false);
+    assert.equal(page.window.document.activeElement, photoSummary);
+    page.element("start").click();
+    assert.deepEqual(page.downloads.at(-1).slice(-2), ["high", "light"]);
+    const { gifQuality, imageQuality } = JSON.parse(draft).options;
+    assert.deepEqual([gifQuality, imageQuality], ["high", "light"]);
+    assert.equal(page.element("moreOptionsValue").textContent, "GIF 高清 · 图片 轻量");
+    busy = true;
+    page.tick();
+    assert.ok(choiceButtons.every(button => button.disabled));
+    assert.ok(Array.from(photoPicker.querySelectorAll("button")).every(button => button.disabled));
+    busy = false;
+    const restored = openTwitterMediaPage(context, bridge);
+    assert.equal(restored.element("gifQualityValue").textContent, "高清");
+    assert.equal(restored.element("imageQualityValue").textContent, "轻量");
+    restored.element("start").click();
+    assert.deepEqual(restored.downloads[0].slice(-2), ["high", "light"], "识别前使用之前选中的档位");
+
+    restored.flushChanges();
+    restored.mediaResult({ hasGif: true, hasPhoto: true });
+    restored.element("gifQualityPicker").open = true;
+    restored.element("imageQualityPicker").open = true;
+    for (const value of ["", "https://youtu.be/jNQXAC9IVRw", "https://x.com/home"]) {
+        restored.editLinks(value);
+        assert.equal(restored.element("gifQualityPicker").hidden, true);
+        assert.equal(restored.element("gifQualityPicker").open, false);
+        assert.equal(restored.element("imageQualityPicker").hidden, true);
+        assert.equal(restored.element("imageQualityPicker").open, false);
+        assert.equal(restored.element("moreOptionsValue").textContent, "默认");
+    }
 });

@@ -2,7 +2,7 @@
 
 const workerBackground = typeof importScripts === "function";
 const MAX_REQUEST_LIFETIME = 120;
-const REQUEST_PATTERN = /^#(bilibili|youtube)\.([A-Za-z0-9_-]{22})\.([1-9]\d{0,11})\.([A-Za-z0-9_-]{43})$/;
+const REQUEST_PATTERN = /^#(bilibili|youtube|twitter)\.([A-Za-z0-9_-]{22})\.([1-9]\d{0,11})\.([A-Za-z0-9_-]{43})$/;
 const NETSCAPE_HEADER = "# Netscape HTTP Cookie File\n";
 const NO_CONTROLS = /^[^\x00-\x1f\x7f-\x9f]*$/;
 const VALID_NAME = /^[!#$%&'*+.^_\x60|~0-9a-zA-Z-]+$/;
@@ -11,6 +11,7 @@ const storage = extensionApi.storage.local;
 const MESSAGES = Object.freeze({
   missingPermission: "请在扩展中授权对应平台，再回下载工具重试。",
   noCookies: "当前浏览器没有可用的站点 Cookie。登录后回下载工具重试。",
+  noTwitterLogin: "当前浏览器没有可用的 Twitter/X 登录 Cookie。请在 x.com 登录后回下载工具重试。",
   permissionError: "浏览器无法检查站点授权。请在扩展中检查对应平台的授权状态。",
   storeError: "浏览器无法确定当前标签页的 Cookie 存储，请在普通标签页重试。",
   readError: "浏览器无法读取这个平台的 Cookie。请确认已在该浏览器登录并授权。",
@@ -66,9 +67,9 @@ function claimRequest(request, pairingCode) {
   return claim;
 }
 
-function cookieRow(cookie, domain) {
+function cookieRow(cookie, { domain, includeSubdomains }) {
   const host = cookie.domain.toLowerCase().replace(/^\./, "");
-  if ((host !== domain && !host.endsWith("." + domain)) ||
+  if ((host !== domain && !(includeSubdomains && host.endsWith("." + domain))) ||
       !host.split(".").every(label => /^[a-z0-9-]+$/.test(label)) ||
       cookie.partitionKey || cookie.firstPartyDomain) return null;
   const cookieDomain = (cookie.hostOnly ? "" : ".") + host;
@@ -110,24 +111,33 @@ async function chromiumCookieStore(tab) {
   return undefined;
 }
 
-async function readSiteCookies(filters, domain) {
+async function readSiteCookies(filters, site) {
   const cookies = await callExtensionApi(extensionApi.cookies, "getAll", filters);
   const records = [NETSCAPE_HEADER];
   let byteLength = utf8.encode(NETSCAPE_HEADER).length;
+  let hasLoginCookie = !site.loginCookie;
+  const now = nowSeconds();
   for (const cookie of cookies) {
-    const row = cookieRow(cookie, domain);
+    const row = cookieRow(cookie, site);
     if (!row) continue;
+    // Twitter/X login must be available to both x.com and api.x.com at their API paths.
+    if (cookie.name === site.loginCookie && !cookie.hostOnly && cookie.path === "/" &&
+        cookie.value.trim() && (cookie.session || cookie.expirationDate > now)) {
+      hasLoginCookie = true;
+    }
     byteLength += utf8.encode(row).length;
     if (byteLength > MAX_COOKIE_BYTES) throw new Error("Cookie file too large");
     records.push(row);
   }
+  if (!hasLoginCookie) return { body: "# prototype-error: no-cookies", message: MESSAGES.noTwitterLogin };
   return records.length === 1
     ? { body: "# prototype-error: no-cookies", message: MESSAGES.noCookies }
     : { body: records.join(""), message: "已传回下载工具，按返回键查看导入结果。" };
 }
 
 async function exportSiteCookies(platform, tab) {
-  const { origin, domain } = COOKIE_PLATFORMS[platform];
+  const site = COOKIE_PLATFORMS[platform];
+  const { origin, domain } = site;
   const browserError = "# prototype-error: browser-error";
   try {
     if (!await callExtensionApi(extensionApi.permissions, "contains", { origins: [origin] })) {
@@ -151,7 +161,7 @@ async function exportSiteCookies(platform, tab) {
     return { body: browserError, message: MESSAGES.storeError };
   }
   try {
-    return await readSiteCookies(filters, domain);
+    return await readSiteCookies(filters, site);
   } catch {
     return { body: browserError, message: MESSAGES.readError };
   }

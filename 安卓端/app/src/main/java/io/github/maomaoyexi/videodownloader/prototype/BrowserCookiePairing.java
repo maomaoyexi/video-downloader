@@ -1,7 +1,6 @@
 package io.github.maomaoyexi.videodownloader.prototype;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -15,14 +14,16 @@ import android.net.Uri;
 import android.os.PersistableBundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
-import android.widget.Toast;
 
 import io.github.maomaoyexi.videodownloader.prototype.PlatformCookies.Platform;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.IOException;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -35,37 +36,78 @@ final class BrowserCookiePairing {
     private static final String BROWSER = "paired_browser";
     private static final Uri BROWSER_PROBE_URL = Uri.parse("http://127.0.0.1:49152/cookie-bridge/v1/");
     private static final Uri FIREFOX_EXTENSION_URL = Uri.parse(
-            "https://addons.mozilla.org/firefox/downloads/file/5321554/8fe31cbd6916446d9b33-0.1.7.xpi");
+            "https://addons.mozilla.org/firefox/downloads/file/5324935/8fe31cbd6916446d9b33-1.0.0.xpi");
     private static final Uri CHROMIUM_EXTENSION_URL = Uri.parse(
-            "https://github.com/maomaoyexi/video-downloader/releases/tag/cookie-bridge-chromium-v0.1.6");
+            "https://github.com/maomaoyexi/video-downloader/releases/tag/cookie-bridge-chromium-v1.0.0");
 
     private final Activity activity;
     private final Context context;
+    private final WebView page;
     private final SharedPreferences preferences;
-    private AlertDialog dialog;
-    private boolean closed;
+    private volatile boolean closed;
 
     BrowserCookiePairing(Activity activity, WebView page) {
         this.activity = activity;
         this.context = activity.getApplicationContext();
+        this.page = page;
         this.preferences = context.getSharedPreferences("debug_cookie_bridge_ui", Context.MODE_PRIVATE);
         page.addJavascriptInterface(this, "BrowserCookiePrototype");
     }
 
     @JavascriptInterface
-    public void pair() {
-        activity.runOnUiThread(this::chooseBrowser);
+    public String browserChoices(String family) {
+        if (closed) return "[]";
+        JSONArray choices = new JSONArray();
+        PackageManager packageManager = context.getPackageManager();
+        try {
+            // Probe each candidate separately. Some Android builds only return the default handler
+            // for a generic VIEW query, and unrestricted queries may also contain non-browser apps.
+            for (Map.Entry<String, String> candidate : browserCandidates(family).entrySet()) {
+                String name = candidate.getKey();
+                ActivityInfo info = resolveBrowser(browserIntent(BROWSER_PROBE_URL, name));
+                if (info == null) continue;
+                String label = candidate.getValue();
+                if (label.isEmpty()) label = info.applicationInfo.loadLabel(packageManager).toString();
+                choices.put(new JSONObject().put("packageName", name).put("label", label));
+            }
+            return choices.toString();
+        } catch (JSONException error) {
+            return "[]";
+        }
     }
 
     @JavascriptInterface
-    public void showGuide() {
-        activity.runOnUiThread(this::showPairingGuide);
+    public void copyPairingCode(String family, String packageName, boolean rotate) {
+        activity.runOnUiThread(() -> {
+            if (!isPageOpen()) return;
+            if (BrowserCookieReceiver.current() != null) {
+                feedback("pair", "正在获取 Cookie，请稍后再配对。", true);
+                return;
+            }
+            if (!browserCandidates(family).containsKey(packageName)
+                    || resolveBrowser(browserIntent(BROWSER_PROBE_URL, packageName)) == null) {
+                feedback("pair", "所选浏览器不可用，请返回上一步重新选择。", true);
+                return;
+            }
+            copyCodeToClipboard(packageName, rotate);
+        });
+    }
+
+    @JavascriptInterface
+    public void openExtension(String family) {
+        activity.runOnUiThread(() -> {
+            if (!isPageOpen()) return;
+            if ("firefox".equals(family)) openFirefoxExtension();
+            if ("other".equals(family)) openChromiumExtension();
+        });
     }
 
     @JavascriptInterface
     public void fetch(String id) {
         Platform platform = Platform.fromId(id);
-        if (platform != null) activity.runOnUiThread(() -> openBrowser(platform));
+        if (platform != null) {
+            activity.runOnUiThread(() -> openBrowser(platform));
+        }
     }
 
     @JavascriptInterface
@@ -78,48 +120,8 @@ final class BrowserCookiePairing {
     public void cancel() {
         activity.runOnUiThread(() -> {
             BrowserCookieReceiver.Session session = BrowserCookieReceiver.current();
-            if (!closed && session != null) session.cancel();
+            if (isPageOpen() && session != null) session.cancel();
         });
-    }
-
-    private void chooseBrowser() {
-        if (closed || BrowserCookieReceiver.current() != null) return;
-        dialog = new AlertDialog.Builder(activity)
-                .setTitle("选择配对浏览器")
-                .setItems(new String[]{"Firefox", "其他浏览器（支持本地导入扩展）"}, (dialog, choice) -> {
-                    if (choice == 0) {
-                        chooseKnownBrowser(FIREFOX_BROWSERS, "Firefox");
-                    } else {
-                        chooseOtherBrowser();
-                    }
-                })
-                .setNegativeButton("取消", null)
-                .show();
-    }
-
-    private void showPairingGuide() {
-        if (closed) return;
-        AlertDialog guide = new AlertDialog.Builder(activity)
-                .setTitle("浏览器配对教程")
-                .setMessage("安装扩展\n"
-                        + "Firefox 安卓版 142 或以上\n"
-                        + "1. 点「用 Firefox 下载 XPI」，在 Firefox 中等 .xpi 文件下载完成。\n"
-                        + "2. 打开 Firefox 的「设置 → 关于 Firefox」，快速连续点 Firefox 图标 5 次。\n"
-                        + "3. 返回 Firefox 设置，点「从文件安装扩展」，选择刚下载的 .xpi 文件，再点「添加」。\n\n"
-                        + "其他浏览器：点「其他浏览器扩展」，从 GitHub 下载 Chromium 版 .zip 或 .crx，按浏览器支持的格式选一个。"
-                        + "在该浏览器的扩展管理中导入下载的文件。\n\n"
-                        + "配对并获取 Cookie\n"
-                        + "1. 返回「配对浏览器」，选择安装了扩展的浏览器，再点「复制配对码」。\n"
-                        + "2. 在浏览器的扩展菜单打开配对扩展，粘贴配对码并保存。授权要使用的站点，"
-                        + "并在该浏览器的普通标签页登录 B 站或 YouTube。\n"
-                        + "3. 回到 App，在对应平台点「获取 Cookie」。看到「已导入」后，开启该平台的「使用 Cookie」。")
-                .setPositiveButton("用 Firefox 下载 XPI", null)
-                .setNeutralButton("其他浏览器扩展", null)
-                .setNegativeButton("关闭", null)
-                .show();
-        guide.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> openFirefoxExtension());
-        guide.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> openChromiumExtension());
-        dialog = guide;
     }
 
     private void openFirefoxExtension() {
@@ -131,7 +133,7 @@ final class BrowserCookiePairing {
                 // Try the next Firefox channel.
             }
         }
-        show("请先安装 Firefox 安卓版 142 或以上，再试一次。");
+        feedback("guide", "请先安装 Firefox 安卓版 142 或以上，再试一次。", true);
     }
 
     private void openChromiumExtension() {
@@ -139,22 +141,21 @@ final class BrowserCookiePairing {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, CHROMIUM_EXTENSION_URL)
                     .addCategory(Intent.CATEGORY_BROWSABLE));
         } catch (ActivityNotFoundException | SecurityException error) {
-            show("无法打开 GitHub，请检查设备的浏览器设置。");
+            feedback("guide", "无法打开 GitHub，请检查设备的浏览器设置。", true);
         }
     }
 
-    private void chooseKnownBrowser(String[][] browsers, String familyName) {
+    private Map<String, String> browserCandidates(String family) {
         Map<String, String> candidates = new LinkedHashMap<>();
-        for (String[] browser : browsers) {
-            candidates.put(browser[0], browser[1]);
+        if ("firefox".equals(family)) {
+            for (String[] browser : FIREFOX_BROWSERS) {
+                candidates.put(browser[0], browser[1]);
+            }
+            return candidates;
         }
-        showBrowserChoices(candidates, "选择 " + familyName + " 版本",
-                "未找到可配对的 " + familyName + "，请先安装浏览器和配套扩展。", true);
-    }
+        if (!"other".equals(family)) return candidates;
 
-    private void chooseOtherBrowser() {
-        PackageManager packageManager = activity.getPackageManager();
-        Map<String, String> candidates = new LinkedHashMap<>();
+        PackageManager packageManager = context.getPackageManager();
         candidates.put("com.android.browser", "");
         candidates.put("com.mi.globalbrowser", "");
         Intent browserCategory = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER);
@@ -164,7 +165,7 @@ final class BrowserCookiePairing {
                 candidates.putIfAbsent(info.packageName, "");
             }
         }
-        showBrowserChoices(candidates, "选择已导入扩展的浏览器", "未找到可配对的其他浏览器。你仍可导入 cookies.txt。", false);
+        return candidates;
     }
 
     private static boolean isOtherBrowser(String packageName) {
@@ -175,39 +176,8 @@ final class BrowserCookiePairing {
                 && !packageName.equals("com.chrome.dev") && !packageName.equals("com.chrome.canary");
     }
 
-    private void showBrowserChoices(Map<String, String> candidates, String title, String emptyMessage, boolean skipSingleChoice) {
-        PackageManager packageManager = activity.getPackageManager();
-        // Probe each app separately. Some Android builds only return the default handler for
-        // a generic VIEW query, while an unrestricted result also contains non-browser apps.
-        List<String> packages = new ArrayList<>();
-        List<CharSequence> labels = new ArrayList<>();
-        for (Map.Entry<String, String> candidate : candidates.entrySet()) {
-            String name = candidate.getKey();
-            ActivityInfo info = resolveBrowser(browserIntent(BROWSER_PROBE_URL, name));
-            if (info == null) continue;
-            packages.add(name);
-            CharSequence label = candidate.getValue();
-            if (label.length() == 0) label = info.applicationInfo.loadLabel(packageManager);
-            labels.add(label);
-        }
-        if (packages.isEmpty()) {
-            show(emptyMessage);
-            return;
-        }
-        if (skipSingleChoice && packages.size() == 1) {
-            showPairing(packages.get(0), labels.get(0));
-            return;
-        }
-        dialog = new AlertDialog.Builder(activity)
-                .setTitle(title)
-                .setItems(labels.toArray(new CharSequence[0]), (dialog, choice) ->
-                        showPairing(packages.get(choice), labels.get(choice)))
-                .setNegativeButton("取消", null)
-                .show();
-    }
-
     private ActivityInfo resolveBrowser(Intent intent) {
-        PackageManager packages = activity.getPackageManager();
+        PackageManager packages = context.getPackageManager();
         for (ResolveInfo match : packages.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)) {
             ActivityInfo info = match.activityInfo;
             if (info != null && info.exported && intent.getPackage().equals(info.packageName)) return info;
@@ -221,18 +191,7 @@ final class BrowserCookiePairing {
                 .setPackage(browser);
     }
 
-    private void showPairing(String browser, CharSequence label) {
-        dialog = new AlertDialog.Builder(activity)
-                .setTitle("配对 " + label)
-                .setMessage("自动回填需要浏览器支持安装和运行配套扩展。复制配对码，在扩展中粘贴并授权站点。"
-                        + "\n\n重置配对码后，之前配对过的扩展需要重新配对。")
-                .setPositiveButton("复制配对码", (dialog, which) -> copyPairingCode(browser, false))
-                .setNeutralButton("重置并复制", (dialog, which) -> copyPairingCode(browser, true))
-                .setNegativeButton("取消", null)
-                .show();
-    }
-
-    private void copyPairingCode(String browser, boolean rotate) {
+    private void copyCodeToClipboard(String browser, boolean rotate) {
         try {
             ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
             if (clipboard == null) throw new IllegalStateException();
@@ -243,22 +202,19 @@ final class BrowserCookiePairing {
             clip.getDescription().setExtras(extras);
             clipboard.setPrimaryClip(clip);
             preferences.edit().putString(BROWSER, browser).apply();
-            show("配对码已复制，请在浏览器扩展中粘贴。");
-        } catch (IllegalStateException error) {
-            show("无法生成或复制配对码，请重试。");
+            feedback("pair", "配对码已复制，请在浏览器扩展中粘贴。", false);
+        } catch (IllegalStateException | SecurityException error) {
+            feedback("pair", "无法生成或复制配对码，请重试。", true);
         }
     }
 
     private void openBrowser(Platform platform) {
-        if (closed || BrowserCookieReceiver.current() != null) return;
+        if (!isPageOpen() || BrowserCookieReceiver.current() != null) return;
         String browser = preferences.getString(BROWSER, "");
-        if (browser.isEmpty()) {
-            chooseBrowser();
-            return;
-        }
-        if (resolveBrowser(browserIntent(BROWSER_PROBE_URL, browser)) == null) {
-            show("已配对的浏览器不可用或无法打开本机回填页，请重新选择。");
-            chooseBrowser();
+        if (browser.isEmpty() || resolveBrowser(browserIntent(BROWSER_PROBE_URL, browser)) == null) {
+            String message = browser.isEmpty() ? "请先配对已安装扩展的浏览器。"
+                    : "已配对的浏览器不可用或无法打开本机回填页，请重新选择。";
+            dispatch("browser-cookie-pair", new JSONObject(Collections.singletonMap("message", message)));
             return;
         }
 
@@ -280,12 +236,26 @@ final class BrowserCookiePairing {
         }
     }
 
-    private void show(String message) {
-        Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+    private void feedback(String action, String message, boolean error) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("action", action);
+        detail.put("message", message);
+        detail.put("error", error);
+        dispatch("browser-cookie-feedback", new JSONObject(detail));
+    }
+
+    private void dispatch(String event, JSONObject detail) {
+        if (!isPageOpen()) return;
+        String json = detail.toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+        page.evaluateJavascript("window.dispatchEvent(new CustomEvent(" + JSONObject.quote(event)
+                + ", {detail:" + json + "}))", null);
+    }
+
+    private boolean isPageOpen() {
+        return !closed && !activity.isFinishing() && !activity.isDestroyed();
     }
 
     void close() {
         closed = true;
-        if (dialog != null) dialog.dismiss();
     }
 }

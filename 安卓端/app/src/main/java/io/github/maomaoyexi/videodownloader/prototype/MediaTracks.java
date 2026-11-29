@@ -54,6 +54,31 @@ final class MediaTracks {
         }
     }
 
+    enum GifQuality {
+        LIGHT("light", 360, 8, 128),
+        STANDARD("standard", 480, 10, 192),
+        HIGH("high", 720, 15, 256);
+
+        final String id;
+        final int maxSide;
+        final int framesPerSecond;
+        final int maxColors;
+
+        GifQuality(String id, int maxSide, int framesPerSecond, int maxColors) {
+            this.id = id;
+            this.maxSide = maxSide;
+            this.framesPerSecond = framesPerSecond;
+            this.maxColors = maxColors;
+        }
+
+        static GifQuality fromId(String id) {
+            for (GifQuality quality : values()) {
+                if (quality.id.equals(id)) return quality;
+            }
+            return null;
+        }
+    }
+
     static final class Tracks {
         final boolean hasVideo;
         final boolean hasAudio;
@@ -128,6 +153,18 @@ final class MediaTracks {
             throws IOException, InterruptedException {
         List<String> options = Arrays.asList("-map", "0:V:0", "-c:v", "copy", "-f", "mp4");
         return convert(context, input, output, options, false, VIDEO_ERROR, cancellation);
+    }
+
+    static void animatedGif(Context context, File input, File output, GifQuality quality, Cancellation cancellation)
+            throws IOException, InterruptedException {
+        String filter = "fps=" + quality.framesPerSecond
+                + ",scale=w='min(" + quality.maxSide + ",iw)':h='min(" + quality.maxSide
+                + ",ih)':force_original_aspect_ratio=decrease"
+                + ",split[frames][colors];[colors]palettegen=stats_mode=single:max_colors=" + quality.maxColors
+                + "[palette];[frames][palette]paletteuse=new=1";
+        List<String> options = Arrays.asList("-map", "0:V:0", "-an", "-filter_complex_threads", "1",
+                "-vf", filter, "-loop", "0", "-f", "gif");
+        convert(context, input, output, options, false, "无法生成 Twitter/X GIF。", cancellation);
     }
 
     private static Tracks convert(Context context, File input, File output, List<String> options,
