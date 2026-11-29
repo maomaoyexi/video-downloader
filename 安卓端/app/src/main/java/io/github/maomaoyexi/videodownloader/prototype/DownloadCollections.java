@@ -66,6 +66,17 @@ final class DownloadCollections {
                 .put("truncated", source.length() > MAX_ENTRIES || result.optInt("playlist_count") > MAX_ENTRIES);
     }
 
+    static JSONObject twitterAttachments(JSONObject result) throws JSONException {
+        JSONArray entries = result.getJSONArray("entries");
+        // Keep an explicit selection if only a later attachment is usable.
+        if (entries.length() == 0 || (entries.length() == 1 && entries.getJSONObject(0).getInt("ordinal") == 1)) {
+            return state("single", "");
+        }
+        return new JSONObject().put("status", "ready")
+                .put("title", title(result, "Twitter/X 帖子"))
+                .put("entries", entries);
+    }
+
     static void loadBilibiliPartTitles(String videoId, JSONArray entries, String proxyUrl) {
         if (entries == null || !BILIBILI_ID.matcher(videoId).matches()) return;
         for (int index = 0; index < entries.length(); index++) {

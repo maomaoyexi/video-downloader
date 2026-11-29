@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 
 final class DownloadDestination {
     private static final Object SETTINGS_LOCK = new Object();
@@ -127,7 +128,7 @@ final class DownloadDestination {
         final List<DownloadHistory.Identity> identities;
         private final SafOutputJournal journal;
 
-        private Saved(Uri directory, List<Uri> files, List<DownloadHistory.Identity> identities, SafOutputJournal journal) {
+        Saved(Uri directory, List<Uri> files, List<DownloadHistory.Identity> identities, SafOutputJournal journal) {
             this.directory = directory;
             this.files = Collections.unmodifiableList(files);
             this.identities = Collections.unmodifiableList(identities);
@@ -291,6 +292,8 @@ final class DownloadDestination {
             String folder;
             switch (outputMode == null ? "" : outputMode) {
                 case "image": folder = "图片"; break;
+                case "cover": folder = "封面"; break;
+                case "subtitle": folder = "字幕"; break;
                 case "audio": folder = "仅音频"; break;
                 case "video-and-audio": folder = "有声视频与独立音频"; break;
                 case "silent-video-and-audio": folder = "无声视频与独立音频"; break;
@@ -445,7 +448,6 @@ final class DownloadDestination {
 
         ContentResolver resolver = context.getContentResolver();
         SafOutputJournal journal = null;
-        boolean committed = false;
         try {
             Uri directory = treeDocument(tree);
             for (String folder : folders) {
@@ -487,9 +489,9 @@ final class DownloadDestination {
             List<String> saveNames = journal.availableNames(resolver, outputs);
             checkCanceled.run();
             commit.run();
-            List<Uri> files = new ArrayList<>(outputs.size());
-            List<DownloadHistory.Identity> identities = new ArrayList<>(outputs.size());
             for (int i = 0; i < outputs.size(); i++) {
+                Output output = outputs.get(i);
+                journal.prepareRename(resolver, staged.get(i), saveNames.get(i), output.mimeType, lengths.get(i), hashes.get(i));
                 Uri finalDocument;
                 try {
                     finalDocument = DocumentsContract.renameDocument(resolver, staged.get(i), saveNames.get(i));
@@ -497,25 +499,27 @@ final class DownloadDestination {
                     throw new SaveError("所选目录不支持重命名文件，请选择其他目录。", error);
                 }
                 if (!tree.equals(documentTree(finalDocument)) || directory.equals(finalDocument)
-                        || files.contains(finalDocument)) throw new SaveError(SAVE_FAILURE);
-                Output output = outputs.get(i);
+                        || journal.isPublished(finalDocument)) throw new SaveError(SAVE_FAILURE);
                 String name = journal.publishedName(resolver, finalDocument, i, saveNames.get(i), lengths.get(i));
                 DownloadHistory.Identity identity = DownloadHistory.identity(context, finalDocument, hashes.get(i), lengths.get(i));
                 journal.published(finalDocument, name, output.mimeType, identity);
-                files.add(finalDocument);
-                identities.add(identity);
             }
-            committed = true;
-            return new Saved(directory, files, identities, journal);
-        } catch (SecurityException error) {
-            throw new SaveError(LOST_PERMISSION, error);
-        } catch (IllegalArgumentException | UnsupportedOperationException error) {
-            throw new SaveError(SAVE_FAILURE, error);
+            return journal.saved();
+        } catch (IOException | RuntimeException error) {
+            int recovered = journal == null ? 0 : journal.recoverFailedSave(context);
+            if (error instanceof CancellationException) throw (CancellationException) error;
+            if (recovered == outputs.size()) return journal.saved();
+            if (recovered > 0) {
+                throw new SaveError("已保存 " + recovered + " 个文件，可在下载历史查看。"
+                        + "其余文件未能确认保存，请检查目录权限和剩余空间。", error);
+            }
+            if (error instanceof SecurityException) throw new SaveError(LOST_PERMISSION, error);
+            if (error instanceof IllegalArgumentException || error instanceof UnsupportedOperationException) {
+                throw new SaveError(SAVE_FAILURE, error);
+            }
+            throw error;
         } finally {
-            if (journal != null) {
-                if (!committed) journal.rollback(context);
-                journal.close();
-            }
+            if (journal != null) journal.close();
         }
     }
 

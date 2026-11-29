@@ -1,10 +1,10 @@
 # 多平台视频下载工具 · 安卓端
 
-![Version](https://img.shields.io/badge/Android-v1.3.0-purple) ![Platform](https://img.shields.io/badge/platform-Android%2010%2B%20ARM64-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+![Version](https://img.shields.io/badge/Android-v1.4.0-purple) ![Platform](https://img.shields.io/badge/platform-Android%2010%2B%20ARM64-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 面向 Android 10 及以上 ARM64 设备的下载工具。可下载哔哩哔哩和 YouTube 视频、Twitter/X 帖子视频、图片和 GIF，并支持批量队列和 FANBOX 公开单帖归档。
 
-**[下载安卓 APK](https://github.com/maomaoyexi/video-downloader/releases/download/android-v1.3.0/video-downloader-android-1.3.0-arm64-v8a.apk)** · **[安卓发布说明与校验](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.3.0)** · **[Windows 版](https://github.com/maomaoyexi/video-downloader#readme)**
+**[下载安卓 APK](https://github.com/maomaoyexi/video-downloader/releases/download/android-v1.4.0/video-downloader-android-1.4.0-arm64-v8a.apk)** · **[安卓发布说明与校验](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.4.0)** · **[Windows 版](https://github.com/maomaoyexi/video-downloader#readme)**
 
 [下载安装](#下载安装) · [支持平台](#支持平台) · [功能与使用](#功能与使用) · [源码构建](#源码构建) · [使用注意](#使用注意) · [文档](#文档) · [作者与贡献者](#作者与贡献者)
 
@@ -12,9 +12,9 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `video-downloader-android-1.3.0-arm64-v8a.apk` | ARM64 正式安装包 |
-| `video-downloader-android-1.3.0-arm64-v8a-corresponding-source.zip` | 正式 APK 对应源码 |
-| `SHA256SUMS.txt` | 发布附件校验值 |
+| [video-downloader-android-1.4.0-arm64-v8a.apk](https://github.com/maomaoyexi/video-downloader/releases/download/android-v1.4.0/video-downloader-android-1.4.0-arm64-v8a.apk) | ARM64 正式安装包 |
+| [video-downloader-android-1.4.0-arm64-v8a-corresponding-source.zip](https://github.com/maomaoyexi/video-downloader/releases/download/android-v1.4.0/video-downloader-android-1.4.0-arm64-v8a-corresponding-source.zip) | 正式 APK 对应源码 |
+| [SHA256SUMS.txt](https://github.com/maomaoyexi/video-downloader/releases/download/android-v1.4.0/SHA256SUMS.txt) | 发布附件校验值 |
 
 1. 从发布页下载 APK，用系统安装器安装。
 2. 首次打开时，把「使用与免责协议」滑到底，点「我已阅读并确认」。
@@ -70,17 +70,22 @@
 | 无声视频 + 独立音频 | 无声 MP4 和独立音频 |
 
 - 在「下载选项」选择画质。「更多选项」提供编码偏好、音频格式、字幕和封面。独立音频可选 M4A（默认）、MP3、FLAC、Opus 或 WAV。
-- 开启「同时下载字幕」后，单条链接可搜索语言，勾选人工、自动生成或自动翻译字幕，也可跳过。批量任务保存可用的人工字幕。只输出音频时也可保存独立 SRT 字幕。封面以图片保存。
+- 在「下载选项 → 更多选项」展开「字幕」或「封面」，选择「关闭」「随任务下载」或「仅下载」。字幕随任务下载时，单条链接可按语言选人工、自动生成或自动翻译字幕，也可跳过。批量任务保存可用的人工字幕。只输出音频时也可保存 SRT 字幕。封面以图片保存。
+- 在「封面」选「仅下载」，再点「开始下载封面」。多 P 视频可选分集，Twitter/X 多视频帖可勾选对应视频。
+- 在「字幕」选「仅下载」，再点「开始下载字幕」，可从单条 B 站或 YouTube 视频选取多条字幕并保存为 SRT。B 站多 P 视频先选一个分集，再选字幕。
+- 如果提示 B 站要求登录才能读取字幕，请先在浏览器登录并确认播放器能打开 CC 字幕，再到「设置 → 平台 Cookie」获取或导入 B 站 Cookie 并开启 B 站开关。已开启仍提示登录时，请重新登录并更新 B 站 Cookie。
+- 「仅下载」一次只保存一种附件，画质、音画输出等选项会暂时隐藏。把当前「仅下载」改为「关闭」或「随任务下载」即可恢复普通下载选项。单独保存的封面和字幕沿用当前下载目录及分类方式，可在历史中定位和删除。
 - Twitter/X 帖子可随任务保存视频封面，暂未接入字幕下载和断点续传。
-- 进度卡显示当前传输速度和可用的预计剩余时间。单条任务同时输出视频、独立音频和字幕时，按「1/3 · 视频」「2/3 · 独立音频」「3/3 · 字幕」提示。封面另计一项。
+- 下载时，「停止下载」会替换「开始下载」，批量任务显示「停止队列」。按钮正下方的下载卡片始终显示，下载中可直接查看当前阶段、进度、速度和预计剩余时间。单条任务同时输出视频、独立音频和字幕时，按「1/3 · 视频」「2/3 · 独立音频」「3/3 · 字幕」提示。封面另计一项。完成后可在卡片中播放或打开文件位置。
 
-### Twitter/X 图片和 GIF
+### Twitter/X 附件
 
-- 粘贴帖子链接后，应用可保存帖中的图片和 GIF。多视频帖子默认下载第一段普通视频。要取指定附件，可粘贴含 `/photo/N` 或 `/video/N` 的链接。
-- 粘贴完整链接后会立即联网识别附件。成功识别的结果在当前页面可复用 10 分钟，更换代理或生效的 Twitter/X Cookie 后重新识别。
-- 识别到图片时，「下载选项 → 更多选项」会显示「图片画质」。原图（默认）保留原始尺寸，标准和轻量按比例缩小，长边分别最多为 1280 和 720 像素。小图保留原始尺寸。
-- 识别到 GIF 时，同一位置会显示「GIF 画质」。从左到右是高清（长边最多 720 像素、15 fps）、标准（480 像素、10 fps，默认）和轻量（360 像素、8 fps）。三档都保留完整时长，保存为 `.gif` 动图。
-- 混合帖子可分别选择图片画质和 GIF 画质，并按「音画输出」处理普通视频。识别期间可直接开始下载，使用当前档位。图片和 GIF 使用当前保存位置与分类方式。
+- 单独提交一条含多个常规附件的帖子链接时，可按帖子顺序勾选视频、图片和 GIF，也可全选后加入下载队列。帖子卡片内的媒体暂不支持逐项选择。带 `/photo/N` 或 `/video/N` 的链接会直接下载指定附件。
+- 批量提交帖子链接时，每帖保存可用的图片和 GIF，以及第一段普通视频。要批量下载指定视频，可提交各自的 `/video/N` 链接。
+- 在「下载选项 → X 下载设置」可提前设置「图片画质」和「GIF 画质」，粘贴链接前也能调整。点「开始下载」后读取帖子附件。
+- 图片选原图（默认）保留原始尺寸。选标准或轻量时按比例缩小，长边分别最多为 1280 和 720 像素。小图保留原始尺寸。
+- GIF 从左到右是高清（长边最多 720 像素、15 fps）、标准（480 像素、10 fps，默认）和轻量（360 像素、8 fps）。三档都保留完整时长，保存为 `.gif` 动图。
+- 混合帖子中的图片和 GIF 各用所选档位，普通视频按「音画输出」处理。图片和 GIF 使用当前保存位置与分类方式。
 
 ### 历史与文件位置
 
@@ -114,7 +119,7 @@
 
 ### 构建与签名正式包
 
-运行 `gradle :app:assembleRelease`，未签名包位于 `app/build/outputs/apk/release/app-release-unsigned.apk`。正式应用 ID 为 `io.github.maomaoyexi.videodownloader`，本版为 `1.3.0`（`versionCode 10`）。试用版使用 ID `io.github.maomaoyexi.videodownloader.prototype`，显示版本为 `0.1.3`。
+运行 `gradle :app:assembleRelease`，未签名包位于 `app/build/outputs/apk/release/app-release-unsigned.apk`。正式应用 ID 为 `io.github.maomaoyexi.videodownloader`，当前源码默认构建 `1.4.0`（`versionCode 11`）。试用版使用 ID `io.github.maomaoyexi.videodownloader.prototype`，显示版本为 `0.1.3`。
 
 正式升级包沿用正式版签名证书，并递增 `versionCode`。使用 Build Tools 的 `apksigner` 签名和校验，在本机交互式输入口令。
 
@@ -143,7 +148,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath '签名后.apk'
 
 | 文档 | 内容 |
 | --- | --- |
-| [安卓 1.3.0 发布页](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.3.0) | APK、对应源码、校验文件与版本说明 |
+| [安卓 1.4.0 发布页](https://github.com/maomaoyexi/video-downloader/releases/tag/android-v1.4.0) | APK、对应源码、校验文件与版本说明 |
 | [ARM64 运行库构建](native-runtime/README.md) | 构建环境、输入和校验流程 |
 | [第三方组件声明](THIRD_PARTY_NOTICES.md) | 组件版本、对应源码与许可证 |
 

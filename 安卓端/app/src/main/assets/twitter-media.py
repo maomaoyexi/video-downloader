@@ -36,6 +36,17 @@ def media_list(status):
     return media if isinstance(media, list) else []
 
 
+def post_media(status):
+    return media_list(status) or media_list(dict_value(status.get("quoted_status")))
+
+
+def media_positions(media, ordinal):
+    # X's explicit attachment URLs count positions across media types.
+    if ordinal is None:
+        return enumerate(media, 1)
+    return [(ordinal, media[ordinal - 1])] if ordinal <= len(media) else []
+
+
 def card_media(status):
     card = dict_value(status.get("card"))
     name = text_value(card.get("name")).split(":")[-1]
@@ -156,16 +167,11 @@ def save_media(open_url, url, kind, work, index, limit, rate_limit_kib):
 
 
 def select_media(status, selection, ordinal):
-    media = media_list(status)
-    if not media:
-        media = media_list(dict_value(status.get("quoted_status")))
+    media = post_media(status)
     video_card, card_attachments = card_media(status) if ordinal is None else (False, ())
-    if ordinal is not None:
-        candidates = [(ordinal, media[ordinal - 1])] if ordinal <= len(media) else []
-    else:
-        candidates = list(enumerate(media, 1))
-        candidates.extend(
-            enumerate((item for item in card_attachments if item.get("type") == "photo"), len(media) + 1))
+    candidates = list(media_positions(media, ordinal))
+    candidates.extend(
+        enumerate((item for item in card_attachments if item.get("type") == "photo"), len(media) + 1))
     attachments = []
     video = False
     video_index = None
@@ -194,26 +200,68 @@ def select_media(status, selection, ordinal):
     return attachments, video or (video_card and not gif_before_video), video_index
 
 
-def probe_attachments(attachments):
+def attachment_kind(kind, url):
+    if kind == "photo":
+        parsed = urlsplit(url)
+        if parsed.path.lower().endswith(".gif") or "format=gif" in parsed.query.split("&"):
+            return "gif"
+    return kind
+
+
+def has_video_source(media):
+    variants = dict_value(media.get("video_info")).get("variants")
+    return isinstance(variants, list) and any(
+        text_value(dict_value(variant).get("url")).startswith(("https://", "http://"))
+        for variant in variants
+    )
+
+
+def attachment_catalog(status, post_id, post_url, selection, ordinal, attachments):
     sources = ((kind, url) for _, kind, url in attachments if url)
-    kinds = set()
-    for kind, url in islice(sources, MAX_ATTACHMENTS):
-        if kind == "photo":
-            parsed = urlsplit(url)
-            if parsed.path.lower().endswith(".gif") or "format=gif" in parsed.query.split("&"):
-                kind = "gif"
-        kinds.add(kind)
-    return {"hasGif": "gif" in kinds, "hasPhoto": "photo" in kinds}
+    kinds = {attachment_kind(kind, url) for kind, url in islice(sources, MAX_ATTACHMENTS)}
+    titles = {"video": "视频", "photo": "图片", "gif": "GIF"}
+    entries = []
+    for index, raw in media_positions(post_media(status), ordinal):
+        if index > 999:
+            break
+        media = dict_value(raw)
+        media_type = media.get("type")
+        if media_type == "video" and selection != "photo" and has_video_source(media):
+            kind, path_segment = "video", "video"
+        elif media_type == "animated_gif" and media_url(media, "gif"):
+            kind, path_segment = "gif", "video"
+        elif media_type == "photo" and selection != "video":
+            url = media_url(media, "photo")
+            if not url:
+                continue
+            kind, path_segment = attachment_kind("photo", url), "photo"
+        else:
+            continue
+        entries.append({
+            "ordinal": index, "kind": kind, "title": titles[kind],
+            "url": f"{post_url}/{path_segment}/{index}",
+        })
+    video_url = next((entry["url"] for entry in entries if entry["kind"] == "video"), None)
+    if video_url is None and ordinal is None and card_media(status)[0] and "gif" not in kinds:
+        video_url = post_url
+    return {
+        "title": post_title(status, post_id), "entries": entries,
+        "hasGif": "gif" in kinds, "hasPhoto": "photo" in kinds,
+        "coverVideoUrl": video_url or "",
+    }
+
+
+def post_title(status, post_id):
+    title = text_value(status.get("full_text")) or text_value(status.get("text"))
+    title = re.sub(r"https?://t\.co/[A-Za-z0-9]+", "", title)
+    return " ".join(title.split())[:160] or f"Twitter/X {post_id}"
 
 
 def collect_attachments(status, post_id, selected, open_url, work, rate_limit_kib, request_error):
     attachments, video, video_index = selected
     user = dict_value(status.get("user"))
     author = (text_value(user.get("name")) or text_value(user.get("screen_name")))[:120]
-    title = text_value(status.get("full_text")) or text_value(status.get("text"))
-    title = re.sub(r"https?://t\.co/[A-Za-z0-9]+", "", title)
-    title = " ".join(title.split())[:160] or f"Twitter/X {post_id}"
-    result = {"title": title, "author": author, "files": [], "video": video, "skipped": 0}
+    result = {"title": post_title(status, post_id), "author": author, "files": [], "video": video, "skipped": 0}
     if video_index is not None:
         result["videoIndex"] = video_index
     available = MAX_TOTAL_SIZE
@@ -266,7 +314,8 @@ def main(argv):
     match = POST_PATH.fullmatch(parsed.path)
     if parsed.scheme != "https" or parsed.netloc != "x.com" or not match:
         return 2
-    post_id, selection, ordinal = match.groups()
+    post_id, selection, index = match.groups()
+    ordinal = int(index) if index else None
     sys.path.insert(0, archive)
     from yt_dlp import YoutubeDL
     from yt_dlp.extractor.twitter import TwitterIE
@@ -311,9 +360,10 @@ def main(argv):
             extractor = TwitterIE(ydl)
             extractor.initialize()
             status = extractor._extract_status(post_id)
-            selected = select_media(status, selection, int(ordinal) if ordinal else None)
+            selected = select_media(status, selection, ordinal)
             if action == "probe":
-                result = probe_attachments(selected[0])
+                post_url = f"https://x.com{parsed.path[:match.end(1)]}"
+                result = attachment_catalog(status, post_id, post_url, selection, ordinal, selected[0])
             else:
                 with closing(ydl.build_request_director([MediaRH])) as media_requests:
                     result = collect_attachments(

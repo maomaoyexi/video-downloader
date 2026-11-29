@@ -67,7 +67,7 @@ textarea:disabled{color:var(--fg3)}
 .download-primary-options>details>summary>span:first-child{grid-column:1;grid-row:1}
 .download-primary-options>details>summary::after{grid-column:2;grid-row:1 / span 2;align-self:center}
 .download-primary-options .download-option-value{grid-column:1;grid-row:2;margin-left:0;overflow:hidden;text-align:left;text-overflow:ellipsis;white-space:nowrap}
-.output-mode,.audio-format,.quality-limit,.more-options,.video-codec,.gif-quality,.image-quality{margin-top:8px}
+.output-mode,.audio-format,.quality-limit,.more-options,.video-codec,.twitter-options,.gif-quality,.image-quality{margin-top:8px}
 .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:8px;padding:4px;background:var(--surface2);border-radius:16px}
 .output-mode .choices{grid-template-columns:minmax(0,1fr)}
 .output-mode .choice{justify-content:flex-start;padding:6px 8px;white-space:normal;text-align:left}
@@ -76,7 +76,7 @@ textarea:disabled{color:var(--fg3)}
 .video-codec .choices{grid-template-columns:repeat(4,minmax(0,1fr))}
 .gif-quality .choice,.image-quality .choice{flex-direction:column;gap:2px;white-space:normal}
 .media-quality-spec{font-size:11px;font-weight:400}
-.output-options{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;margin-top:8px}
+.output-options{display:grid;gap:8px;margin-top:8px}
 .proxy-fields label{min-width:0;font-size:13px;color:var(--fg2)}
 .text-input{width:100%;min-width:0;min-height:44px;padding:0 9px;border:1px solid var(--line2);border-radius:var(--radius);background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:var(--radius);background:var(--surface);color:var(--fg);font-size:14px;font-weight:550;white-space:nowrap;cursor:pointer}
@@ -88,7 +88,9 @@ textarea:disabled{color:var(--fg3)}
 .choice,.choice:disabled{min-width:0;padding:0 2px;border-color:transparent;border-radius:12px;background:transparent;font-size:13px}
 .choice{color:var(--fg2)}
 .choice[aria-pressed=true]{border-color:var(--line2);background:var(--surface);font-weight:650}
-.download-action{display:flex;width:100%;min-height:48px;margin-top:16px}
+.download-activity{margin-top:16px}
+.download-activity>.card{margin-top:8px}
+.download-action{display:flex;width:100%;min-height:48px}
 #cancel:not(:disabled){border-color:var(--err);color:var(--err)}
 .note{margin-top:8px;color:var(--err);font-size:13px;overflow-wrap:anywhere}
 .note:empty{display:none}
@@ -236,8 +238,9 @@ body.preview .demo{display:flex}
 .task-position>p{margin-top:4px}
 #mediaPosition{color:var(--fg2)}
 #eta{margin-top:6px;text-align:right;font-variant-numeric:tabular-nums}
-.batch-details{margin-top:12px;border-top:1px solid var(--line)}
-.batch-details summary{line-height:44px;color:var(--fg2);cursor:pointer}
+#skipCurrent{display:flex;margin-top:10px;margin-inline-start:auto}
+.batch-details{margin-top:10px;border-top:1px solid var(--line)}
+.batch-details>summary{min-height:44px;padding-block:10px;color:var(--fg2);cursor:pointer}
 .batch-list{max-height:207px;margin:0;padding:0 4px 0 24px;overflow-y:auto;overscroll-behavior:contain}
 .batch-list li{padding:7px 0}
 .batch-list li+li{border-top:1px solid var(--line)}
@@ -258,7 +261,6 @@ body.preview .demo{display:flex}
 .detail{margin-top:6px;color:var(--fg2);font-size:13px;overflow-wrap:anywhere}
 .video-actions{display:flex;flex-wrap:wrap;gap:8px}
 #taskActions{margin-top:12px}
-#skipCurrent{margin-top:12px}
 .collection-dialog,.subtitle-dialog,.agreement-dialog,.history-delete-dialog,.quality-dialog,.browser-cookie-dialog{width:min(480px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;color:var(--fg)}
 .collection-dialog[open],.subtitle-dialog[open],.agreement-dialog[open],.history-delete-dialog[open],.quality-dialog[open],.browser-cookie-dialog[open]{display:flex;flex-direction:column}
 .collection-dialog::backdrop,.subtitle-dialog::backdrop,.agreement-dialog::backdrop,.history-delete-dialog::backdrop,.quality-dialog::backdrop,.browser-cookie-dialog::backdrop{background:#16161a66}
@@ -353,8 +355,7 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
           <button class="btn" type="button" id="paste">粘贴</button>
         </div>
       </div>
-      <textarea id="url" rows="3" inputmode="url" enterkeyhint="enter" placeholder="每行一个链接，最多 20 条" autocomplete="off" spellcheck="false" aria-describedby="platformHint twitterMediaNote formNote"></textarea>
-      <p class="hint feedback" id="twitterMediaNote" role="status"></p>
+      <textarea id="url" rows="3" inputmode="url" enterkeyhint="enter" placeholder="每行一个链接，最多 20 条" autocomplete="off" spellcheck="false" aria-describedby="platformHint formNote attachmentNote"></textarea>
       <div class="platforms">
         <span class="chip" id="youtubeChip" aria-current="false"><span class="dot youtube" aria-hidden="true"></span>YouTube</span>
         <span class="chip" id="biliChip" aria-current="false"><span class="dot bili" aria-hidden="true"></span>Bilibili</span>
@@ -364,8 +365,37 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
       <p id="platformHint" aria-live="polite">自动识别 YouTube、哔哩哔哩和 Twitter/X 链接</p>
       <p class="hint feedback" id="linksImportNote" role="status"></p>
       <p class="note" id="formNote" role="status"></p>
-      <button class="btn primary download-action" type="submit" id="start">开始下载</button>
-      <button class="btn download-action" type="button" id="cancel" hidden disabled>停止下载</button>
+      <p class="note" id="attachmentNote" role="status"></p>
+      <div class="download-activity" id="downloadActivity">
+        <button class="btn primary download-action" type="submit" id="start">开始下载</button>
+        <button class="btn download-action" type="button" id="cancel" hidden disabled>停止下载</button>
+        <section class="card" id="task" aria-labelledby="phase">
+          <div class="taskhead">
+            <span class="dot" id="statusDot" aria-hidden="true"></span><h2 id="phase" aria-live="polite">等待添加任务</h2>
+            <div class="task-metrics"><span id="speed" hidden></span><span id="percent" hidden></span></div>
+          </div>
+          <div class="task-position">
+            <p class="hint" id="batchPosition" hidden></p>
+            <p class="hint" id="mediaPosition" role="status" hidden></p>
+          </div>
+          <p class="detail" id="detail" aria-live="polite" hidden></p>
+          <p class="detail" id="downloadNotice" role="status" hidden></p>
+          <p class="detail" id="batchSummary" role="status" hidden></p>
+          <progress id="progress" aria-label="下载进度" max="100" value="0" hidden></progress>
+          <p class="hint" id="eta" hidden></p>
+          <button type="button" class="btn" id="skipCurrent" hidden>跳过当前条</button>
+          <div class="video-actions" id="taskActions" hidden>
+            <button type="button" class="btn" id="playVideo" hidden>播放视频</button>
+            <button type="button" class="btn" id="playCompanionAudio" hidden>播放独立音频</button>
+            <button type="button" class="btn" id="openVideoLocation" hidden>打开文件位置</button>
+          </div>
+          <p class="note" id="videoLocationNote" role="status"></p>
+          <details class="batch-details" id="batchDetails" hidden>
+            <summary id="batchDetailsSummary">队列详情</summary>
+            <ol class="batch-list" id="batchList" tabindex="0" aria-label="队列链接和状态"></ol>
+          </details>
+        </section>
+      </div>
       <details class="quality download-disclosure" id="resolutionPicker">
         <summary id="resolutionSummary"><span>下载选项</span><span class="download-option-value" id="resolutionValue">自动</span></summary>
         <div class="download-primary-options" id="downloadPrimaryOptions">
@@ -414,7 +444,29 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
               <button class="btn choice" type="button" data-video-codec="vp9" aria-pressed="false">VP9</button>
             </div>
           </details>
-          <details class="gif-quality download-disclosure" id="gifQualityPicker" hidden>
+          <div class="output-options">
+            <details class="download-disclosure" id="subtitleOption">
+              <summary id="subtitleOptionSummary" aria-describedby="subtitleHint"><span>字幕</span><span class="download-option-value" id="subtitleOptionValue">关闭</span></summary>
+              <div class="choices" role="group" aria-label="字幕下载方式">
+                <button type="button" class="btn choice" id="downloadSubtitlesOff" data-attachment-choice="off" aria-pressed="true">关闭</button>
+                <button type="button" class="btn choice" id="downloadSubtitles" data-attachment-choice="with-task" aria-pressed="false">随任务下载</button>
+                <button type="button" class="btn choice" id="downloadSubtitlesOnly" data-attachment-choice="only" aria-pressed="false" hidden>仅下载</button>
+              </div>
+            </details>
+            <details class="download-disclosure" id="coverOption">
+              <summary id="coverOptionSummary"><span>封面</span><span class="download-option-value" id="coverOptionValue">关闭</span></summary>
+              <div class="choices" role="group" aria-label="封面下载方式">
+                <button type="button" class="btn choice" id="downloadCoverOff" data-attachment-choice="off" aria-pressed="true">关闭</button>
+                <button type="button" class="btn choice" id="downloadCover" data-attachment-choice="with-task" aria-pressed="false">随任务下载</button>
+                <button type="button" class="btn choice" id="downloadCoverOnly" data-attachment-choice="only" aria-pressed="false" hidden>仅下载</button>
+              </div>
+            </details>
+          </div>
+          <p class="hint subtitle-hint" id="subtitleHint" hidden></p>
+        </details>
+        <details class="twitter-options download-disclosure" id="twitterOptionsPicker">
+          <summary id="twitterOptionsSummary"><span>X 下载设置</span><span class="download-option-value" id="twitterOptionsValue">GIF 标准 · 图片原图</span></summary>
+          <details class="gif-quality download-disclosure" id="gifQualityPicker">
             <summary id="gifQualitySummary"><span>GIF 画质</span><span class="download-option-value" id="gifQualityValue">标准</span></summary>
             <div class="choices" role="group" aria-label="GIF 画质">
               <button class="btn choice" type="button" data-gif-quality="high" data-label="高清" aria-pressed="false">
@@ -428,7 +480,7 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
               </button>
             </div>
           </details>
-          <details class="image-quality download-disclosure" id="imageQualityPicker" hidden>
+          <details class="image-quality download-disclosure" id="imageQualityPicker">
             <summary id="imageQualitySummary"><span>图片画质</span><span class="download-option-value" id="imageQualityValue">原图</span></summary>
             <div class="choices" role="group" aria-label="图片画质">
               <button class="btn choice" type="button" data-image-quality="original" data-label="原图" aria-pressed="true">
@@ -442,41 +494,10 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
               </button>
             </div>
           </details>
-          <div class="output-options">
-            <label class="switch-row labeled-switch" id="subtitleOption">同时下载字幕<input type="checkbox" role="switch" id="downloadSubtitles" aria-describedby="subtitleHint"></label>
-            <label class="switch-row labeled-switch">同时下载封面<input type="checkbox" role="switch" id="downloadCover"></label>
-          </div>
-          <p class="hint subtitle-hint" id="subtitleHint" hidden></p>
         </details>
       </details>
     </div>
   </form>
-  <section class="card" id="task" aria-labelledby="phase" hidden>
-    <div class="taskhead">
-      <span class="dot" id="statusDot" aria-hidden="true"></span><h2 id="phase"></h2>
-      <div class="task-metrics"><span id="speed" hidden></span><span id="percent"></span></div>
-    </div>
-    <div class="task-position">
-      <p class="hint" id="batchPosition" hidden></p>
-      <p class="hint" id="mediaPosition" role="status" hidden></p>
-    </div>
-    <p class="detail" id="detail" aria-live="polite"></p>
-    <p class="detail" id="downloadNotice" role="status" hidden></p>
-    <p class="detail" id="batchSummary" role="status" hidden></p>
-    <progress id="progress" aria-label="下载进度" max="100" value="0" hidden></progress>
-    <p class="hint" id="eta" hidden></p>
-    <button type="button" class="btn" id="skipCurrent" hidden>跳过当前条</button>
-    <details class="batch-details" id="batchDetails" hidden>
-      <summary id="batchDetailsSummary">队列详情</summary>
-      <ol class="batch-list" id="batchList" tabindex="0" aria-label="队列链接和状态"></ol>
-    </details>
-    <div class="video-actions" id="taskActions" hidden>
-      <button type="button" class="btn" id="playVideo" hidden>播放视频</button>
-      <button type="button" class="btn" id="playCompanionAudio" hidden>播放独立音频</button>
-      <button type="button" class="btn" id="openVideoLocation" hidden>打开文件位置</button>
-    </div>
-    <p class="note" id="videoLocationNote" role="status"></p>
-  </section>
   <details class="card download-disclosure interrupted-downloads" id="interruptedDownloadsPanel" hidden>
     <summary id="interruptedDownloadsSummary"><span>未完成下载</span><span class="download-option-value hint" id="interruptedDownloadsCount"></span></summary>
     <div class="interrupted-content">
@@ -736,11 +757,20 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
         <ol>
           <li>粘贴 YouTube、B 站点播链接或 Twitter/X 帖子链接。</li>
           <li>打开「下载选项」选择音画输出和画质。在「更多选项」中可以设置音频格式、编码偏好、字幕和封面。</li>
-          <li>点「开始下载」。下载完成后，可在任务卡或「历史」播放和打开文件位置。</li>
+          <li>点「开始下载」。同一位置会显示「停止下载」，按钮下方的卡片直接显示当前步骤、进度和速度。批量下载时可展开「队列详情」查看每条链接的状态。下载完成后，可在卡片或「历史」播放或打开文件位置。</li>
         </ol>
-        <p>粘贴完整的 Twitter/X 帖子链接，可保存帖中的图片和 GIF。有多段视频时默认下载第一段。要下载指定附件，可粘贴带 <code>/photo/N</code> 或 <code>/video/N</code> 的链接。拿到 <code>t.co</code> 短链时，先在浏览器打开并复制完整的帖子链接。</p>
-        <p>粘贴完整的 Twitter/X 帖子链接后，应用会立即识别附件。同一链接的成功结果在当前页面可复用 10 分钟。识别到图片或 GIF 后，「下载选项 → 更多选项」会显示对应的画质设置。图片可选原图（默认）、标准（长边最多 1280 像素）或轻量（长边最多 720 像素）。GIF 可选高清、标准（默认）或轻量，三档都保留完整时长。识别期间可直接开始下载，使用当前档位。</p>
-        <p>「同时下载封面」用于保存视频封面。帖子自带图片和 GIF 会自动保存。图片或 GIF 任务完成后点「查看图片」可打开首个文件，点「打开文件位置」可查看同组文件。</p>
+        <p>单独提交一条含多项常规附件的 Twitter/X 帖子链接，点「开始下载」可勾选视频、图片和 GIF，也可点「全选」。帖子卡片内的媒体暂不支持逐项选择。含 <code>/photo/N</code> 或 <code>/video/N</code> 的链接直接下载指定附件。一次提交多个帖子链接时，每条帖子链接会下载首段普通视频和可用的图片、GIF。拿到 <code>t.co</code> 短链时，先在浏览器打开并复制完整的帖子链接。</p>
+        <p>在「下载选项 → X 下载设置」可提前选好图片和 GIF 画质。图片可选原图（默认）、标准（长边最多 1280 像素）或轻量（长边最多 720 像素）。GIF 可选高清、标准（默认）或轻量，三档都保留完整时长。</p>
+        <p>在「封面」选「随任务下载」，可以一起保存视频封面。图片或 GIF 任务完成后点「查看图片」可打开首个文件，点「打开文件位置」可查看同组文件。</p>
+      </div>
+    </details>
+    <details class="guide-topic">
+      <summary>单独下载封面和字幕</summary>
+      <div class="guide-copy">
+        <p>在首页粘贴一条链接，展开「下载选项 → 更多选项」。打开「封面」，选择「仅下载」，再点「开始下载封面」。支持 B 站、YouTube 或 Twitter/X 普通视频。识别到多个视频时，可勾选要保存封面的条目。</p>
+        <p>在「字幕」选「仅下载」，再点「开始下载字幕」。支持 B 站和 YouTube 的 SRT 字幕。遇到 B 站多 P 或 YouTube 播放列表时，先选一个视频，再勾选字幕。将当前的「仅下载」改为「关闭」或「随任务下载」即可恢复普通下载选项。</p>
+        <p>如果提示 B 站要求登录才能读取字幕，请在浏览器登录并确认播放器能打开 CC 字幕，再到「设置 → 平台 Cookie」获取或导入 B 站 Cookie，打开 B 站开关后重试。已开启仍收到提示时，请重新登录并更新 B 站 Cookie。</p>
+        <p>文件沿用当前下载位置和分类方式。完成后可从任务卡和「历史」打开文件位置。封面也可直接查看。</p>
       </div>
     </details>
     <details class="guide-topic">
@@ -794,7 +824,7 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
       <summary>画质或字幕不可用</summary>
       <div class="guide-copy">
         <p>画质不可用时可试「自动」或较低画质。视频保存为 MP4，独立音频按下载选项中选择的格式保存。</p>
-        <p>开启「同时下载字幕」后，单条链接可按语言勾选人工字幕、自动生成或翻译的字幕，也可跳过。一次下载多条时保存可用的人工字幕。只输出音频时也可下载字幕，字幕以独立 SRT 文件保存。</p>
+        <p>在「字幕」选「随任务下载」后，单条链接可按语言勾选人工字幕、自动生成或翻译的字幕，也可跳过。一次下载多条时保存可用的人工字幕。只输出音频时也可下载字幕，字幕以独立 SRT 文件保存。</p>
       </div>
     </details>
     <details class="guide-topic">
@@ -830,15 +860,17 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     <h2 id="aboutFeatures">安卓端功能</h2>
     <ul class="about-list">
       <li>B 站与 YouTube 点播和分集选择、Twitter/X 帖子视频、图片和 GIF，支持批量队列。</li>
-      <li>MP4 视频、独立音频、封面和 SRT 字幕。</li>
+      <li>MP4 视频、独立音频，支持单独下载视频封面和 SRT 字幕。</li>
       <li>下载历史、文件定位和 FANBOX 公开单帖 ZIP 归档。</li>
     </ul>
     <details class="guide-topic">
       <summary>近期更新</summary>
       <div class="guide-copy">
-        <p>1.3.0 新增 Twitter/X 帖子视频、图片和 GIF 下载。识别到图片或 GIF 时可选三档画质，使用 1.0.0 或更新版本的浏览器扩展可获取 X Cookie。</p>
-        <p>支持应用内下载更新，可查看进度、切到后台下载，并在校验完成后启动系统安装器。下载失败时可重试或手动下载。</p>
-        <p>配对浏览器、配对教程和文件打开方式窗口采用应用内样式。打开下载目录时可选择兼容的文件管理器。</p>
+        <p>1.4.0 新增 Twitter/X 附件选择。单独提交含多个常规附件的帖子时，可按帖子顺序勾选视频、图片和 GIF，也可全选加入队列。</p>
+        <p>新增「仅下载封面」和「仅下载字幕」。可保存 B 站、YouTube 和 Twitter/X 普通视频的封面，或单独保存 B 站和 YouTube 的 SRT 字幕。</p>
+        <p>「X 下载设置」可提前选择图片和 GIF 画质。下载卡片始终显示在下载按钮下方，当前阶段、进度和速度可直接查看。</p>
+        <p>附件读取超时可重试，下载暂时无法启动时会保留已选附件。B 站要求登录才能读取字幕时，会提示启用或更新 B 站 Cookie。</p>
+        <p>改进自选目录的保存恢复。保存中断后会核验已写入的文件并恢复对应历史。X 帖子部分附件保存失败时，已保存的文件仍可从历史查看。</p>
       </div>
     </details>
   </section>
@@ -951,6 +983,7 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     <p class="hint" id="collectionCount" aria-live="polite" hidden></p>
     <div class="collection-actions">
       <button type="button" class="btn" id="collectionCancel">取消</button>
+      <button type="button" class="btn" id="collectionSelectAll" hidden>全选</button>
       <button type="button" class="btn" id="collectionSingle" hidden>仅下载当前视频</button>
       <button type="button" class="btn primary" id="collectionRetry" hidden>重试</button>
       <button type="button" class="btn primary" id="collectionStart" disabled hidden>下载所选</button>
@@ -1077,7 +1110,7 @@ progress:indeterminate{background:linear-gradient(90deg,var(--surface3),var(--li
     <label class="history-select" hidden><input type="checkbox" data-history-select>选择这条记录</label>
     <div class="history-details">
       <div class="hint history-meta">
-        <p><span class="history-status"></span><span class="history-platform"></span><span class="history-author"></span></p>
+        <p><span class="history-status"></span><span class="history-output-type" hidden></span><span class="history-platform"></span><span class="history-author"></span></p>
         <time></time>
       </div>
       <div class="video-actions">
@@ -1143,7 +1176,7 @@ const hasCollectionBridge = typeof bridge?.inspectCollection === "function" &&
 const hasSubtitleBridge = typeof bridge?.inspectSubtitles === "function" &&
   typeof bridge.subtitleState === "function" && typeof bridge.cancelSubtitles === "function" &&
   typeof bridge.startWithSubtitles === "function";
-const hasTwitterMediaBridge = typeof bridge?.inspectTwitterMedia === "function" && typeof bridge.twitterMediaState === "function";
+const hasAttachmentBridge = typeof bridge?.startAttachment === "function";
 const hasQualityPreflight = typeof bridge?.resolveQualityPrompt === "function" &&
   typeof bridge.setNextBatchQualityPolicy === "function";
 const hasLinksImport = typeof bridge?.importLinks === "function" && typeof bridge.linksImportState === "function";
@@ -1176,7 +1209,6 @@ const cookieControls = Array.from(cookieList.querySelectorAll("[data-cookie-plat
   removeButton: row.querySelector("[data-cookie-remove]"),
   note: row.querySelector("[data-cookie-note]"),
 }));
-const twitterCookieIndex = cookieControls.findIndex(({platform}) => platform === "twitter");
 byId("transferFields").hidden = !hasDownloadDefaults;
 byId("settingsPresets").hidden = !hasDownloadPresets;
 byId("downloadDestinationSection").hidden = !hasDownloadDestination && !hasDownloadDirectory && !hasInterruptedCacheLimit;
@@ -1239,6 +1271,7 @@ const audioFormatPicker = byId("audioFormatPicker");
 const videoCodecButtons = new Map(Array.from(document.querySelectorAll("[data-video-codec]"),
   button => [button.dataset.videoCodec, button]));
 const videoCodecPicker = byId("videoCodecPicker");
+const twitterOptionsPicker = byId("twitterOptionsPicker");
 const gifQualityButtons = new Map(Array.from(document.querySelectorAll("[data-gif-quality]"),
   button => [button.dataset.gifQuality, button]));
 const gifQualityPicker = byId("gifQualityPicker");
@@ -1247,8 +1280,12 @@ const imageQualityButtons = new Map(Array.from(document.querySelectorAll("[data-
   button => [button.dataset.imageQuality, button]));
 const imageQualityPicker = byId("imageQualityPicker");
 const defaultImageQuality = "original";
-const downloadSubtitles = byId("downloadSubtitles");
-const downloadCover = byId("downloadCover");
+const attachmentPickers = ["subtitle", "cover"].map(kind => {
+  const id = kind + "Option";
+  const picker = byId(id);
+  return {kind, picker, summaryId:id + "Value", buttons:new Map(Array.from(picker.querySelectorAll("[data-attachment-choice]"),
+    button => [button.dataset.attachmentChoice, button]))};
+});
 const rateLimit = byId("rateLimit");
 const fragmentsInput = byId("fragments");
 const proxyScheme = byId("proxyScheme");
@@ -1354,19 +1391,12 @@ let qualityPromptAnswered = false;
 let batchQualityRequest;
 let selectedHeight = 0;
 let selectedOutputMode = "video";
+let selectedAttachmentMode = "";
+const attachmentsWithTask = {subtitle:false, cover:false};
 let selectedAudioFormat = "m4a";
 let selectedVideoCodec = "auto";
 let selectedGifQuality = defaultGifQuality;
 let selectedImageQuality = defaultImageQuality;
-let twitterMediaUrls = "";
-let twitterCookieKey = "";
-let twitterMediaInspection;
-let twitterMediaSequence = 0;
-let twitterMediaPaused = false;
-let twitterInspectionNetwork = "";
-const twitterMediaCache = new Map();
-const twitterMediaCacheTtl = 10 * 60 * 1000;
-const twitterMediaCacheLimit = 32;
 let destinationError = "";
 let linksImportRevision;
 let pageDraftReady = false;
@@ -1445,13 +1475,15 @@ function showHistoryNote(message, row) {
   if (historyNote.textContent !== message) historyNote.textContent = message;
 }
 function primaryMediaName({outputMode, audioOnly, imageOnly}) {
+  if (outputMode === "cover") return "封面";
+  if (outputMode === "subtitle") return "字幕";
   if (outputMode === "image" || imageOnly === true) return "图片";
   if (outputMode === "audio" || (!outputMode && audioOnly === true)) return "音频";
   return outputMode === "silent-video-and-audio" ? "无声视频" : "视频";
 }
 function primaryMediaAction(record) {
   const media = primaryMediaName(record);
-  return (media === "图片" ? "查看" : "播放") + media;
+  return (media === "图片" || media === "封面" ? "查看" : "播放") + media;
 }
 function historyPlatformId(record) {
   return historyPlatforms.has(record.platform) ? record.platform : "unknown";
@@ -1515,6 +1547,11 @@ function createHistoryEntry(record) {
   heading.textContent = title;
   row.prepend(heading);
   row.querySelector(".history-status").textContent = historyStatuses.get(record.status) ?? "状态未知";
+  if (["cover", "subtitle"].includes(record.outputMode)) {
+    const outputType = row.querySelector(".history-output-type");
+    outputType.textContent = primaryMediaName(record);
+    outputType.hidden = false;
+  }
   row.querySelector(".history-platform").textContent = historyPlatformName(record);
   row.querySelector(".history-author").textContent = historyAuthorName(record);
   const timestamp = new Date(record.finishedAt);
@@ -1528,12 +1565,13 @@ function createHistoryEntry(record) {
   const location = row.querySelector("[data-history-location]");
   const remove = row.querySelector("[data-history-delete]");
   if (record.status === "completed") {
+    const hasMainFile = historyHasMainFile(record);
     play.textContent = primaryMediaAction(record);
-    play.hidden = !historyHasMainFile(record);
+    play.hidden = !hasMainFile || record.outputMode === "subtitle";
     play.setAttribute("aria-label", play.textContent + "：" + title);
     audio.hidden = record.hasAudioFile !== true || typeof bridge?.playHistoryAudio !== "function";
     audio.setAttribute("aria-label", "播放独立音频：" + title);
-    location.hidden = (!record.hasAudioFile && play.hidden) || !bridge?.openHistoryVideoLocation;
+    location.hidden = (!record.hasAudioFile && !hasMainFile) || !bridge?.openHistoryVideoLocation;
     location.setAttribute("aria-label", "打开文件位置：" + title);
   } else {
     play.remove();
@@ -1865,14 +1903,23 @@ window.addEventListener("popstate", () => {
 renderView();
 
 function render(state, importingLinks = false) {
-  byId("task").hidden = !state.busy && state.phase === "等待添加任务";
+  const start = byId("start");
+  const cancel = byId("cancel");
+  const starting = state.busy && !start.hidden;
+  const focusStop = starting && document.activeElement === start;
+  const focusStart = !state.busy && document.activeElement === cancel;
+  if (starting) byId("batchDetails").open = false;
   let phase = state.phase;
   if (bridge && !state.busy && state.batchTotal > 1 && phase !== "启动失败") {
     if (state.batchStopped) phase = "队列已停止";
     else if (state.batchCompleted + state.batchFailed + (state.batchSkipped ?? 0) === state.batchTotal) phase = "队列已结束";
   }
-  byId("phase").textContent = phase;
-  if (byId("detail").textContent !== state.detail) byId("detail").textContent = state.detail;
+  const heading = byId("phase");
+  if (heading.textContent !== phase) heading.textContent = phase;
+  const detail = byId("detail");
+  const detailText = state.detail ?? "";
+  detail.hidden = !detailText || (!state.busy && phase === "等待添加任务");
+  if (detail.textContent !== detailText) detail.textContent = detailText;
   const notice = byId("downloadNotice");
   const noticeText = state.busy && typeof state.downloadNotice === "string" ? state.downloadNotice : "";
   notice.hidden = !noticeText;
@@ -1885,7 +1932,7 @@ function render(state, importingLinks = false) {
   byId("percent").hidden = !determinate;
   byId("percent").textContent = determinate ? Math.floor(value) + "%" : "";
   const speed = byId("speed");
-  const transferring = state.busy && ["正在下载", "正在下载字幕"].includes(state.phase);
+  const transferring = state.busy && ["正在下载", "正在下载字幕", "正在下载封面"].includes(state.phase);
   const speedText = transferring ? state.speed ?? "" : "";
   speed.hidden = !speedText;
   if (speed.textContent !== speedText) speed.textContent = speedText;
@@ -1900,9 +1947,9 @@ function render(state, importingLinks = false) {
     ? `${mediaStep}/${mediaStepTotal} · ${mediaStepLabel}` : "";
   mediaPosition.hidden = !mediaPositionText;
   if (mediaPosition.textContent !== mediaPositionText) mediaPosition.textContent = mediaPositionText;
-  byId("start").hidden = state.busy;
+  start.hidden = state.busy;
   const inputBusy = state.busy || importingLinks;
-  byId("start").disabled = inputBusy;
+  start.disabled = inputBusy;
   byId("url").disabled = inputBusy;
   refreshClearButton();
   byId("paste").disabled = inputBusy;
@@ -1919,12 +1966,15 @@ function render(state, importingLinks = false) {
   }
   byId("proxyBusy").hidden = !state.busy;
   byId("example").disabled = state.busy;
-  byId("cancel").hidden = !state.busy;
-  byId("cancel").disabled = !state.busy || state.phase === "正在取消";
+  cancel.hidden = !state.busy;
+  cancel.disabled = !state.busy || state.phase === "正在取消";
   renderBatch(state);
-  const canPlay = Boolean(bridge && !state.busy && state.canPlay);
+  if (focusStop) cancel.focus({preventScroll:true});
+  if (focusStart) start.focus({preventScroll:true});
+  const canPlay = Boolean(bridge && !state.busy && state.canPlay && state.outputMode !== "subtitle");
   const canPlayAudio = !state.busy && state.hasAudioFile === true && typeof bridge?.playCompanionAudio === "function";
-  const canOpenLocation = Boolean(bridge?.openVideoLocation && !state.busy && (state.canPlay || state.hasAudioFile));
+  const canOpenLocation = Boolean(bridge?.openVideoLocation && !state.busy &&
+    (state.hasMainFile || state.canPlay || state.hasAudioFile));
   const hasSavedMedia = canPlay || canPlayAudio || canOpenLocation;
   byId("taskActions").hidden = !hasSavedMedia;
   const play = byId("playVideo");
@@ -1934,8 +1984,9 @@ function render(state, importingLinks = false) {
   byId("playCompanionAudio").hidden = !canPlayAudio;
   byId("openVideoLocation").hidden = !canOpenLocation;
   if (!hasSavedMedia) byId("videoLocationNote").textContent = "";
-  byId("statusDot").dataset.state = state.busy ? "busy" :
-    state.phase === "下载失败" || state.phase === "启动失败" ? "failed" :
+  const dot = byId("statusDot");
+  const failed = !state.busy && (state.phase === "下载失败" || state.phase === "启动失败");
+  dot.dataset.state = state.busy ? "busy" : failed ? "failed" :
     Number(state.percent) === 100 ? "done" : "idle";
   rateLimit.disabled = state.busy;
   const presetsButton = byId("openDownloadPresets");
@@ -1988,25 +2039,27 @@ function renderDownloadOptions() {
   const supportsAudioFormat = selectedOutputMode !== "video";
   const hasTwitter = recognizedPlatforms.has("twitter");
   const twitterOnly = hasTwitter && recognizedPlatforms.size === 1;
-  const hasGif = twitterMediaInspection?.hasGif === true;
-  const hasPhoto = twitterMediaInspection?.hasPhoto === true;
-  const locked = byId("start").disabled;
-  audioFormatPicker.hidden = !supportsAudioFormat;
+  const start = byId("start");
+  const locked = start.disabled;
+  const attachmentOnly = selectedAttachmentMode !== "";
+  const primaryOptions = byId("downloadPrimaryOptions");
+  primaryOptions.hidden = attachmentOnly;
+  const startText = selectedAttachmentMode === "cover" ? "开始下载封面" :
+    selectedAttachmentMode === "subtitle" ? "开始下载字幕" : "开始下载";
+  if (start.textContent !== startText) start.textContent = startText;
+  audioFormatPicker.hidden = attachmentOnly || !supportsAudioFormat;
   if (!supportsAudioFormat) audioFormatPicker.open = false;
   qualityPicker.hidden = audioOnly;
-  byId("downloadPrimaryOptions").classList.toggle("audio-only", audioOnly);
+  primaryOptions.classList.toggle("audio-only", audioOnly);
   if (audioOnly) qualityPicker.open = false;
   qualityChoices.hidden = audioOnly;
-  videoCodecPicker.hidden = audioOnly;
+  videoCodecPicker.hidden = attachmentOnly || audioOnly;
   if (audioOnly) videoCodecPicker.open = false;
-  gifQualityPicker.hidden = !hasGif;
-  if (!hasGif) gifQualityPicker.open = false;
-  imageQualityPicker.hidden = !hasPhoto;
-  if (!hasPhoto) imageQualityPicker.open = false;
+  twitterOptionsPicker.hidden = attachmentOnly;
   const subtitleHint = byId("subtitleHint");
   let subtitleText = "";
   if (twitterOnly) subtitleText = "Twitter/X 帖子暂不下载字幕。";
-  else if (downloadSubtitles.checked && hasSubtitleBridge) {
+  else if (!attachmentOnly && attachmentsWithTask.subtitle && hasSubtitleBridge) {
     subtitleText = hasTwitter ? "一次下载多条时，仅为 B 站和 YouTube 保存可用的人工字幕。" :
       "单条视频可选字幕。一次下载多条时保存可用的人工字幕。";
   }
@@ -2016,13 +2069,22 @@ function renderDownloadOptions() {
   for (const button of outputModeButtons.values()) button.disabled = locked;
   for (const button of audioFormatButtons.values()) button.disabled = !supportsAudioFormat || locked;
   for (const button of videoCodecButtons.values()) button.disabled = audioOnly || locked;
-  for (const button of gifQualityButtons.values()) button.disabled = !hasGif || locked;
-  for (const button of imageQualityButtons.values()) button.disabled = !hasPhoto || locked;
-  downloadSubtitles.disabled = locked || twitterOnly;
-  downloadCover.disabled = locked;
+  for (const button of gifQualityButtons.values()) button.disabled = locked;
+  for (const button of imageQualityButtons.values()) button.disabled = locked;
+  for (const {kind, summaryId, buttons} of attachmentPickers) {
+    const isSubtitle = kind === "subtitle";
+    const eligible = !isSubtitle || !twitterOnly;
+    const selected = selectedAttachmentMode === kind ? "only" :
+      !attachmentOnly && eligible && attachmentsWithTask[kind] ? "with-task" : "off";
+    buttons.get("only").hidden = !hasAttachmentBridge || (isSubtitle && !hasSubtitleBridge);
+    for (const [choice, button] of buttons) button.disabled = locked || (!eligible && choice !== "off");
+    selectDownloadChoice(buttons, selected, "off", summaryId);
+  }
   const quality = qualityValue.textContent;
   const mode = outputModeButtons.get(selectedOutputMode).dataset.label;
-  const text = audioOnly ? mode : selectedOutputMode === "video" ? quality : `${mode} · ${quality}`;
+  const attachmentLabel = selectedAttachmentMode === "cover" ? "仅下载封面" :
+    selectedAttachmentMode === "subtitle" ? "仅下载字幕" : "";
+  const text = attachmentLabel || (audioOnly ? mode : selectedOutputMode === "video" ? quality : `${mode} · ${quality}`);
   const value = byId("resolutionValue");
   if (value.textContent !== text) value.textContent = text;
 
@@ -2031,16 +2093,13 @@ function renderDownloadOptions() {
     extraOptions.push(audioFormatButtons.get(selectedAudioFormat).textContent);
   }
   if (!audioOnly && selectedVideoCodec !== "auto") extraOptions.push(videoCodecButtons.get(selectedVideoCodec).textContent);
-  if (hasGif && selectedGifQuality !== defaultGifQuality) {
-    extraOptions.push(`GIF ${gifQualityButtons.get(selectedGifQuality).dataset.label}`);
-  }
-  if (hasPhoto && selectedImageQuality !== defaultImageQuality) {
-    extraOptions.push(`图片 ${imageQualityButtons.get(selectedImageQuality).dataset.label}`);
-  }
-  if (downloadSubtitles.checked && !twitterOnly) extraOptions.push("字幕");
-  if (downloadCover.checked) extraOptions.push("封面");
-  const extraText = extraOptions.length ? extraOptions.join(" · ") : "默认";
+  if (attachmentsWithTask.subtitle && !twitterOnly) extraOptions.push("字幕");
+  if (attachmentsWithTask.cover) extraOptions.push("封面");
+  const extraText = attachmentLabel || (extraOptions.length ? extraOptions.join(" · ") : "默认");
   if (moreOptionsValue.textContent !== extraText) moreOptionsValue.textContent = extraText;
+  const twitterValue = byId("twitterOptionsValue");
+  const twitterText = `GIF ${byId("gifQualityValue").textContent} · 图片${byId("imageQualityValue").textContent}`;
+  if (twitterValue.textContent !== twitterText) twitterValue.textContent = twitterText;
 }
 function renderBatch(state) {
   const isBatch = state.batchTotal > 1;
@@ -2097,7 +2156,6 @@ function renderBatchItems(items) {
 }
 function readNative(forceInterruptedRefresh = false) {
   const state = JSON.parse(bridge.snapshot());
-  setTwitterMediaPaused(state.busy === true);
   let linksImport;
   if (hasLinksImport) {
     try { linksImport = JSON.parse(bridge.linksImportState()); }
@@ -2116,7 +2174,6 @@ function readNative(forceInterruptedRefresh = false) {
   if (linksImport) refreshLinksImport(linksImport);
   if (canReadDownloadDestination) refreshDownloadDestination(state.busy);
   if (hasCookieBridge) renderCookies(state.busy);
-  readTwitterMediaInspection();
   if (hasFanbox) renderFanbox();
   if (!historyView.hidden) requestHistoryRefresh();
   refreshCollection();
@@ -2125,12 +2182,6 @@ function readNative(forceInterruptedRefresh = false) {
 }
 function renderCookies(downloadBusy) {
   const states = cookieControls.map(({platform}) => JSON.parse(bridge.cookieState(platform)));
-  const twitter = states[twitterCookieIndex];
-  const key = twitter?.enabled === true && twitter.configured === true ? String(twitter.revision ?? 0) : "";
-  if (twitterCookieKey !== key) {
-    twitterCookieKey = key;
-    if (scheduleTwitterMediaInspection()) renderDownloadOptions();
-  }
   const cookieBusy = states.some(state => state.busy);
   const busy = downloadBusy || cookieBusy;
   const fetching = Boolean(browserCookiePrototype?.currentPlatform());
@@ -2341,7 +2392,7 @@ const youtubeHosts = ["youtube.com", "www.youtube.com", "m.youtube.com"];
 const bilibiliHosts = ["bilibili.com", "www.bilibili.com", "m.bilibili.com"];
 const bilibiliShortHosts = ["b23.tv", "bili2233.cn"];
 const twitterHost = /^(?:www\.|m\.|mobile\.)?(?:twitter|x)\.com$/;
-const twitterPostPath = /^\/(?:[A-Za-z0-9_]{1,15}\/status|i\/web\/status|statuses)\/[0-9]{1,20}(?:\/(?:video|photo)\/[1-9][0-9]{0,2})?\/?$/;
+const twitterPostPath = /^\/(?:[A-Za-z0-9_]{1,15}\/status|i\/web\/status|statuses)\/([0-9]{1,20})(?:\/(?:video|photo)\/([1-9][0-9]{0,2}))?\/?$/;
 const platformChips = [
   {id:"youtube", label:"YouTube", element:byId("youtubeChip")},
   {id:"bilibili", label:"哔哩哔哩", element:byId("biliChip")},
@@ -2357,6 +2408,10 @@ function collectionKind(target) {
   const host = target.hostname;
   if (bilibiliShortHosts.includes(host) || bilibiliHosts.includes(host)) {
     return target.searchParams.has("p") ? "" : "bilibili";
+  }
+  if (twitterHost.test(host)) {
+    const post = twitterPostPath.exec(target.pathname);
+    return post && !post[2] ? "twitter" : "";
   }
   if (!/^[A-Za-z0-9_-]{2,128}$/.test(target.searchParams.get("list") ?? "")) return "";
   if (youtubeHosts.includes(host)) {
@@ -2621,106 +2676,15 @@ function refreshClearButton() {
   const input = byId("url");
   byId("clearUrl").disabled = input.disabled || !input.value;
 }
-function cancelTwitterMediaInspection() {
-  const previous = twitterMediaInspection;
-  twitterMediaInspection = undefined;
-  setFeedback("twitterMediaNote", "");
-  if (!previous) return;
-  clearTimeout(previous.timer);
-  if (previous.pending) {
-    try { bridge.inspectTwitterMedia(previous.token, "", false, "", "", "http"); }
-    catch {}
-  }
-}
-function setTwitterMediaPaused(paused) {
-  if (paused === twitterMediaPaused) return;
-  twitterMediaPaused = paused;
-  if (!paused) scheduleTwitterMediaInspection();
-  else if (!twitterMediaInspection?.finished) cancelTwitterMediaInspection();
-}
-function scheduleTwitterMediaInspection(immediate = false) {
-  if (!hasTwitterMediaBridge) return false;
-  const enabled = byId("proxyEnabled").checked;
-  const address = enabled ? byId("proxyAddress").value.trim() : "";
-  const port = enabled ? byId("proxyPort").value.trim() : "";
-  const scheme = enabled ? proxyScheme.value : "http";
-  const urls = enabled && !validProxy(scheme, address, port) ? "" : twitterMediaUrls;
-  const network = JSON.stringify([enabled, address, port, scheme, twitterCookieKey]);
-  const networkChanged = network !== twitterInspectionNetwork;
-  if (networkChanged) {
-    twitterInspectionNetwork = network;
-    twitterMediaCache.clear();
-  }
-  const previous = twitterMediaInspection;
-  if (!networkChanged && urls === (previous?.key ?? "")) {
-    if (!immediate || previous?.pending || (previous?.finished && previous.expiresAt > Date.now()) || !urls) {
-      return false;
-    }
-  }
-
-  cancelTwitterMediaInspection();
-  if (urls && !twitterMediaPaused) {
-    const cached = twitterMediaCache.get(urls);
-    if (cached?.expiresAt > Date.now()) {
-      twitterMediaInspection = {...cached, key:urls, finished:true};
-      return true;
-    }
-    twitterMediaCache.delete(urls);
-    const request = {key:urls, token:`${Date.now()}-${++twitterMediaSequence}`, pending:false};
-    twitterMediaInspection = request;
-    const inspect = () => {
-      if (twitterMediaInspection !== request) return;
-      try {
-        bridge.inspectTwitterMedia(request.token, urls, enabled, address, port, scheme);
-        request.pending = true;
-        setFeedback("twitterMediaNote", "正在识别帖子内容…");
-      } catch {
-        request.finished = true;
-      }
-    };
-    if (immediate) inspect();
-    else request.timer = setTimeout(inspect, 350);
-  }
-  return true;
-}
-function readTwitterMediaInspection() {
-  const request = twitterMediaInspection;
-  if (!request?.pending) return;
-  try {
-    const state = JSON.parse(bridge.twitterMediaState());
-    if (state?.token !== request.token || state.status !== "ready") return;
-    request.pending = false;
-    request.finished = true;
-    request.hasGif = state.hasGif === true;
-    request.hasPhoto = state.hasPhoto === true;
-    setFeedback("twitterMediaNote", "");
-    if (state.cacheable === true) {
-      request.expiresAt = Date.now() + twitterMediaCacheTtl;
-      if (twitterMediaCache.size >= twitterMediaCacheLimit) {
-        twitterMediaCache.delete(twitterMediaCache.keys().next().value);
-      }
-      twitterMediaCache.set(request.key, {
-        hasGif:request.hasGif, hasPhoto:request.hasPhoto, expiresAt:request.expiresAt
-      });
-    }
-    if (request.hasGif || request.hasPhoto) renderDownloadOptions();
-  } catch {}
-}
-function refreshPlatform(immediate = false) {
+function refreshPlatform() {
   refreshClearButton();
+  byId("attachmentNote").textContent = "";
   recognizedPlatforms.clear();
-  const twitterUrls = new Set();
   for (const {url} of videoLinks(byId("url").value).slice(0, maxLinks)) {
     if (url.length > maxLinkLength || validate(url)) continue;
     const target = new URL(url);
-    const platform = platformForHost(target.hostname);
-    recognizedPlatforms.add(platform);
-    if (platform === "twitter") {
-      twitterUrls.add("https://x.com" + target.pathname.replace(/\/$/, ""));
-    }
+    recognizedPlatforms.add(platformForHost(target.hostname));
   }
-  twitterMediaUrls = [...twitterUrls].join("\n");
-  scheduleTwitterMediaInspection(immediate);
   const names = [];
   for (const {id, label, element} of platformChips) {
     const recognized = recognizedPlatforms.has(id);
@@ -2733,17 +2697,10 @@ function refreshPlatform(immediate = false) {
   if (hint.textContent !== text) hint.textContent = text;
   renderDownloadOptions();
 }
-let linkPastePending = false;
-byId("url").addEventListener("paste", () => {
-  linkPastePending = true;
-  setTimeout(() => { linkPastePending = false; }, 0);
-});
-byId("url").addEventListener("input", event => {
+byId("url").addEventListener("input", () => {
   byId("formNote").textContent = "";
   setFeedback("linksImportNote", "");
-  const pasted = event.inputType === "insertFromPaste" || linkPastePending;
-  linkPastePending = false;
-  refreshPlatform(pasted);
+  refreshPlatform();
   savePageDraft();
 });
 byId("playVideo").addEventListener("click", () => bridge?.playVideo());
@@ -2762,7 +2719,6 @@ byId("openVideoLocation").addEventListener("click", () => {
 });
 function clearProxyNote() {
   byId("proxyNote").textContent = "";
-  if (scheduleTwitterMediaInspection()) renderDownloadOptions();
   savePageDraft();
 }
 byId("proxyEnabled").addEventListener("change", clearProxyNote);
@@ -2808,11 +2764,23 @@ for (const [picker, buttons, select] of [
     });
   }
 }
-for (const input of [downloadSubtitles, downloadCover]) {
-  input.addEventListener("change", () => {
-    renderDownloadOptions();
-    savePageDraft();
-  });
+for (const {kind, picker, buttons} of attachmentPickers) {
+  for (const [choice, button] of buttons) {
+    button.addEventListener("click", () => {
+      if (button.hidden || button.disabled) return;
+      if (choice === "only") selectedAttachmentMode = kind;
+      else {
+        attachmentsWithTask[kind] = choice === "with-task";
+        if (selectedAttachmentMode === kind || choice === "with-task") selectedAttachmentMode = "";
+      }
+      byId("formNote").textContent = "";
+      byId("attachmentNote").textContent = "";
+      renderDownloadOptions();
+      picker.open = false;
+      savePageDraft();
+      picker.querySelector("summary").focus({preventScroll:true});
+    });
+  }
 }
 byId("clearUrl").addEventListener("click", event => {
   const input = byId("url");
@@ -2830,7 +2798,7 @@ byId("paste").addEventListener("click", async () => {
     const copied = bridge ? bridge.clipboardText() : await navigator.clipboard.readText();
     if (!copied) throw Error();
     byId("url").value = copied.includes("\n") || copied.includes("\r") ? copied : copied.trim();
-    refreshPlatform(true);
+    refreshPlatform();
     savePageDraft();
   } catch {
     byId("url").focus();
@@ -2878,8 +2846,8 @@ function applyDownloadOptions(options) {
   if (validFragments(options.fragments)) fragmentsInput.value = String(options.fragments);
   selectVideoCodec(options.videoCodec);
   const output = savedOutputOptions(options);
-  downloadSubtitles.checked = output.subtitles;
-  downloadCover.checked = output.cover;
+  attachmentsWithTask.subtitle = output.subtitles;
+  attachmentsWithTask.cover = output.cover;
   selectDownloadHeight(output.height);
   selectOutputMode(output.outputMode);
   selectAudioFormat(output.audioFormat);
@@ -2888,8 +2856,8 @@ function applyDownloadOptions(options) {
   renderDownloadOptions();
 }
 function currentDownloadOptions() {
-  return {...savedOutputOptions({height:selectedHeight, outputMode:selectedOutputMode, subtitles:downloadSubtitles.checked,
-    audioFormat:selectedAudioFormat, cover:downloadCover.checked, gifQuality:selectedGifQuality, imageQuality:selectedImageQuality}),
+  return {...savedOutputOptions({height:selectedHeight, outputMode:selectedOutputMode, subtitles:attachmentsWithTask.subtitle,
+    audioFormat:selectedAudioFormat, cover:attachmentsWithTask.cover, gifQuality:selectedGifQuality, imageQuality:selectedImageQuality}),
     rateLimitKiB:currentRateLimit(), videoCodec:selectedVideoCodec, fragments:currentFragments()};
 }
 function downloadOptionArgs(options) {
@@ -3364,13 +3332,21 @@ if (hasFanbox) {
 }
 function startNative(value, options, selectedSubtitles = null) {
   const {height, proxy, address, port, subtitles, rateLimitKiB, videoCodec, scheme, fragments, outputMode, audioFormat, cover,
-    gifQuality = defaultGifQuality, imageQuality = defaultImageQuality} = options;
-  const args = [value, height, proxy, address, port, subtitles, rateLimitKiB, "mp4",
-    videoCodec, scheme, fragments, outputMode, audioFormat, cover];
-  byId("formNote").textContent = selectedSubtitles === null
-    ? bridge.start(...args, gifQuality, imageQuality)
-    : bridge.startWithSubtitles(...args, JSON.stringify(selectedSubtitles), gifQuality, imageQuality);
-  readNative();
+    attachmentMode, gifQuality = defaultGifQuality, imageQuality = defaultImageQuality} = options;
+  try {
+    if (attachmentMode) {
+      const selection = selectedSubtitles === null ? "" : JSON.stringify(selectedSubtitles);
+      return bridge.startAttachment(value, attachmentMode, proxy, address, port, scheme, rateLimitKiB, selection) ?? "";
+    }
+    const args = [value, height, proxy, address, port, subtitles, rateLimitKiB, "mp4",
+      videoCodec, scheme, fragments, outputMode, audioFormat, cover];
+    const message = selectedSubtitles === null
+      ? bridge.start(...args, gifQuality, imageQuality)
+      : bridge.startWithSubtitles(...args, JSON.stringify(selectedSubtitles), gifQuality, imageQuality);
+    return message ?? "";
+  } catch {
+    return "无法启动下载，请重试。";
+  }
 }
 function qualityLabel(height) {
   return qualityButtons.find(button => Number(button.dataset.height) === height)?.textContent ?? "所选档位";
@@ -3444,10 +3420,14 @@ function chooseBatchQuality(policy) {
     return;
   }
   const {value, options} = batchQualityRequest;
+  message = startNative(value, options);
+  byId("batchQualityError").textContent = message;
   const fromCollection = Boolean(collectionRequest);
-  if (fromCollection) closeCollection(false);
-  closeBatchQuality(fromCollection ? 2 : 1);
-  startNative(value, options);
+  if (!message) {
+    if (fromCollection) closeCollection(false);
+    closeBatchQuality(fromCollection ? 2 : 1);
+  }
+  readNative();
 }
 batchQualityDialog.addEventListener("cancel", event => {
   event.preventDefault();
@@ -3460,21 +3440,27 @@ byId("batchQualitySkip").addEventListener("click", () => chooseBatchQuality("ski
 function updateCollectionSelection() {
   const choices = Array.from(collectionList.querySelectorAll("input"));
   const count = choices.filter(choice => choice.checked).length;
-  byId("collectionCount").textContent = `已选 ${count} / ${maxLinks}`;
-  byId("collectionStart").disabled = count === 0 || count > maxLinks;
-  for (const choice of choices) choice.disabled = count >= maxLinks && !choice.checked;
+  const twitter = collectionRequest.kind === "twitter";
+  const limit = collectionRequest.options.attachmentMode === "subtitle" ? 1 : maxLinks;
+  const all = byId("collectionSelectAll");
+  all.hidden = !twitter || choices.length < 2 || choices.length > limit;
+  all.textContent = count && count === choices.length ? "取消全选" : "全选";
+  byId("collectionCount").textContent = `已选 ${count} / ${twitter ? Math.min(choices.length, limit) : limit}`;
+  byId("collectionStart").disabled = count === 0 || count > limit;
+  for (const choice of choices) choice.disabled = choice.type === "checkbox" && count >= limit && !choice.checked;
 }
-function collectionRow(entry, index, kind) {
+function collectionRow(entry, index, kind, singleSelection) {
   const item = document.createElement("li");
   const label = document.createElement("label");
   label.className = "collection-row";
   const check = document.createElement("input");
-  check.type = "checkbox";
+  check.type = singleSelection ? "radio" : "checkbox";
+  check.name = "collection-entry";
   check.id = `collectionEntry${index + 1}`;
   const text = document.createElement("span");
   const number = document.createElement("span");
   number.className = "collection-number";
-  number.textContent = kind === "bilibili" ? `P${entry.ordinal}` : `第 ${entry.ordinal} 条`;
+  number.textContent = kind === "bilibili" ? `P${entry.ordinal}` : `第 ${entry.ordinal} ${kind === "twitter" ? "项" : "条"}`;
   text.append(number);
   if (entry.title && ![number.textContent, `第 ${entry.ordinal} P`].includes(entry.title)) {
     text.append(document.createTextNode(" " + entry.title));
@@ -3485,29 +3471,55 @@ function collectionRow(entry, index, kind) {
 }
 function showCollection(result) {
   const request = collectionRequest;
+  const twitter = request.kind === "twitter";
+  const coverOnly = request.options.attachmentMode === "cover";
+  const subtitlesOnly = request.options.attachmentMode === "subtitle";
   const entries = result.status === "ready" && Array.isArray(result.entries) ? result.entries : [];
-  request.entries = entries.filter(entry => Number.isInteger(entry?.ordinal) && entry.ordinal > 0 &&
-    typeof entry.url === "string" && entry.url.length <= maxLinkLength && !validate(entry.url) &&
-    collectionKind(new URL(entry.url)) !== "playlist")
-    .sort((first, second) => first.ordinal - second.ordinal).slice(0, 100);
+  const postId = twitter ? twitterPostPath.exec(new URL(request.url).pathname)?.[1] : "";
+  request.entries = entries.filter(entry => {
+    if (!Number.isInteger(entry?.ordinal) || entry.ordinal < 1 || typeof entry.url !== "string" ||
+        entry.url.length > maxLinkLength || validate(entry.url)) return false;
+    const target = new URL(entry.url);
+    if (!twitter) return collectionKind(target) !== "playlist";
+    const post = twitterPostPath.exec(target.pathname);
+    return twitterHost.test(target.hostname) && post && post[1] === postId && Number(post[2]) === entry.ordinal &&
+      (!coverOnly || entry.kind === "video");
+  }).sort((first, second) => first.ordinal - second.ordinal).slice(0, 100);
   const ready = request.entries.length > 0;
   const loading = result.status === "loading";
-  const failed = !ready && !loading;
-  byId("collectionTitle").textContent = ready ? "选择分集" : loading ? "读取分集" : "读取失败";
+  const single = result.status === "single";
+  const failed = !ready && !loading && !single;
+  const noCoverVideo = coverOnly && twitter && result.status === "ready" && !ready;
+  const subject = twitter ? (coverOnly ? "视频" : "附件") : "分集";
+  byId("collectionTitle").textContent = noCoverVideo ? "没有可下载的封面" :
+    ready ? `选择${subject}` :
+    loading ? `读取${subject}` : single ? "开始下载" : "读取失败";
   const status = byId("collectionStatus");
-  status.textContent = ready ? result.title ?? "" : "";
+  status.textContent = ready ? result.title ?? "" :
+    twitter && failed && !coverOnly ? "按原链接下载时，仅下载第一段普通视频和可用的图片、GIF。" : "";
   status.hidden = !status.textContent;
   byId("collectionLimit").hidden = !ready || (!result.truncated && entries.length <= 100);
-  byId("collectionProgress").hidden = !loading;
-  byId("collectionError").textContent = failed ? result.message || "无法读取分集，请重试。" : "";
-  request.loadError = byId("collectionError").textContent;
-  collectionList.replaceChildren(...request.entries.map((entry, index) => collectionRow(entry, index, request.kind)));
+  const progress = byId("collectionProgress");
+  progress.hidden = !loading;
+  progress.setAttribute("aria-label", `读取${subject}进度`);
+  request.loadError = noCoverVideo ? "此帖子没有可单独下载封面的普通视频。" :
+    failed ? result.message || `无法读取${subject}，请重试。` : "";
+  byId("collectionError").textContent = request.startError || request.loadError;
+  collectionList.replaceChildren(...request.entries.map((entry, index) =>
+    collectionRow(entry, index, request.kind, subtitlesOnly)));
   collectionList.hidden = !ready;
+  collectionList.setAttribute("aria-label", `可选${subject}`);
   byId("collectionCount").hidden = !ready;
-  byId("collectionStart").hidden = !ready;
+  const start = byId("collectionStart");
+  start.hidden = !ready;
+  start.textContent = coverOnly ? "下载所选封面" : subtitlesOnly ? "选择字幕" : "下载所选";
   byId("collectionRetry").hidden = !failed;
-  const singleUsable = request.kind !== "playlist" && (failed || (ready && request.kind === "watch-list"));
-  byId("collectionSingle").hidden = !singleUsable;
+  const singleUsable = request.kind !== "playlist" &&
+    (single || (failed && !coverOnly && !subtitlesOnly) || (ready && request.kind === "watch-list"));
+  const singleButton = byId("collectionSingle");
+  singleButton.hidden = !singleUsable;
+  singleButton.textContent = coverOnly ? "下载当前视频的封面" : subtitlesOnly ? "选择当前视频的字幕" :
+    twitter ? "按原链接下载" : "仅下载当前视频";
   updateCollectionSelection();
   savePageDraft();
 }
@@ -3520,8 +3532,8 @@ function closeCollection(back = true) {
   savePageDraft();
   if (back && history.state?.collection) history.back();
 }
-function submitCollection(value, single = true) {
-  submitNative(value, collectionRequest.options, single);
+function submitCollection(value, single = true, includesVideo = true) {
+  submitNative(value, collectionRequest.options, single, includesVideo);
 }
 function refreshCollection() {
   if (!collectionRequest?.pending) return;
@@ -3530,15 +3542,16 @@ function refreshCollection() {
   catch { result = {status:"error"}; }
   if (result?.status === "loading" || result?.status === "idle") return;
   collectionRequest.pending = false;
-  if (result?.status === "single" && collectionRequest.kind === "bilibili") {
-    submitCollection(collectionRequest.url);
-    return;
-  }
   showCollection(result ?? {status:"error"});
+  if (result?.status === "single" && ["bilibili", "twitter"].includes(collectionRequest.kind)) {
+    submitCollection(collectionRequest.url);
+  }
 }
 function inspectCollection() {
-  const {url, options} = collectionRequest;
-  let message = "无法读取分集，请重试。";
+  if (!collectionRequest || collectionRequest.pending) return;
+  const {url, options, kind} = collectionRequest;
+  collectionRequest.startError = "";
+  let message = kind === "twitter" ? "无法读取附件，请重试。" : "无法读取分集，请重试。";
   try { message = bridge.inspectCollection(url, options.proxy, options.address, options.port, options.scheme) ?? message; }
   catch {}
   collectionRequest.pending = !message;
@@ -3555,11 +3568,23 @@ collectionDialog.addEventListener("cancel", event => {
 });
 byId("collectionCancel").addEventListener("click", () => closeCollection());
 byId("collectionRetry").addEventListener("click", inspectCollection);
-byId("collectionSingle").addEventListener("click", () => submitCollection(collectionRequest.url));
-byId("collectionStart").addEventListener("click", () => {
+byId("collectionSingle").addEventListener("click", () => {
+  if (collectionRequest) submitCollection(collectionRequest.url);
+});
+byId("collectionSelectAll").addEventListener("click", event => {
+  if (event.currentTarget.hidden) return;
+  const choices = Array.from(collectionList.querySelectorAll("input"));
+  const checked = !choices.every(choice => choice.checked);
+  for (const choice of choices) choice.checked = checked;
+  updateCollectionSelection();
+  savePageDraft();
+});
+byId("collectionStart").addEventListener("click", event => {
+  if (!collectionRequest || event.currentTarget.disabled) return;
   const selected = collectionRequest.entries.filter((_, index) => byId(`collectionEntry${index + 1}`).checked);
   if (selected.length && selected.length <= maxLinks) {
-    submitCollection(selected.map(entry => entry.url).join("\n"), selected.length === 1);
+    const includesVideo = collectionRequest.kind !== "twitter" || selected.some(entry => entry.kind === "video");
+    submitCollection(selected.map(entry => entry.url).join("\n"), selected.length === 1, includesVideo);
   }
 });
 function updateSubtitleSelection() {
@@ -3597,6 +3622,7 @@ function subtitleTrack({language, label, source}) {
   return {language, source, row, check, searchText:`${label} ${language}`.toLocaleLowerCase()};
 }
 function showSubtitle(result) {
+  const subtitlesOnly = subtitleRequest.options.attachmentMode === "subtitle";
   const ready = result?.status === "ready" && Array.isArray(result.tracks);
   const loading = result?.status === "loading";
   const failed = !ready && !loading;
@@ -3608,8 +3634,9 @@ function showSubtitle(result) {
   status.textContent = ready && !tracks.length ? "此视频没有可下载的字幕。" : "";
   status.hidden = !status.textContent;
   byId("subtitleProgress").hidden = !loading;
-  byId("subtitleError").textContent = failed ? result?.message || "无法读取字幕，请重试或跳过。" : "";
-  subtitleRequest.loadError = byId("subtitleError").textContent;
+  subtitleRequest.loadError = failed ? result?.message || (subtitlesOnly ? "无法读取字幕，请重试。" :
+    "无法读取字幕，请重试或跳过。") : "";
+  byId("subtitleError").textContent = subtitleRequest.startError || subtitleRequest.loadError;
   for (const [source, id] of [["manual", "subtitleManual"], ["auto", "subtitleAuto"]]) {
     const group = byId(id);
     group.replaceChildren(group.firstElementChild, ...tracks.filter(track => track.source === source).map(track => track.row));
@@ -3618,9 +3645,11 @@ function showSubtitle(result) {
   filterSubtitleTracks();
   subtitleList.hidden = !tracks.length;
   byId("subtitleSearchRow").hidden = !tracks.length;
-  byId("subtitleRetry").hidden = !failed;
-  byId("subtitleSkip").hidden = loading;
-  byId("subtitleStart").hidden = !tracks.length;
+  byId("subtitleRetry").hidden = !failed && !(subtitlesOnly && ready && !tracks.length);
+  byId("subtitleSkip").hidden = loading || subtitlesOnly;
+  const start = byId("subtitleStart");
+  start.hidden = !tracks.length;
+  start.textContent = subtitlesOnly ? "下载所选字幕" : "开始下载";
   updateSubtitleSelection();
   savePageDraft();
 }
@@ -3636,8 +3665,9 @@ function closeSubtitle() {
   if (history.state?.subtitle) history.back();
 }
 function inspectSubtitleTracks() {
-  if (!subtitleRequest) return;
+  if (!subtitleRequest || subtitleRequest.pending) return;
   const {url, options} = subtitleRequest;
+  subtitleRequest.startError = "";
   let message = "无法读取字幕，请重试。";
   try { message = bridge.inspectSubtitles(url, options.proxy, options.address, options.port, options.scheme) ?? message; }
   catch {}
@@ -3656,15 +3686,19 @@ function refreshSubtitleTracks() {
 function submitSubtitle(skip) {
   if (!subtitleRequest || subtitleRequest.pending) return;
   const {url, options, tracks} = subtitleRequest;
-  if (skip) {
-    closeSubtitle();
-    startNative(url, {...options, subtitles:false});
-    return;
-  }
+  if (skip && options.attachmentMode === "subtitle") return;
   const selected = tracks.filter(({check}) => check.checked).map(({language, source}) => ({language, source}));
-  if (!selected.length || selected.length > maxSubtitleTracks) return;
-  closeSubtitle();
-  startNative(url, options, selected);
+  if (!skip && (!selected.length || selected.length > maxSubtitleTracks)) return;
+  const message = skip ? startNative(url, {...options, subtitles:false}) :
+    startNative(url, options, selected);
+  if (message) {
+    subtitleRequest.startError = message;
+    byId("subtitleError").textContent = message;
+    savePageDraft();
+  } else {
+    closeSubtitle();
+  }
+  readNative();
 }
 subtitleList.addEventListener("change", () => {
   updateSubtitleSelection();
@@ -3682,16 +3716,18 @@ byId("subtitleCancel").addEventListener("click", closeSubtitle);
 byId("subtitleRetry").addEventListener("click", inspectSubtitleTracks);
 byId("subtitleSkip").addEventListener("click", () => submitSubtitle(true));
 byId("subtitleStart").addEventListener("click", () => submitSubtitle(false));
-function submitNative(value, options, single) {
-  if (hasQualityPreflight && !single && options.outputMode !== "audio" &&
+function submitNative(value, options, single, includesVideo = true) {
+  const {attachmentMode} = options;
+  if (!attachmentMode && hasQualityPreflight && includesVideo && !single && options.outputMode !== "audio" &&
       (options.height > 0 || options.height === -2)) {
     askBatchQuality(value, options);
     return;
   }
-  const pickSubtitles = hasSubtitleBridge && single && options.subtitles;
-  const replacingCollection = Boolean(collectionRequest);
-  if (replacingCollection) closeCollection(!pickSubtitles);
+  const pickSubtitles = hasSubtitleBridge && single &&
+    (attachmentMode === "subtitle" || (!attachmentMode && options.subtitles));
   if (pickSubtitles) {
+    const replacingCollection = Boolean(collectionRequest);
+    if (replacingCollection) closeCollection(false);
     if (replacingCollection) history.replaceState({subtitle:true}, "", "#subtitle");
     else history.pushState({subtitle:true}, "", "#subtitle");
     subtitleRequest = {url:value, options, tracks:[], pending:false};
@@ -3700,17 +3736,39 @@ function submitNative(value, options, single) {
     byId("subtitleTitle").focus();
     return;
   }
-  startNative(value, options);
+  const message = startNative(value, options);
+  if (message && collectionRequest) {
+    collectionRequest.startError = message;
+    byId("collectionError").textContent = message;
+    savePageDraft();
+  } else {
+    closeCollection();
+    byId(attachmentMode ? "attachmentNote" : "formNote").textContent = message;
+  }
+  readNative();
 }
-byId("downloadForm").addEventListener("submit", event => {
-  event.preventDefault();
+function submitDownloads(attachmentMode = "") {
   if (byId("start").disabled || collectionRequest || subtitleRequest || batchQualityRequest) return;
+  if (attachmentMode && !hasAttachmentBridge) return;
+  if (attachmentMode === "subtitle" && !hasSubtitleBridge) return;
   savePageDraft();
   const input = byId("url").value;
   const links = videoLinks(input);
-  const message = validateLinks(links);
-  byId("formNote").textContent = message;
+  const message = attachmentMode && links.length > 1 ? "请一次提交一条链接。" : validateLinks(links);
+  byId("formNote").textContent = attachmentMode ? "" : message;
+  byId("attachmentNote").textContent = attachmentMode ? message : "";
   if (message) return;
+  const target = links.length === 1 ? new URL(links[0].url) : null;
+  if (attachmentMode && twitterHost.test(target.hostname)) {
+    if (attachmentMode === "subtitle") {
+      byId("attachmentNote").textContent = "Twitter/X 帖子暂不下载字幕。";
+      return;
+    }
+    if (/\/photo\/[1-9][0-9]{0,2}\/?$/.test(target.pathname)) {
+      byId("attachmentNote").textContent = "此链接指向 Twitter/X 图片。请选择普通视频下载封面。";
+      return;
+    }
+  }
   const proxy = byId("proxyEnabled").checked;
   const scheme = proxyScheme.value;
   const address = byId("proxyAddress").value.trim();
@@ -3722,13 +3780,13 @@ byId("downloadForm").addEventListener("submit", event => {
     return;
   }
   const settings = currentDownloadOptions();
-  if (!checkTransferSettings(settings.rateLimitKiB, settings.fragments)) return;
+  if (!checkTransferSettings(settings.rateLimitKiB, attachmentMode ? 1 : settings.fragments)) return;
   if (bridge) {
     const value = links.length === 1 ? links[0].url : input;
     byId("url").blur();
     const twitterOnly = links.every(({url}) => platformForHost(new URL(url).hostname) === "twitter");
-    const options = {...settings, proxy, address, port, scheme, subtitles:settings.subtitles && !twitterOnly};
-    const kind = hasCollectionBridge && links.length === 1 && collectionKind(new URL(value));
+    const options = {...settings, proxy, address, port, scheme, attachmentMode, subtitles:settings.subtitles && !twitterOnly};
+    const kind = hasCollectionBridge && target && collectionKind(target);
     if (kind) {
       collectionRequest = {url:value, kind, options};
       history.pushState({collection:true}, "", "#collection");
@@ -3739,6 +3797,10 @@ byId("downloadForm").addEventListener("submit", event => {
     return;
   }
   simulateDownloads(links.length);
+}
+byId("downloadForm").addEventListener("submit", event => {
+  event.preventDefault();
+  submitDownloads(selectedAttachmentMode);
 });
 function simulateDownloads(total) {
   const batch = {batchTotal:total, batchIndex:1, batchCompleted:0, batchFailed:0};
@@ -3893,19 +3955,21 @@ function savePageDraft(handledLinksRevision = -1) {
     proxyEnabled:byId("proxyEnabled").checked, scheme:proxyScheme.value,
     address:byId("proxyAddress").value, port:byId("proxyPort").value,
     fanboxUrl:fanboxUrl.value, downloadOptionsOpen:byId("resolutionPicker").open,
+    moreOptionsOpen:byId("moreOptionsPicker").open, twitterOptionsOpen:twitterOptionsPicker.open,
+    attachmentMode:selectedAttachmentMode,
     linksNote:note.textContent, linksError:note.dataset.error === "true",
     batchQuality:batchQualityRequest,
   };
   if (collectionRequest) {
-    const {url, kind, options, entries, loadError} = collectionRequest;
+    const {url, kind, options, entries, loadError, startError} = collectionRequest;
     const selected = entries?.filter((_, index) => byId(`collectionEntry${index + 1}`).checked)
       .map(({ordinal}) => ordinal) ?? [];
-    draft.collection = {url, kind, options, selected, loadError};
+    draft.collection = {url, kind, options, selected, loadError, startError};
   }
   if (subtitleRequest) {
-    const {url, options, tracks, loadError} = subtitleRequest;
+    const {url, options, tracks, loadError, startError} = subtitleRequest;
     const selected = tracks.filter(({check}) => check.checked).map(({source, language}) => source + ":" + language);
-    draft.subtitle = {url, options, selected, loadError, query:byId("subtitleSearch").value};
+    draft.subtitle = {url, options, selected, loadError, startError, query:byId("subtitleSearch").value};
   }
   try { bridge.savePageDraft(JSON.stringify(draft), handledLinksRevision); }
   catch {}
@@ -3926,6 +3990,11 @@ function restorePageDraft() {
   try { draft = JSON.parse(bridge.pageDraft()); }
   catch {}
   if (draft && typeof draft === "object") {
+    const attachmentMode = draft.attachmentMode ?? draft.collection?.options?.attachmentMode ??
+      draft.subtitle?.options?.attachmentMode;
+    if (hasAttachmentBridge && (attachmentMode === "cover" || (attachmentMode === "subtitle" && hasSubtitleBridge))) {
+      selectedAttachmentMode = attachmentMode;
+    }
     byId("url").value = draft.url ?? "";
     byId("proxyEnabled").checked = draft.proxyEnabled === true;
     byId("proxyAddress").value = draft.address ?? "";
@@ -3937,6 +4006,8 @@ function restorePageDraft() {
     if (typeof draft.rateLimit === "string") rateLimit.value = draft.rateLimit;
     if (typeof draft.fragments === "string") fragmentsInput.value = draft.fragments;
     byId("resolutionPicker").open = draft.downloadOptionsOpen === true;
+    byId("moreOptionsPicker").open = draft.moreOptionsOpen === true;
+    twitterOptionsPicker.open = draft.twitterOptionsOpen === true;
     setFeedback("linksImportNote", draft.linksNote ?? "", draft.linksError === true);
     refreshPlatform();
     for (const id of draft.sections ?? []) {
@@ -3946,11 +4017,12 @@ function restorePageDraft() {
     if (draft.view === "settings" || isSubpage) openSettings();
     if (isSubpage || draft.view === "history") openView(draft.view);
 
-    if (hasCollectionBridge && draft.collection) {
-      const {url, kind, options, selected, loadError} = draft.collection;
+    if (hasCollectionBridge && draft.collection &&
+        (!draft.collection.options?.attachmentMode || hasAttachmentBridge)) {
+      const {url, kind, options, selected, loadError, startError} = draft.collection;
       const result = readRestoredMetadata(() => bridge.collectionState(), loadError);
-      const pending = result.status === "loading" || result.status === "single";
-      collectionRequest = {url, kind, options, pending};
+      const pending = result.status === "loading" || (result.status === "single" && !startError);
+      collectionRequest = {url, kind, options, pending, startError};
       history.pushState({collection:true}, "", "#collection");
       collectionDialog.showModal();
       showCollection(pending ? {status:"loading"} : result);
@@ -3960,10 +4032,11 @@ function restorePageDraft() {
       }
       updateCollectionSelection();
     }
-    if (hasSubtitleBridge && draft.subtitle) {
-      const {url, options, selected, loadError, query} = draft.subtitle;
+    if (hasSubtitleBridge && draft.subtitle && (!draft.subtitle.options?.attachmentMode || hasAttachmentBridge)) {
+      const {url, options, selected, loadError, startError, query} = draft.subtitle;
       const result = readRestoredMetadata(() => bridge.subtitleState(), loadError);
-      subtitleRequest = {url, options, pending:result.status === "loading"};
+      subtitleRequest = {url, options, pending:result.status === "loading",
+        startError:result.status === "ready" ? startError : ""};
       history.pushState({subtitle:true}, "", "#subtitle");
       subtitleDialog.showModal();
       showSubtitle(result);
@@ -3983,7 +4056,9 @@ function restorePageDraft() {
 }
 
 fanboxUrl.addEventListener("input", () => savePageDraft());
-byId("resolutionPicker").addEventListener("toggle", () => savePageDraft());
+for (const id of ["resolutionPicker", "moreOptionsPicker", "twitterOptionsPicker"]) {
+  byId(id).addEventListener("toggle", () => savePageDraft());
+}
 restorePageDraft();
 requireAgreement();
 let webBackPending = false;

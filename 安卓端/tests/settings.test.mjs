@@ -1532,6 +1532,52 @@ test("下载历史可用平台和作者下拉筛选，列表倒序并保留播�
     assert.equal(element("historyEmpty").hidden, true);
 });
 
+test("独立封面和字幕在历史中标明类型，字幕可定位并删除全部轨道", async context => {
+    const actions = [];
+    const records = [
+        { id: "cover", title: "示例一", platform: "twitter", status: "completed", finishedAt: 1700000000000,
+          hasMainFile: true, outputMode: "cover", mediaNames: ["示例一.jpg"] },
+        { id: "subtitle", title: "示例二", platform: "bilibili", status: "completed", finishedAt: 1700000100000,
+          hasMainFile: true, outputMode: "subtitle", mediaNames: ["示例二.zh.srt"], attachmentNames: ["示例二.en.srt"] },
+    ];
+    const { window, element, click } = openPage(context, {
+        snapshot: () => '{"busy":false}',
+        readHistoryFixture: () => JSON.stringify(records),
+        playHistoryVideo(id) { actions.push(["view", id]); return ""; },
+        openHistoryVideoLocation(id) { actions.push(["location", id]); return ""; },
+        deleteHistoryFixture(id, deleteFiles) {
+            actions.push(["delete", id, deleteFiles]);
+            records.splice(records.findIndex(record => record.id === id), 1);
+            return "";
+        },
+    });
+    click("openHistory");
+    await settleHistory();
+    const list = element("historyList");
+    const cover = list.querySelector('[data-history-id="cover"]');
+    const subtitle = list.querySelector('[data-history-id="subtitle"]');
+    assert.match(cover.querySelector(".history-meta").textContent, /封面/);
+    assert.match(subtitle.querySelector(".history-meta").textContent, /字幕/);
+    const preview = cover.querySelector("[data-history-play]");
+    assert.equal(preview.textContent, "查看封面");
+    preview.click();
+    assert.equal(subtitle.querySelector("[data-history-play]").hidden, true);
+    const locate = subtitle.querySelector("[data-history-location]");
+    assert.equal(locate.hidden, false);
+    locate.click();
+    assert.deepEqual(actions, [["view", "cover"], ["location", "subtitle"]]);
+
+    click("historyDeleteFiles");
+    subtitle.querySelector("[data-history-delete]").click();
+    assert.deepEqual(Array.from(element("historyDeleteMediaNames").children, file => file.textContent),
+        ["示例二.zh.srt", "示例二.en.srt"]);
+    const closed = new Promise(resolve => window.addEventListener("popstate", resolve, { once: true }));
+    click("historyDeleteConfirm");
+    await closed;
+    assert.deepEqual(actions.at(-1), ["delete", "subtitle", true]);
+    assert.equal(list.querySelector('[data-history-id="subtitle"]'), null);
+});
+
 test("Twitter/X 图片历史可查看首张，并列出待删除的原图和 GIF", async context => {
     const actions = [];
     const records = [{ id: "images", title: "原图和动图", platform: "twitter", authorFolder: "作者",

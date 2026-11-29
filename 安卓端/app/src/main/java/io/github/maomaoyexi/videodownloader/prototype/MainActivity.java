@@ -104,7 +104,6 @@ public final class MainActivity extends Activity {
     private volatile WebView page;
     private DownloadPageState downloadPageState;
     private BrowserCookiePairing browserCookiePairing;
-    private final TwitterMediaInspection twitterMediaInspection = new TwitterMediaInspection();
     private int pageGeneration;
     private boolean pageResumed;
     private boolean startupPageLoaded;
@@ -244,7 +243,6 @@ public final class MainActivity extends Activity {
         if (view == null) return;
         startupPageLoaded = false;
         page = null;
-        twitterMediaInspection.cancel();
         downloadPageState.detachPage(pageGeneration);
         if (browserCookiePairing != null) {
             browserCookiePairing.close();
@@ -1008,6 +1006,14 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String startAttachment(String value, String mode, boolean proxyEnabled, String proxyAddress,
+                                      String proxyPort, String proxyScheme, int rateLimitKiB, String selection) {
+            if (!isCurrentPage(source) || !hasAcceptedAgreement()) return "请返回下载页后重试。";
+            return DownloadService.enqueueAttachment(MainActivity.this, value, mode, proxyEnabled, proxyAddress,
+                    proxyPort, proxyScheme, rateLimitKiB, selection);
+        }
+
+        @JavascriptInterface
         public String downloadDestination() {
             Context context = getApplicationContext();
             DownloadDestination.Snapshot settings = DownloadDestination.snapshot(context);
@@ -1319,20 +1325,6 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public String collectionState() {
             return DownloadService.collectionState();
-        }
-
-        @JavascriptInterface
-        public void inspectTwitterMedia(String token, String urls, boolean proxyEnabled, String proxyAddress,
-                                        String proxyPort, String proxyScheme) {
-            if (isCurrentPage(source)) {
-                twitterMediaInspection.inspect(getApplicationContext(), token, urls, proxyEnabled, proxyAddress,
-                        proxyPort, proxyScheme);
-            }
-        }
-
-        @JavascriptInterface
-        public String twitterMediaState() {
-            return twitterMediaInspection.snapshot();
         }
 
         @JavascriptInterface

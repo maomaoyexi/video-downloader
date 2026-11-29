@@ -203,6 +203,10 @@ final class DownloadHistory {
             try {
                 File target = historyFile(context);
                 JSONArray previous = read(target);
+                if (status != Status.COMPLETED) {
+                    JSONObject existing = findRecord(previous, id);
+                    if (existing != null && Status.COMPLETED.id.equals(existing.optString("status"))) return true;
+                }
                 JSONObject item = new JSONObject().put("id", id).put("title", title)
                         .put("platform", platform).put("finishedAt", finishedAt).put("status", status.id)
                         .put("audioOnly", "audio".equals(mode)).put("outputMode", mode);
@@ -417,8 +421,7 @@ final class DownloadHistory {
         Uri directory = storedUri(item, DIRECTORY_URI);
         if (!item.isNull(VIDEO_URI)) {
             deleteFile(context, target, id, storedUri(item, VIDEO_URI), directory, item.optString(MAIN_NAME),
-                    "image".equals(mode) ? "image/" : "audio".equals(mode) ? "audio/" : "video/",
-                    item.optJSONObject(MAIN_IDENTITY));
+                    mainFileMimeType(mode), item.optJSONObject(MAIN_IDENTITY));
             result.mainRemoved = true;
             markMediaDeleted(item, VIDEO_URI, MAIN_NAME, MAIN_IDENTITY);
             saveDeletion(target, id, item);
@@ -644,7 +647,7 @@ final class DownloadHistory {
                 && !extras.containsKey(DocumentsContract.EXTRA_ERROR));
     }
 
-    private static boolean matchesMedia(String name, String actualName, String mimeType, String actualMime) {
+    static boolean matchesMedia(String name, String actualName, String mimeType, String actualMime) {
         if (actualName == null || actualName.isEmpty() || (!name.isEmpty() && !name.equals(actualName))
                 || actualMime == null) return false;
         if (mimeType.endsWith("/")) return actualMime.startsWith(mimeType);
@@ -723,8 +726,19 @@ final class DownloadHistory {
 
     private static String normalizeOutputMode(String mode, boolean audioOnly) {
         if ("video".equals(mode) || "audio".equals(mode) || "video-and-audio".equals(mode)
-                || "silent-video-and-audio".equals(mode) || "image".equals(mode)) return mode;
+                || "silent-video-and-audio".equals(mode) || "image".equals(mode)
+                || "cover".equals(mode) || "subtitle".equals(mode)) return mode;
         return audioOnly ? "audio" : "video";
+    }
+
+    private static String mainFileMimeType(String mode) {
+        switch (mode) {
+            case "audio": return "audio/";
+            case "image":
+            case "cover": return "image/";
+            case "subtitle": return SUBTITLE_MIME;
+            default: return "video/";
+        }
     }
 
     private static File historyFile(Context context) {

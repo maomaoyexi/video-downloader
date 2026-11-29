@@ -15,7 +15,6 @@ function presetBridge(initialPresets = [], savedDefaults = initialDefaults) {
     const presetWrites = [];
     const deletions = [];
     let defaults = savedDefaults;
-    let twitterMedia = { status: "ready" };
     const bridge = {
         snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
         downloadDefaults: () => JSON.stringify(defaults),
@@ -38,10 +37,6 @@ function presetBridge(initialPresets = [], savedDefaults = initialDefaults) {
             named.delete(name);
             return "";
         },
-        inspectTwitterMedia(token) {
-            twitterMedia = { token, status: "ready", hasGif: true, hasPhoto: true };
-        },
-        twitterMediaState: () => JSON.stringify(twitterMedia),
     };
     return { bridge, named, defaultWrites, presetWrites, deletions };
 }
@@ -57,8 +52,7 @@ function openPage(context, bridge) {
         },
     });
     context.after(() => window.close());
-    let poll;
-    window.setInterval = callback => { poll = callback; return 0; };
+    window.setInterval = () => 0;
     window.Downloader = bridge;
     window.document.write(html);
     window.document.close();
@@ -68,7 +62,6 @@ function openPage(context, bridge) {
         element,
         show: id => !element(id).closest("[hidden], [inert]"),
         click: id => element(id).click(),
-        refresh: () => poll(),
         namePreset(name) {
             const input = element("downloadPresetName");
             input.value = name;
@@ -77,7 +70,7 @@ function openPage(context, bridge) {
     };
 }
 
-test("设置顶栏可保存命名预设，重新打开后可加载并记住", async context => {
+test("设置顶栏可保存命名预设，重新打开后可加载并记住", context => {
     const { bridge, named, defaultWrites, presetWrites } = presetBridge();
     const page = openPage(context, bridge);
     const { element, show, click } = page;
@@ -94,11 +87,10 @@ test("设置顶栏可保存命名预设，重新打开后可加载并记住", as
     element("videoCodecPicker").querySelector('[data-video-codec="av1"]').click();
     click("downloadSubtitles");
     click("downloadCover");
-    const input = element("url");
-    input.value = "https://x.com/example/status/123456789";
-    input.dispatchEvent(new page.window.Event("input"));
-    await page.window.happyDOM.waitUntilComplete();
-    page.refresh();
+    click("twitterOptionsSummary");
+    assert.equal(element("twitterOptionsPicker").closest("[hidden], details:not([open])")?.id, undefined);
+    assert.equal(element("gifQualityPicker").hidden, false);
+    assert.equal(element("imageQualityPicker").hidden, false);
     click("gifQualitySummary");
     element("gifQualityPicker").querySelector('[data-gif-quality="high"]').click();
     click("imageQualitySummary");
@@ -152,8 +144,9 @@ test("设置顶栏可保存命名预设，重新打开后可加载并记住", as
     assert.equal(reopened.element("audioFormatValue").textContent, "Opus");
     assert.equal(reopened.element("gifQualityValue").textContent, "高清");
     assert.equal(reopened.element("imageQualityValue").textContent, "标准");
-    assert.equal(reopened.element("downloadCover").checked, true);
-    assert.equal(reopened.element("downloadSubtitles").checked, true);
+    assert.match(reopened.element("twitterOptionsValue").textContent, /高清.*标准/);
+    assert.equal(reopened.element("coverOptionValue").textContent, "随任务下载");
+    assert.equal(reopened.element("subtitleOptionValue").textContent, "随任务下载");
     assert.equal(reopened.element("rateLimit").value, "1600");
     assert.equal(reopened.element("fragments").value, "6");
     assert.equal(reopened.element("videoCodecValue").textContent, "AV1");
@@ -165,7 +158,8 @@ test("设置顶栏可保存命名预设，重新打开后可加载并记住", as
     assert.equal(restarted.element("audioFormatValue").textContent, "Opus");
     assert.equal(restarted.element("gifQualityValue").textContent, "高清");
     assert.equal(restarted.element("imageQualityValue").textContent, "标准");
-    assert.equal(restarted.element("downloadCover").checked, true);
+    assert.match(restarted.element("twitterOptionsValue").textContent, /高清.*标准/);
+    assert.equal(restarted.element("coverOptionValue").textContent, "随任务下载");
     assert.equal(restarted.element("videoCodecValue").textContent, "AV1");
 });
 
@@ -231,7 +225,7 @@ test("读取旧视频配置时保留画质和编码，并可恢复内置默认�
     assert.deepEqual(defaultWrites, [initialDefaults]);
     assert.equal(element("resolutionValue").textContent, "自动");
     assert.equal(element("outputModeValue").textContent, "带声音的视频");
-    assert.equal(element("downloadSubtitles").checked, false);
+    assert.equal(element("subtitleOptionValue").textContent, "关闭");
     assert.equal(element("videoCodecValue").textContent, "自动");
     assert.equal(element("rateLimit").value, "0");
     assert.equal(element("fragments").value, "1");
@@ -259,11 +253,11 @@ test("旧版仅音频预设加载为自动画质和独立音频模式", context 
     assert.equal(element("outputModeValue").textContent, "只输出音频");
     assert.equal(element("qualityChoices").hidden, true);
     assert.equal(element("subtitleOption").hidden, false);
-    assert.equal(element("downloadSubtitles").checked, true);
+    assert.equal(element("subtitleOptionValue").textContent, "随任务下载");
     assert.equal(element("audioFormatValue").textContent, "M4A");
     assert.equal(element("gifQualityValue").textContent, "标准");
     assert.equal(element("imageQualityValue").textContent, "原图");
-    assert.equal(element("downloadCover").checked, false);
+    assert.equal(element("coverOptionValue").textContent, "关闭");
     assert.deepEqual(defaultWrites, []);
 
     click("openSettings");

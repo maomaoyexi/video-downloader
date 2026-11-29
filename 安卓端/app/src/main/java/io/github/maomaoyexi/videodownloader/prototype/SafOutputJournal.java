@@ -22,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -42,6 +43,8 @@ final class SafOutputJournal {
     private final Uri directory;
     private final int count;
     private final List<Published> published;
+    private Rename pendingRename;
+    private int linkedOutputs;
 
     private static final class Published {
         final Uri uri;
@@ -54,6 +57,24 @@ final class SafOutputJournal {
             this.name = name;
             this.mime = mime;
             this.identity = identity;
+        }
+    }
+
+    private static final class Rename {
+        final Uri source;
+        final String name;
+        final String mime;
+        final long size;
+        final long modifiedAt;
+        final byte[] sha256;
+
+        Rename(Uri source, String name, String mime, long size, long modifiedAt, byte[] sha256) {
+            this.source = source;
+            this.name = name;
+            this.mime = mime;
+            this.size = size;
+            this.modifiedAt = modifiedAt;
+            this.sha256 = sha256;
         }
     }
 
@@ -147,14 +168,41 @@ final class SafOutputJournal {
         }
     }
 
+    void prepareRename(ContentResolver resolver, Uri source, String name, String mime, long size, byte[] sha256)
+            throws IOException {
+        long modifiedAt = -1;
+        try (Cursor row = resolver.query(source, new String[]{Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
+            if (completeQuery(row) && row.moveToFirst() && DocumentsContract.getDocumentId(source).equals(row.getString(0))
+                    && !row.isNull(1) && row.getLong(1) == size && !row.isNull(2)) {
+                modifiedAt = row.getLong(2);
+            }
+        } catch (RuntimeException ignored) {
+            // Some providers omit timestamp metadata for files that are still being finalized.
+        }
+        pendingRename = new Rename(source, name, mime, size, modifiedAt, sha256);
+        write();
+    }
+
     void published(Uri document, String name, String mime, DownloadHistory.Identity identity) {
         published.add(new Published(document, name, mime, identity));
+        pendingRename = null;
         try {
             write();
         } catch (IOException error) {
             // The provider already published a complete file. The caller can still checkpoint it.
             Log.w(TAG, "Could not update the SAF publication journal");
         }
+    }
+
+    DownloadDestination.Saved saved() {
+        List<Uri> files = new ArrayList<>(published.size());
+        List<DownloadHistory.Identity> identities = new ArrayList<>(published.size());
+        for (Published entry : published) {
+            files.add(entry.uri);
+            identities.add(entry.identity);
+        }
+        return new DownloadDestination.Saved(directory, files, identities, this);
     }
 
     void complete() {
@@ -165,12 +213,13 @@ final class SafOutputJournal {
         }
     }
 
-    void rollback(Context context) {
+    int recoverFailedSave(Context context) {
         try {
-            if (discardStagedFiles(context) && published.isEmpty()) complete();
+            return recoverOne(context, false);
         } catch (IOException | RuntimeException error) {
             // Keep the journal for recovery when the provider next becomes available.
             Log.w(TAG, "Could not recover an unfinished SAF output");
+            return 0;
         }
     }
 
@@ -197,7 +246,7 @@ final class SafOutputJournal {
             pending.sort(Comparator.comparing(journal -> journal.history.isAttachment()));
             for (SafOutputJournal journal : pending) {
                 try {
-                    journal.recoverOne(context);
+                    journal.recoverOne(context, true);
                 } catch (IOException | RuntimeException error) {
                     Log.w(TAG, "Could not recover an unfinished SAF output");
                 }
@@ -214,52 +263,115 @@ final class SafOutputJournal {
         return files != null && files.length > 0;
     }
 
-    private void recoverOne(Context context) throws IOException {
+    private int recoverOne(Context context, boolean startup) throws IOException {
+        Published recovered = null;
+        if (pendingRename != null) {
+            recovered = findRenamedFile(context);
+            if (recovered != null) published.add(recovered);
+            pendingRename = null;
+            // Resolve the intent before deleting staged files. Their presence is recovery evidence.
+            write();
+        }
         List<Uri> files = new ArrayList<>(published.size());
         for (Published entry : published) files.add(entry.uri);
-        if (published.size() == count && DownloadHistory.containsOutputs(context, history.jobId, files)) {
-            completeRecoveredPublication(context);
-            return;
+        if (linkedOutputs == 0) {
+            int linked = DownloadHistory.containsOutputs(context, history.jobId, files)
+                    ? files.size() : recoverHistory(context, recovered);
+            if (linked > 0) {
+                linkedOutputs = linked;
+                // A later cleanup must not restore a record the user has since removed.
+                write();
+            }
         }
-        if (!discardStagedFiles(context)) return;
-        if (published.isEmpty()) {
-            complete();
-            return;
+        if (linkedOutputs == count && !startup) return linkedOutputs;
+        boolean resumeFinished = linkedOutputs < count || history.resumeId == null
+                || DownloadService.finishRecoveredResume(context, history.resumeId);
+        try {
+            if (discardStagedFiles(context) && resumeFinished) complete();
+        } catch (IOException | RuntimeException error) {
+            Log.w(TAG, "Could not clean an unfinished SAF output");
         }
-        if (published.size() == count && recoverHistory(context)) {
-            if (DownloadHistory.containsOutputs(context, history.jobId, files)) completeRecoveredPublication(context);
-            else complete();
-        }
+        return linkedOutputs;
     }
 
-    private void completeRecoveredPublication(Context context) {
-        if (history.resumeId == null || DownloadService.finishRecoveredResume(context, history.resumeId)) complete();
-    }
-
-    private boolean recoverHistory(Context context) throws IOException {
+    private Published findRenamedFile(Context context) throws IOException {
+        Rename rename = pendingRename;
+        Uri tree = DownloadDestination.documentTree(directory);
+        if (!DownloadDestination.hasWriteAccess(context, tree)) throw new IOException("自选下载目录的授权已失效。");
         ContentResolver resolver = context.getContentResolver();
+        Uri candidate = null;
+        String plannedName = comparisonName(rename.name);
+        String sourceId = DocumentsContract.getDocumentId(rename.source);
+        try (Cursor rows = children(resolver)) {
+            while (rows.moveToNext()) {
+                if (isStagedRow(rows, published.size())) return null;
+                String id = rows.getString(0);
+                String name = rows.getString(1);
+                if (sourceId.equals(id) && !rename.name.equals(name)) return null;
+                if (name == null || !plannedName.equals(comparisonName(name))) continue;
+                if (id == null || id.isEmpty() || !matchesRename(rename, name, rows.getString(2))) return null;
+                Uri document = DocumentsContract.buildDocumentUriUsingTree(tree, id);
+                if (candidate != null || directory.equals(document) || isPublished(document)) return null;
+                candidate = document;
+            }
+        }
+        if (candidate == null) return null;
+        DownloadHistory.Identity identity;
+        try (Cursor row = resolver.query(candidate, new String[]{Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE,
+                Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
+            if (!completeQuery(row)) throw new IOException("无法核对自选目录中已保存的文件。");
+            if (!row.moveToFirst() || !DocumentsContract.getDocumentId(candidate).equals(row.getString(0))
+                    || !matchesRename(rename, row.getString(1), row.getString(2))
+                    || row.isNull(3) || row.getLong(3) != rename.size || row.isNull(4)) return null;
+            long modifiedAt = row.getLong(4);
+            // When the provider changes the URI, require the staged file's timestamp as well as its contents.
+            if (modifiedAt <= 0 || (!candidate.equals(rename.source) && modifiedAt != rename.modifiedAt)
+                    || row.moveToNext()) return null;
+            identity = new DownloadHistory.Identity(rename.size, modifiedAt, rename.sha256);
+        }
+        try (InputStream input = resolver.openInputStream(candidate)) {
+            if (!identity.matchesContents(input)) return null;
+        }
+        return new Published(candidate, rename.name, rename.mime, identity);
+    }
+
+    private int recoverHistory(Context context, Published recovered) throws IOException {
+        ContentResolver resolver = context.getContentResolver();
+        List<Uri> linkedFiles = new ArrayList<>(published.size());
         for (Published entry : published) {
-            if (entry.identity == null) return false;
-            try (Cursor row = resolver.query(entry.uri, new String[] {Document.COLUMN_DOCUMENT_ID,
-                    Document.COLUMN_DISPLAY_NAME, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
-                if (!completeQuery(row)) return false;
-                if (!row.moveToFirst() || !DocumentsContract.getDocumentId(entry.uri).equals(row.getString(0))
-                        || !entry.name.equals(row.getString(1)) || row.isNull(2) || row.isNull(3)
-                        || !entry.identity.matchesMetadata(row.getLong(2), row.getLong(3))) return true;
-            }
-            try (InputStream input = resolver.openInputStream(entry.uri)) {
-                if (!entry.identity.matchesContents(input)) return true;
-            }
+            if (entry != recovered && !matchesPublishedFile(resolver, entry)) break;
+            linkedFiles.add(entry.uri);
         }
+        if (linkedFiles.isEmpty()) return 0;
         Published main = published.get(0);
+        boolean saved;
         if (history.isAttachment()) {
-            return DownloadHistory.appendAttachment(context, history.jobId,
+            saved = DownloadHistory.appendAttachment(context, history.jobId,
                     new DownloadHistory.Attachment(main.uri, directory, main.name, main.mime, main.identity));
+        } else {
+            Published audio = linkedFiles.size() == 2 ? published.get(1) : null;
+            String outputMode = count == 2 && audio == null ? "video" : history.outputMode;
+            saved = DownloadHistory.restoreCompleted(context, history.jobId, history.title, history.platform,
+                    main.uri, audio == null ? null : audio.uri, outputMode, directory, history.authorFolder,
+                    main.name, audio == null ? null : audio.name, main.identity, audio == null ? null : audio.identity);
         }
-        Published audio = count == 2 ? published.get(1) : null;
-        return DownloadHistory.restoreCompleted(context, history.jobId, history.title, history.platform,
-                main.uri, audio == null ? null : audio.uri, history.outputMode, directory, history.authorFolder,
-                main.name, audio == null ? null : audio.name, main.identity, audio == null ? null : audio.identity);
+        if (!saved) throw new IOException("无法写入已恢复文件的下载历史。");
+        return DownloadHistory.containsOutputs(context, history.jobId, linkedFiles) ? linkedFiles.size() : 0;
+    }
+
+    private boolean matchesPublishedFile(ContentResolver resolver, Published entry) throws IOException {
+        if (entry.identity == null) throw new IOException("缺少已保存文件的校验记录。");
+        try (Cursor row = resolver.query(entry.uri, new String[]{Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_DISPLAY_NAME, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
+            if (!completeQuery(row)) throw new IOException("无法核对自选目录中已保存的文件。");
+            if (!row.moveToFirst() || !DocumentsContract.getDocumentId(entry.uri).equals(row.getString(0))
+                    || !entry.name.equals(row.getString(1)) || row.isNull(2) || row.isNull(3)
+                    || !entry.identity.matchesMetadata(row.getLong(2), row.getLong(3)) || row.moveToNext()) return false;
+        }
+        try (InputStream input = resolver.openInputStream(entry.uri)) {
+            return entry.identity.matchesContents(input);
+        }
     }
 
     static Set<Uri> referencedTrees(Context context) throws IOException {
@@ -343,11 +455,15 @@ final class SafOutputJournal {
         return cleared;
     }
 
-    private boolean isPublished(Uri document) {
+    boolean isPublished(Uri document) {
         for (Published entry : published) {
             if (entry.uri.equals(document)) return true;
         }
         return false;
+    }
+
+    private static boolean matchesRename(Rename rename, String name, String mime) {
+        return rename.name.equals(name) && DownloadHistory.matchesMedia(rename.name, name, rename.mime, mime);
     }
 
     private static File[] journals(Context context) throws IOException {
@@ -411,7 +527,23 @@ final class SafOutputJournal {
                     data.optString("platform", null), data.optString("outputMode", null), data.optString("authorFolder", null),
                     data.optString("resumeId", null));
             if (target.resumeId != null && !target.resumeId.matches(UUID_PATTERN)) throw new IOException();
-            return new SafOutputJournal(file, target, directory, count, published);
+            SafOutputJournal journal = new SafOutputJournal(file, target, directory, count, published);
+            journal.linkedOutputs = data.optInt("linked", 0);
+            if (journal.linkedOutputs < 0 || journal.linkedOutputs > published.size()) throw new IOException();
+            JSONObject pending = data.optJSONObject("rename");
+            if (pending != null) {
+                Uri source = Uri.parse(pending.getString("source"));
+                String name = pending.getString("name");
+                String mime = pending.getString("mime");
+                long size = pending.getLong("size");
+                String sha256 = pending.getString("sha256");
+                if (published.size() >= count || directory.equals(source) || !tree.equals(DownloadDestination.documentTree(source))
+                        || journal.isPublished(source) || name.isEmpty() || mime.isEmpty() || size <= 0
+                        || journal.linkedOutputs != 0 || !sha256.matches("[A-Za-z0-9+/]{43}=")) throw new IOException();
+                journal.pendingRename = new Rename(source, name, mime, size, pending.getLong("modifiedAt"),
+                        Base64.getDecoder().decode(sha256));
+            }
+            return journal;
         } catch (JSONException error) {
             throw new IOException("无法读取下载保存记录。", error);
         }
@@ -427,10 +559,17 @@ final class SafOutputJournal {
                 if (entry.identity != null) output.put("identity", entry.identity.toJson());
                 outputs.put(output);
             }
-            byte[] bytes = new JSONObject().put("directory", directory.toString()).put("count", count)
+            JSONObject data = new JSONObject().put("directory", directory.toString()).put("count", count)
                     .put("title", history.title).put("platform", history.platform).put("outputMode", history.outputMode)
-                    .put("authorFolder", history.authorFolder).put("resumeId", history.resumeId).put("published", outputs)
-                    .toString().getBytes(StandardCharsets.UTF_8);
+                    .put("authorFolder", history.authorFolder).put("resumeId", history.resumeId).put("published", outputs);
+            if (linkedOutputs > 0) data.put("linked", linkedOutputs);
+            if (pendingRename != null) {
+                data.put("rename", new JSONObject().put("source", pendingRename.source.toString())
+                        .put("name", pendingRename.name).put("mime", pendingRename.mime).put("size", pendingRename.size)
+                        .put("modifiedAt", pendingRename.modifiedAt)
+                        .put("sha256", Base64.getEncoder().encodeToString(pendingRename.sha256)));
+            }
+            byte[] bytes = data.toString().getBytes(StandardCharsets.UTF_8);
             try (FileOutputStream stream = new FileOutputStream(staging)) {
                 stream.write(bytes);
                 stream.getFD().sync();

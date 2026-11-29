@@ -14,6 +14,7 @@ ANDROID = Path(__file__).resolve().parents[2]
 CORE = ANDROID / ".build" / "override-res" / "raw" / "ytdlp"
 sys.path.insert(0, str(CORE))
 
+from yt_dlp import YoutubeDL
 from yt_dlp.extractor.twitter import TwitterIE
 from yt_dlp.networking._urllib import UrllibRH
 from yt_dlp.networking.common import Response
@@ -39,6 +40,14 @@ def gif():
             {"content_type": "video/mp4", "url": GIF_URL, "bitrate": 100},
             {"content_type": "video/mp4", "url": "https://example.com/bad.mp4", "bitrate": 200},
         ]},
+    }
+
+
+def video(media_id, extension="mp4"):
+    return {
+        "type": "video",
+        "id": media_id,
+        "video_info": {"variants": [{"url": f"https://video.twimg.com/{media_id}.{extension}"}]},
     }
 
 
@@ -75,30 +84,70 @@ class TwitterMediaTest(unittest.TestCase):
         return Response(io.BytesIO(body), url, {"Content-Length": str(len(body))})
 
     def test_probe_recognizes_mixed_attachments_without_downloading(self):
-        result = self.run_media(post(photo(), gif(), {"type": "video"}), action="probe")
-        self.assertEqual(result, {"hasGif": True, "hasPhoto": True})
+        status = post(video(1), photo(), gif(), video(4, "m3u8"))
+        result = self.run_media(status, action="probe")
+        self.assertEqual(result, {
+            "title": "测试媒体", "hasGif": True, "hasPhoto": True,
+            "coverVideoUrl": POST + "/video/1",
+            "entries": [
+                {"ordinal": 1, "kind": "video", "title": "视频", "url": POST + "/video/1"},
+                {"ordinal": 2, "kind": "photo", "title": "图片", "url": POST + "/photo/2"},
+                {"ordinal": 3, "kind": "gif", "title": "GIF", "url": POST + "/video/3"},
+                {"ordinal": 4, "kind": "video", "title": "视频", "url": POST + "/video/4"},
+            ],
+        })
         self.assertEqual(self.requests, [])
         self.assertEqual(list(self.work.iterdir()), [])
 
+    def test_probe_preserves_positions_and_scope_for_quoted_media(self):
+        quoted = post(photo("https://example.com/media/unavailable.jpg"), video(2), gif())
+        result = self.run_media(post(quoted_status=quoted), action="probe")
+        self.assertEqual(result["entries"], [
+            {"ordinal": 2, "kind": "video", "title": "视频", "url": POST + "/video/2"},
+            {"ordinal": 3, "kind": "gif", "title": "GIF", "url": POST + "/video/3"},
+        ])
+        result = self.run_media(post(photo(), quoted_status=quoted), action="probe")
+        self.assertEqual(result["entries"], [
+            {"ordinal": 1, "kind": "photo", "title": "图片", "url": POST + "/photo/1"},
+        ])
+        self.assertEqual(self.requests, [])
+
+    def test_catalog_video_links_select_distinct_videos_with_yt_dlp(self):
+        mixed = post(video(101), photo(), gif(), video(202))
+        for status in (mixed, post(quoted_status=mixed)):
+            with self.subTest(quoted=status is not mixed):
+                entries = self.run_media(status, action="probe")["entries"]
+                options = {"noplaylist": True, "quiet": True, "cachedir": False}
+                with YoutubeDL(options, auto_init=False) as ydl, \
+                        mock.patch.object(TwitterIE, "_extract_status", return_value=status):
+                    extractor = TwitterIE(ydl)
+                    selected = [extractor._real_extract(entry["url"]) for entry in entries
+                                if entry["kind"] == "video"]
+                self.assertEqual([item["id"] for item in selected], ["101", "202"])
+                self.assertEqual([item["formats"][0]["url"] for item in selected], [
+                    "https://video.twimg.com/101.mp4", "https://video.twimg.com/202.mp4",
+                ])
+
     def test_probe_obeys_media_type_and_explicit_attachment_position(self):
-        video = {"type": "video"}
-        mixed = post(photo(), gif(), video)
+        ordinary_video = video(3)
+        mixed = post(photo(), gif(), ordinary_video)
         cases = (
-            (post(photo()), "", False, True),
-            (post(gif()), "", True, False),
-            (post(video), "", False, False),
-            (mixed, "/photo/1", False, True),
-            (mixed, "/photo/2", True, False),
-            (mixed, "/video/2", True, False),
-            (mixed, "/video/3", False, False),
-            (mixed, "/video/1", False, False),
-            (mixed, "/photo/4", False, False),
-            (post(photo("https://example.com/media/invalid.jpg")), "", False, False),
+            (post(photo()), "", False, True, ""),
+            (post(gif()), "", True, False, ""),
+            (post(ordinary_video), "", False, False, POST + "/video/1"),
+            (mixed, "/photo/1", False, True, ""),
+            (mixed, "/photo/2", True, False, ""),
+            (mixed, "/video/2", True, False, ""),
+            (mixed, "/video/3", False, False, POST + "/video/3"),
+            (mixed, "/video/1", False, False, ""),
+            (mixed, "/photo/4", False, False, ""),
+            (post(photo("https://example.com/media/invalid.jpg")), "", False, False, ""),
         )
-        for status, suffix, has_gif, has_photo in cases:
+        for status, suffix, has_gif, has_photo, cover_video in cases:
             with self.subTest(status=status, suffix=suffix):
-                self.assertEqual(self.run_media(status, suffix, action="probe"),
-                                 {"hasGif": has_gif, "hasPhoto": has_photo})
+                result = self.run_media(status, suffix, action="probe")
+                self.assertEqual((result["hasGif"], result["hasPhoto"]), (has_gif, has_photo))
+                self.assertEqual(result["coverVideoUrl"], cover_video)
         self.assertEqual(self.requests, [])
 
     def test_native_gif_from_image_cdn_is_detected_and_downloaded_as_gif(self):
@@ -109,7 +158,12 @@ class TwitterMediaTest(unittest.TestCase):
             self.assertEqual(request.url, "https://pbs.twimg.com/media/test-a?name=orig&format=gif")
             return Response(io.BytesIO(body), request.url, {"Content-Length": str(len(body))})
 
-        self.assertEqual(self.run_media(native, action="probe"), {"hasGif": True, "hasPhoto": False})
+        result = self.run_media(native, action="probe")
+        self.assertTrue(result["hasGif"])
+        self.assertFalse(result["hasPhoto"])
+        self.assertEqual(result["entries"], [
+            {"ordinal": 1, "kind": "gif", "title": "GIF", "url": POST + "/photo/1"},
+        ])
         self.assertEqual(self.requests, [])
         result = self.run_media(native, send=send_gif, action="download")
         self.assertEqual(result["files"], [{"name": "x-media-1.gif", "kind": "gif"}])
