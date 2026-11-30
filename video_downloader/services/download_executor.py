@@ -2,27 +2,78 @@ import json
 import os
 import queue
 import re
+import shutil
 import subprocess
+import tempfile
 import threading
 import time
 import uuid
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 
-from video_downloader.core.command import parse_custom_ytdlp_args, twitcasting_hls_fallback_args
+from video_downloader.core.command import (
+    build_youtube_playlist_probe, parse_custom_ytdlp_args, twitcasting_hls_fallback_args,
+)
 from video_downloader.core.constants import LEGACY_ALL_SUBTITLE_LANGS, RECOMMENDED_SUBTITLE_LANGS
-from video_downloader.core.platform import clean_url, detect_platform, is_live_url, safe_decode
+from video_downloader.core.platform import clean_url, detect_platform, is_live_url, safe_decode, youtube_playlist_url
 from video_downloader.core.paths import AppPaths
 from video_downloader.core.subtitles import classify_subtitle_result
 from video_downloader.live import LiveModeError, decide_live
 from video_downloader.live.preferences import resolve_platform_mode
 from video_downloader.live.runner import LiveRunner
 from video_downloader.services.download_archive import archived_video_id, forget_archived_videos, redownload_command
+from video_downloader.services.download_lease import terminate_download_children
+from video_downloader.services.interrupted_downloads import (
+    LIVE_FILTER, eligible_link, eligible_parts, stage_command, uses_external_config,
+)
 from video_downloader.services.withny_archive import WithnyArchiveError, build_ffmpeg_command, load_and_select, redact_line
 
 
 _PROXY_ENV_NAMES = {
     "all_proxy", "http_proxy", "https_proxy", "ftp_proxy", "no_proxy",
 }
+_YOUTUBE_PLAYLIST_LIMIT = 1000
+_MANUAL_PLAYLIST_OPTIONS = {
+    "--no-playlist", "--playlist-items", "--playlist-start", "--playlist-end",
+    "--config-locations", "--config-location", "--batch-file", "--load-info-json",
+    "--playlist-reverse", "--playlist-random", "--max-downloads", "--break-on-existing",
+    "--break-on-reject", "--break-match-filters", "--skip-playlist-after-errors",
+}
+
+
+def _youtube_playlist_rows(metadata, url):
+    if not isinstance(metadata, dict) or metadata.get("_type") != "playlist":
+        raise ValueError("链接未返回可选择的 YouTube 播放列表")
+    entries = metadata.get("entries")
+    if not isinstance(entries, list):
+        raise ValueError("未取得 YouTube 播放列表条目")
+    requested = metadata.get("requested_entries")
+    use_requested_indices = isinstance(requested, list) and len(requested) == len(entries)
+    parts = []
+    seen = set()
+    for offset, entry in enumerate(entries):
+        entry = entry if isinstance(entry, dict) else {}
+        position = entry.get("playlist_index")
+        if type(position) is not int or position < 1:
+            position = requested[offset] if use_requested_indices else offset + 1
+        if type(position) is not int or position < 1 or position in seen:
+            raise ValueError("YouTube 播放列表条目序号无效")
+        seen.add(position)
+        if position > _YOUTUBE_PLAYLIST_LIMIT:
+            continue
+        title = entry.get("title")
+        title = title.strip() if isinstance(title, str) else ""
+        video_id = entry.get("id")
+        available = (isinstance(video_id, str) and bool(re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id))
+                     and entry.get("availability") != "private"
+                     and title.casefold() not in {"[private video]", "[deleted video]", "[unavailable video]"})
+        duration = entry.get("duration")
+        parts.append({"index": position, "title": title[:512] or f"视频 {position}",
+                      "duration": duration if type(duration) in (int, float) and 0 < duration < 10**8 else 0,
+                      "available": available, **({"id": video_id} if available else {})})
+    reported_total = metadata.get("playlist_count")
+    total = max(max(seen, default=0), reported_total if type(reported_total) is int else 0)
+    return {"url": url, "parts": parts, "total": total, "truncated": total > _YOUTUBE_PLAYLIST_LIMIT}
 
 
 def _publish_new_output(temporary, destination):
@@ -92,6 +143,8 @@ class DownloadExecutor:
         get_twitcasting_password=None,
         save_twitcasting_password=None,
         forget_twitcasting_password=None,
+        interrupted_downloads=None,
+        interrupted_id=None,
     ):
         self._tool_dir = tool_dir
         self._paths = AppPaths(tool_dir)
@@ -113,6 +166,8 @@ class DownloadExecutor:
         self._get_twitcasting_password_cb = get_twitcasting_password
         self._save_twitcasting_password_cb = save_twitcasting_password
         self._forget_twitcasting_password_cb = forget_twitcasting_password
+        self._interrupted_downloads = interrupted_downloads
+        self._interrupted_id = interrupted_id
         self._tc_config = None
         self._finish_lock = threading.Lock()
         self._finished_generations = set()
@@ -506,13 +561,23 @@ class DownloadExecutor:
             self._finish(handle, None)
 
     def start_download(self, url, bili_parts=None, tc_password=None, custom_args=None, live_mode=None,
-                       is_live_override=None):
+                       is_live_override=None, interrupted_id=None):
         url = clean_url(url)
         if not url:
             return {"error": "请输入有效的视频链接"}
 
         verbose = bool(tc_password)  # 弹窗密码重试时开启 yt-dlp 详细日志用于诊断
         config_snapshot = self._app_state.config_snapshot()
+        interrupted_id = interrupted_id or self._interrupted_id
+        if interrupted_id is not None:
+            try:
+                record = self._interrupted_downloads.resume(interrupted_id)
+                if record["url"] != url:
+                    raise ValueError("恢复链接与记录不一致")
+            except (AttributeError, KeyError, OSError, TypeError, ValueError):
+                return {"error": "未完成下载已不存在或仍被占用，请刷新后重试"}
+            config_snapshot.update(record["config"], YTDLP_DEFAULT_ARGS="")
+            bili_parts = record["parts"]
         # 本次下载的临时密码覆盖（来自密码弹窗），不写入持久配置。
         if tc_password:
             config_snapshot = dict(config_snapshot, TC_PASSWORD=tc_password)
@@ -574,7 +639,7 @@ class DownloadExecutor:
                 target=self._prepare_download,
                 args=(handle, config_snapshot, {effective_platform}, self._build_and_run_single,
                       (url, effective_platform, is_live_download, config_snapshot,
-                       bili_parts, verbose, custom_args, effective_live_mode)),
+                       bili_parts, verbose, custom_args, effective_live_mode, interrupted_id)),
                 daemon=True,
             ).start()
         except Exception as exc:
@@ -586,6 +651,7 @@ class DownloadExecutor:
 
     def _build_and_run_single(self, handle, url, effective_platform, is_live_download,
                               config_snapshot, bili_parts, verbose, custom_args, live_mode=None,
+                              interrupted_id=None,
                               po_token_base_url=None):
         build_kwargs = {
             "is_live": is_live_download,
@@ -610,11 +676,37 @@ class DownloadExecutor:
         self._live_config = dict(config_snapshot, _custom_live_args=custom_args or "")
         self._effective_live_mode = live_mode
         self._update_progress(0, "正在连接直播..." if is_live_download else "正在下载...")
-        self._run_single(
+        args = (
             handle, cmd, url, effective_platform, is_live_download,
             config_snapshot.get("AUDIO_MODE", "0"),
             config_snapshot.get("AUDIO_FORMAT", "mp3"), verbose, subtitle_cmd,
         )
+        store = self._interrupted_downloads
+        eligible = (store is not None and not is_live_download and eligible_link(url) and eligible_parts(bili_parts)
+                    and effective_platform in {"YouTube", "Bilibili"} and not custom_args
+                    and not config_snapshot.get("YTDLP_DEFAULT_ARGS") and not os.environ.get("YTDLP_NO_PLUGINS"))
+        # Keep legacy behaviour for user-owned downloader configuration.
+        if not eligible or (interrupted_id is None and uses_external_config(cmd[0], self._tool_dir, store.download_dir)):
+            if interrupted_id is not None:
+                raise ValueError("无法按原参数恢复这条下载")
+            self._run_single(*args)
+            return
+        with ExitStack() as stack:
+            try:
+                job = stack.enter_context(store.open(url, config_snapshot, bili_parts, job_id=interrupted_id))
+                staged = stage_command(cmd, store.download_dir, job.directory)
+            except (OSError, ValueError):
+                if interrupted_id is not None:
+                    raise
+                self._log("[未完成下载] 无法准备独立缓存，仍按普通方式下载", "warn")
+                use_legacy = True
+            else:
+                use_legacy = self._run_single(handle, staged, *args[2:], interrupted_job=job) == "live_filtered"
+        store.changed()
+        if use_legacy:
+            if interrupted_id is not None:
+                raise ValueError("该链接当前为直播，无法继续这条点播下载")
+            self._run_single(*args)
 
     def start_withny_archive(self, selection=None):
         if selection is None:
@@ -1065,6 +1157,86 @@ class DownloadExecutor:
                 self.kill_process_tree(proc)
             return {"error": f"获取分P列表失败: {exc}"}
 
+    def fetch_youtube_playlist(self, url, custom_args=None, cancel_event=None):
+        playlist_url = youtube_playlist_url(url)
+        if not playlist_url:
+            return {"error": "请输入有效的 YouTube 播放列表链接"}
+        if playlist_url.split("=", 1)[1].startswith("RD"):
+            # YouTube Mix depends on the seed video and may change each request.
+            return {"manual_selection": True}
+        config = self._app_state.config_snapshot()
+        try:
+            user_args = parse_custom_ytdlp_args(config.get("YTDLP_DEFAULT_ARGS"))
+            user_args += parse_custom_ytdlp_args(custom_args)
+        except ValueError as exc:
+            return {"error": str(exc)}
+        if any(arg.startswith(("-I", "-a")) or arg.split("=", 1)[0] in _MANUAL_PLAYLIST_OPTIONS
+               for arg in user_args):
+            return {"manual_selection": True}
+        ytdlp = self._paths.executable("yt-dlp", self._exe_suffix)
+        if not ytdlp.is_file():
+            return {"error": f"缺少依赖: {ytdlp.name}"}
+        if uses_external_config(ytdlp, self._tool_dir, self._paths.download_dir):
+            return {"manual_selection": True}
+        cookie_file = self._tool_dir / "cookies.txt"
+        startupinfo, creationflags = _win_startup_info()
+        try:
+            command = build_youtube_playlist_probe(
+                playlist_url, config, ytdlp, cookie_file if cookie_file.is_file() else None,
+                user_args, _YOUTUBE_PLAYLIST_LIMIT,
+            )
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
+                # yt-dlp writes its cookie jar on exit. Preview uses a private copy.
+                if "--cookies" in command:
+                    index = max(i for i, arg in enumerate(command) if arg in {"--cookies", "--no-cookies"})
+                    if command[index] == "--cookies":
+                        original = self._tool_dir / os.path.expandvars(os.path.expanduser(command[index + 1]))
+                        copy = Path(directory) / "cookies.txt"
+                        if original.is_file():
+                            shutil.copyfile(original, copy)
+                        command[index + 1] = str(copy)
+                process = subprocess.Popen(
+                    command, cwd=self._tool_dir, env=self._subprocess_env(command),
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True, encoding="utf-8", errors="replace",
+                    startupinfo=startupinfo, creationflags=creationflags,
+                )
+                try:
+                    deadline = time.monotonic() + 30
+                    while True:
+                        if cancel_event is not None and cancel_event.is_set():
+                            raise InterruptedError
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            raise subprocess.TimeoutExpired(command[0], 30)
+                        try:
+                            output, _ = process.communicate(timeout=min(0.5, remaining))
+                            break
+                        except subprocess.TimeoutExpired:
+                            pass
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    # A Windows reader can still be draining an inherited pipe.
+                    process._vd_pipe_owned_by_reader = True
+                    self.kill_process_tree(process)
+                    try:
+                        process.communicate(timeout=1)
+                    except (OSError, subprocess.TimeoutExpired):
+                        pass
+                    if isinstance(exc, InterruptedError):
+                        return {"error": "程序正在关闭，已取消读取 YouTube 播放列表"}
+                    if isinstance(exc, subprocess.TimeoutExpired):
+                        return {"error": "读取 YouTube 播放列表超时，请重试"}
+                    raise
+            if process.returncode != 0:
+                return {"error": f"无法读取 YouTube 播放列表（yt-dlp 退出码 {process.returncode}），请检查网络和列表访问权限"}
+            return _youtube_playlist_rows(json.loads(output), playlist_url)
+        except OSError:
+            return {"error": "无法运行 yt-dlp 读取 YouTube 播放列表"}
+        except json.JSONDecodeError:
+            return {"error": "yt-dlp 返回的 YouTube 播放列表无法解析"}
+        except ValueError as exc:
+            return {"error": str(exc)}
+
     def _run_subtitle_sidecar(self, handle, cmd, prefix=""):
         if handle.cancel_event.is_set():
             return False
@@ -1147,7 +1319,8 @@ class DownloadExecutor:
 
     def _run_single(self, handle, cmd, url, effective_platform, is_live_download,
                     audio_mode="0", audio_fmt="mp3", verbose=False, subtitle_cmd=None,
-                    tc_direct_tried=False, tc_firefox_tried=False, archive_retry=False):
+                    tc_direct_tried=False, tc_firefox_tried=False, archive_retry=False,
+                    interrupted_job=None):
         if is_live_download:
             try:
                 self._run_live(handle, cmd, url, effective_platform)
@@ -1165,6 +1338,8 @@ class DownloadExecutor:
 
         video_title = ""
         output_path = ""
+        final_path = ""
+        live_filtered = False
         proc = None
         archived_ids = set()
         current_stage = "audio" if audio_mode == "3" else "video"
@@ -1179,7 +1354,8 @@ class DownloadExecutor:
                     pass
                 self._log(f"[调试] yt-dlp 命令: {' '.join(masked)}", "info")
             self._remember_ytdlp_command(cmd)
-            proc = self._spawn(cmd)
+            proc = (self._spawn(cmd, download_lease=interrupted_job.lease)
+                    if interrupted_job else self._spawn(cmd))
             if not self._download_manager.publish_process(handle, proc):
                 self.kill_process_tree(proc)
                 return
@@ -1204,6 +1380,20 @@ class DownloadExecutor:
                 line = line.strip()
                 if not line:
                     continue
+                if interrupted_job and line.startswith("__VD_FINAL_PATH__"):
+                    try:
+                        path = json.loads(line.removeprefix("__VD_FINAL_PATH__"))
+                    except ValueError:
+                        continue
+                    if isinstance(path, str):
+                        candidate = Path(path)
+                        if (candidate.is_absolute() and candidate.is_file()
+                                and candidate.is_relative_to(interrupted_job.cache_root.parent)
+                                and not candidate.is_relative_to(interrupted_job.cache_root)):
+                            final_path = path
+                    continue
+                if interrupted_job and "does not pass filter" in line and LIVE_FILTER in line:
+                    live_filtered = True
 
                 archived_id = archived_video_id(line)
                 if archived_id:
@@ -1292,8 +1482,13 @@ class DownloadExecutor:
             self._close_process(proc)
             self._download_manager.clear_process(handle, proc)
             rc = proc.returncode if proc.returncode is not None else -1
+            if final_path:
+                output_path = final_path
+            if live_filtered and not output_path and rc == 0 and not handle.cancel_event.is_set():
+                return "live_filtered"
             if archived_ids and not archive_retry and not self._download_manager.is_cancelled(handle):
-                retry = self._wait_for_archive_choice(handle, url, effective_platform, archived_ids)
+                retry = (not (interrupted_job and interrupted_job.recovering)
+                         and self._wait_for_archive_choice(handle, url, effective_platform, archived_ids))
                 if self._download_manager.is_cancelled(handle):
                     return
                 if retry:
@@ -1303,6 +1498,7 @@ class DownloadExecutor:
                         handle, redownload_command(cmd), url, effective_platform, is_live_download,
                         audio_mode, audio_fmt, verbose, subtitle_cmd,
                         tc_direct_tried, tc_firefox_tried, archive_retry=True,
+                        interrupted_job=interrupted_job,
                     )
                     return
                 if rc == 0 and not output_path:
@@ -1313,6 +1509,11 @@ class DownloadExecutor:
                 self._log("[停止] 下载已取消", "warn")
                 self._update_progress(0, "已停止", "", "")
             elif rc == 0:
+                if interrupted_job and final_path:
+                    try:
+                        interrupted_job.complete()
+                    except OSError:
+                        self._log("[未完成下载] 成品已保存，缓存暂未清理", "warn")
                 # 模式 2（同时输出音频）：下载完成后用 ffmpeg 从合并文件提取音频
                 audio_succeeded = audio_mode != "2"
                 if audio_mode == "2" and output_path and os.path.isfile(output_path):
@@ -1462,7 +1663,8 @@ class DownloadExecutor:
             update_stats()
             self.kill_process_tree(proc)
         finally:
-            self._finish(handle, proc)
+            if interrupted_job is None:
+                self._finish(handle, proc)
 
     def _run_live(self, handle, cmd, url, platform):
         self._app_state.download_thread_context.task_id = handle.generation
@@ -2040,15 +2242,21 @@ class DownloadExecutor:
                     try:
                         # 下载器没有需要保存的交互状态，直接强制结束整棵进程树。
                         # 原先先温和等待再强制终止，最坏会额外阻塞十余秒。
-                        subprocess.run(
+                        result = subprocess.run(
                             ["taskkill", "/F", "/T", "/PID", str(process.pid)],
                             capture_output=True,
                             timeout=1,
                             startupinfo=startupinfo,
                             creationflags=creationflags,
                         )
-                    except Exception:
-                        pass
+                        tree_stopped = result.returncode == 0
+                    except (OSError, subprocess.TimeoutExpired):
+                        tree_stopped = False
+                    if not tree_stopped:
+                        try:
+                            terminate_download_children(process.pid)
+                        except OSError:
+                            pass
                     try:
                         process.wait(timeout=0.25)
                     except Exception:
@@ -2061,11 +2269,7 @@ class DownloadExecutor:
                         pass
         except Exception:
             pass
-        try:
-            if process.stdout:
-                process.stdout.close()
-        except Exception:
-            pass
+        self._close_unowned_pipe(process)
         try:
             return process.poll() is not None
         except Exception:
@@ -2082,7 +2286,7 @@ class DownloadExecutor:
                 return filename
         return None
 
-    def _spawn(self, cmd, cwd=None):
+    def _subprocess_env(self, cmd):
         env = self._paths.subprocess_env()
         # yt-dlp 的 --proxy "" 只约束自身网络层。外部 FFmpeg 仍会继承
         # HTTP_PROXY/HTTPS_PROXY 等环境变量，因此在显式直连时一并清除，保证
@@ -2093,17 +2297,18 @@ class DownloadExecutor:
                 if key.lower() in _PROXY_ENV_NAMES:
                     env.pop(key, None)
         env.update({"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1", "NO_COLOR": "1"})
+        return env
+
+    def _spawn(self, cmd, cwd=None, download_lease=None):
         startupinfo, creationflags = _win_startup_info()
-        return subprocess.Popen(
-            cmd,
-            cwd=cwd or self._tool_dir,
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            bufsize=0,
-            startupinfo=startupinfo,
-            creationflags=creationflags,
-        )
+        options = (download_lease.popen_options(startupinfo) if download_lease is not None
+                   else nullcontext({"startupinfo": startupinfo}))
+        with options as popen_options:
+            return subprocess.Popen(
+                cmd, cwd=cwd or self._tool_dir, env=self._subprocess_env(cmd),
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0,
+                creationflags=creationflags, **popen_options,
+            )
 
     def _start_reader(self, process):
         # 独立读线程持续排空子进程管道，避免主线程处理日志时令子进程写端阻塞。
@@ -2170,10 +2375,30 @@ class DownloadExecutor:
                             # 前一个是 \r 但下一个不是 \n，先 flush 再追加
                             pending_cr = False
                         buffer.append(value)
-            read_done.set()
+            try:
+                process.stdout.close()
+            finally:
+                read_done.set()
 
-        threading.Thread(target=read_output, daemon=True).start()
+        process._vd_pipe_owned_by_reader = True
+        try:
+            threading.Thread(target=read_output, daemon=True).start()
+        except Exception:
+            process._vd_pipe_owned_by_reader = False
+            raise
         return line_q, read_done
+
+    @staticmethod
+    def _close_unowned_pipe(process):
+        # On Windows close() can block behind the reader's concurrent os.read
+        # if a descendant still holds the write end. Its reader closes the pipe.
+        if getattr(process, "_vd_pipe_owned_by_reader", False) is True:
+            return
+        try:
+            if process.stdout:
+                process.stdout.close()
+        except Exception:
+            pass
 
     @staticmethod
     def _close_process(process):
@@ -2182,10 +2407,7 @@ class DownloadExecutor:
                 process.wait(timeout=5)
         except Exception:
             pass
-        try:
-            process.stdout.close()
-        except Exception:
-            pass
+        DownloadExecutor._close_unowned_pipe(process)
 
     def _finish(self, handle, process):
         self._download_manager.clear_process(handle, process)

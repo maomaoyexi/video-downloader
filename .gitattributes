@@ -1,1 +1,2 @@
 .githooks/* text eol=lf
+dependency/yt-dlp-THIRD_PARTY.LICENSE whitespace=-blank-at-eol

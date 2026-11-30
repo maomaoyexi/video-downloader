@@ -1,9 +1,9 @@
-VERSION = "v2.8.3 WebUI"
-VERSION_NUM = 20803
+VERSION = "v2.9.0 WebUI"
+VERSION_NUM = 20900
 
 GITHUB_OWNER = "maomaoyexi"
 GITHUB_REPO = "video-downloader"
-EXE_NAME = "视频下载工具v2.8.3-GUI.exe"
+EXE_NAME = "视频下载工具v2.9.0-GUI.exe"
 UPDATE_HOSTS = {
     "github.com",
     "api.github.com",
@@ -67,6 +67,7 @@ DEFAULT_CONFIG = {
     "TASK_DOWNLOAD_PARALLEL": 1,
     "TASK_DOWNLOAD_SPEED_LIMIT": 0.0,
     "TASK_ORDER": "none",
+    "INTERRUPTED_CACHE_LIMIT_GIB": 0,
     "ENABLE_LOG": 1,  # 仅保留旧设置与预设的读写兼容，不控制当前日志。
     "MP3_BITRATE": 320,  # 仅兼容旧配置；音频工具使用本次请求的码率。
     "AUDIO_OUTPUT_FORMAT": "mp3",

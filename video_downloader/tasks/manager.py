@@ -46,6 +46,7 @@ class TaskManager:
         self._tasks: dict[str, Task] = {}
         self._runtimes: dict[str, dict] = {}
         self._snapshot = []
+        self._published_interrupted_ids = set()
         self._dirty = False
         self._order_seq = 0
         self._thread = threading.Thread(target=self._loop, name="task-scheduler", daemon=True)
@@ -133,6 +134,12 @@ class TaskManager:
         with self._lock:
             task = self._tasks.get(task_id)
             return task is not None and not task.is_terminal
+
+    def active_interrupted_ids(self):
+        with self._lock:
+            return {job_id for task in self._tasks.values()
+                    if (not task.is_terminal or task.id in self._runtimes)
+                    and (job_id := task.selection.get("interrupted_id")) is not None}
 
     def active_count(self):
         with self._lock:
@@ -493,5 +500,10 @@ class TaskManager:
                 return
             self._snapshot = [t.to_dict() for t in self._tasks.values()]
             event = {"type": "task_snapshot", "data": {"tasks": self._snapshot}}
+            interrupted_ids = self.active_interrupted_ids()
+            reservations_changed = interrupted_ids != self._published_interrupted_ids
+            self._published_interrupted_ids = interrupted_ids
             self._dirty = False
         self._publish(event)
+        if reservations_changed:
+            self._publish({"type": "interrupted_downloads"})

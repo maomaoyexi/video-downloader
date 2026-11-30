@@ -5,6 +5,7 @@ video_downloader.container - 依赖注入容器，或者说是聚合根
 
 from __future__ import annotations
 
+import os
 import secrets
 import threading
 import time
@@ -28,6 +29,7 @@ from .live.session import RecordingStore, recover_interrupted
 from .live.danmaku.preferences import SOURCES as COMMENT_SOURCES
 from .state.app_state import AppState
 from .services.download_executor import DownloadExecutor
+from .services.interrupted_downloads import InterruptedDownloads
 from .services.download_archive import TaskArchiveSession
 from .services.nicochannel_auth import NicochannelAuthService
 from .platforms.rplay import AuthWorkspace as RplayAuthWorkspace
@@ -111,6 +113,8 @@ class AppContainer:
         dependency_manager = None
         maintenance_lock = threading.RLock()
         shutting_down = threading.Event()
+        youtube_playlist_preview_finished = threading.Event()
+        youtube_playlist_preview_finished.set()
         shutdown_lock = threading.Lock()
         watch_paused_for_recovery = threading.Event()
 
@@ -130,6 +134,8 @@ class AppContainer:
                 return
             if task_manager is not None and task_manager.has_active():
                 return
+            if not youtube_playlist_preview_finished.is_set():
+                return
             if dependency_manager is not None and dependency_manager.snapshot().get("running"):
                 return
 
@@ -138,6 +144,7 @@ class AppContainer:
                         and download_manager.snapshot()["accepting"]
                         and not live_watch_service.has_active_jobs()
                         and not task_manager.has_active()
+                        and youtube_playlist_preview_finished.is_set()
                         and not dependency_manager.snapshot().get("running")):
                     add_log(f"[系统] 浏览器已关闭，{IDLE_TIMEOUT}秒无活动，自动退出", "warn")
                     request_exit()
@@ -190,6 +197,8 @@ class AppContainer:
                 "generation": snapshot["generation"],
                 "kind": snapshot["kind"],
             }})
+            if interrupted_downloads is not None and not snapshot["running"]:
+                interrupted_downloads.changed()
 
         # ---- NicoChannel Auth ----
         nicochannel_auth = NicochannelAuthService(log=add_log)
@@ -279,10 +288,15 @@ class AppContainer:
             broadcast_download_state=broadcast_download_state,
             cancel_idle_timer=cancel_idle_timer,
             start_idle_timer=start_idle_timer,
-            has_active_downloads=lambda: task_manager is not None and task_manager.has_active(),
+            has_active_downloads=lambda: not youtube_playlist_preview_finished.is_set()
+            or (task_manager is not None and task_manager.has_active()),
         )
 
         # ---- 下载执行器 ----
+        interrupted_downloads = (
+            InterruptedDownloads(self._paths.download_dir, lambda: emit_event("interrupted_downloads"))
+            if os.name == "nt" else None
+        )
         fanbox_application=ArchiveApplication(self._paths.download_dir/'Fanbox',publish=app_state.publish)
         po_token_provider = PoTokenProviderService(tool_dir=tool_dir, log=add_log)
         download_executor = DownloadExecutor(
@@ -304,6 +318,7 @@ class AppContainer:
             get_twitcasting_password=storage.get_twitcasting_password,
             save_twitcasting_password=storage.save_twitcasting_password,
             forget_twitcasting_password=storage.forget_twitcasting_password,
+            interrupted_downloads=interrupted_downloads,
         )
 
         # ---- 多任务队列 ----
@@ -349,6 +364,8 @@ class AppContainer:
                 get_twitcasting_password=storage.get_twitcasting_password,
                 save_twitcasting_password=storage.save_twitcasting_password,
                 forget_twitcasting_password=storage.forget_twitcasting_password,
+                interrupted_downloads=interrupted_downloads,
+                interrupted_id=task.selection.get("interrupted_id"),
             )
             return RoutedDownloadExecutor(video_executor,FanboxExecutor(fanbox_application,
                 tool_dir=tool_dir,app_state=task_state,download_manager=manager,callbacks=callbacks,
@@ -547,6 +564,33 @@ class AppContainer:
         def list_tasks() -> list[dict]:
             return task_manager.list_tasks()
 
+        def list_interrupted_downloads():
+            return interrupted_downloads.items(
+                task_manager.active_interrupted_ids(), legacy_running=download_manager.snapshot()["running"],
+            )
+
+        def manage_interrupted_download(job_id, action):
+            if shutting_down.is_set():
+                return {"error": "程序正在关闭，请重启后重试"}
+            if job_id in task_manager.active_interrupted_ids() or download_manager.snapshot()["running"]:
+                return {"error": "下载任务正在运行或已排队，请先完成或取消后再操作"}
+            if action == "delete":
+                result = interrupted_downloads.delete(job_id)
+                if result.get("ok"):
+                    interrupted_downloads.changed()
+                return result
+            try:
+                record = interrupted_downloads.resume(job_id)
+            except (OSError, ValueError, KeyError, TypeError):
+                return {"error": "未完成下载已不存在或仍被占用，请刷新后重试"}
+            if task_mode_enabled():
+                return task_manager.submit(
+                    [record["url"]], selection={"interrupted_id": job_id}, kind="download",
+                )
+            return task_manager.start_exclusive(
+                download_executor.start_download, record["url"], interrupted_id=job_id,
+            )
+
         def cancel_task(task_id: str) -> dict:
             return task_manager.cancel(task_id)
 
@@ -567,6 +611,24 @@ class AppContainer:
         def fetch_bili_playlist(url: str) -> dict:
             return download_executor.fetch_bili_playlist(url)
 
+        def fetch_youtube_playlist(url, custom_args=None):
+            with maintenance_lock:
+                state = dependency_manager.snapshot()
+                if (shutting_down.is_set() or not download_manager.snapshot()["accepting"]
+                        or state.get("recovery_required")
+                        or (state.get("running") and state.get("action") == "install")):
+                    return {"error": "程序正在维护或关闭，请稍后重试"}
+                if not youtube_playlist_preview_finished.is_set():
+                    return {"error": "上一条 YouTube 播放列表仍在读取，请稍后重试"}
+                youtube_playlist_preview_finished.clear()
+                cancel_idle_timer()
+            try:
+                return download_executor.fetch_youtube_playlist(url, custom_args, cancel_event=shutting_down)
+            finally:
+                youtube_playlist_preview_finished.set()
+                if not shutting_down.is_set():
+                    start_idle_timer()
+
         def _kill_proc_tree(p: Any) -> None:
             download_executor.kill_process_tree(p)
 
@@ -577,13 +639,13 @@ class AppContainer:
             log=add_log,
             broadcast_download_state=broadcast_download_state,
             kill_process_tree=_kill_proc_tree,
-            has_active_downloads=task_manager.has_active,
+            has_active_downloads=lambda: not youtube_playlist_preview_finished.is_set() or task_manager.has_active(),
         )
 
         dependency_manager = DependencyManager(
             tool_dir,
             download_manager=download_manager,
-            has_active_downloads=lambda: task_manager.has_active() or (
+            has_active_downloads=lambda: not youtube_playlist_preview_finished.is_set() or task_manager.has_active() or (
                 not watch_paused_for_recovery.is_set() and live_watch_service.has_active_jobs()),
             cancel_idle_timer=cancel_idle_timer,
             start_idle_timer=start_idle_timer,
@@ -628,17 +690,21 @@ class AppContainer:
                 custom_args=custom_args,
             )
 
-        def start_urls_download(urls: list, custom_args: str | None = None) -> dict:
-            """从输入框的多行文本批量下载（每行一个链接）。"""
-            if str(app_state.config_snapshot().get("LIVE_MODE", "auto")).lower() == "wait":
+        def start_urls_download(urls: list, custom_args: str | None = None,
+                                live_mode: str | None = None) -> dict:
+            """提交多行链接或从播放列表选中的视频。"""
+            requested = live_mode or app_state.config_snapshot().get("LIVE_MODE", "auto")
+            if str(requested).lower() == "wait":
                 return {"error": "蹲开播仅支持单条链接，请逐条添加"}
             save_config()
             if task_mode_enabled():
-                result = task_manager.submit(urls, custom_args=custom_args)
+                result = task_manager.submit(urls, custom_args=custom_args, live_mode=live_mode)
                 if result.get("ok"):
                     add_log(f"[任务] 已加入队列: {len(urls)} 个链接", "info")
                 return result
-            return task_manager.start_exclusive(download_executor.batch_download, urls, custom_args=custom_args)
+            return task_manager.start_exclusive(
+                download_executor.batch_download, urls, custom_args=custom_args, live_mode=live_mode,
+            )
 
         def list_live_watch_jobs() -> list[dict]:
             return live_watch_service.list_jobs()
@@ -656,6 +722,7 @@ class AppContainer:
                 add_log("[依赖] 已请求取消维护；未完成事务将保留备份，供下次启动后修复", "warn")
             fanbox_controller.stop()
             download_executor.stop_download()
+            youtube_playlist_preview_finished.wait(4)
             network_diagnostics.stop()
             task_manager.stop()
             download_executor.wait_for_live_finalization()
@@ -684,6 +751,8 @@ class AppContainer:
                 check_deps=check_deps,
                 dependency_manager=dependency_manager,
                 maintenance_lock=maintenance_lock,
+                list_interrupted_downloads=list_interrupted_downloads if interrupted_downloads else None,
+                manage_interrupted_download=manage_interrupted_download if interrupted_downloads else None,
                 load_presets=load_presets,
                 load_history=load_history,
                 cancel_idle_timer=cancel_idle_timer,
@@ -709,6 +778,7 @@ class AppContainer:
                 submit_archive_choice=download_executor.submit_archive_choice,
                 submit_task_archive_choice=submit_task_archive_choice,
                 fetch_bili_playlist=fetch_bili_playlist,
+                fetch_youtube_playlist=fetch_youtube_playlist,
                 save_preset=save_preset,
                 load_preset=load_preset,
                 delete_preset=delete_preset,
@@ -741,6 +811,11 @@ class AppContainer:
         def main() -> None:
             print("正在启动 WebUI 服务器...", flush=True)
             load_config()
+            config = app_state.config_snapshot()
+            if interrupted_downloads is not None and config["INTERRUPTED_CACHE_LIMIT_GIB"]:
+                removed = interrupted_downloads.prune(config["INTERRUPTED_CACHE_LIMIT_GIB"] * 1024**3)
+                if removed:
+                    add_log(f"[未完成下载] 启动时已清理 {removed} 项较旧的缓存", "info")
             deps = check_deps()
             for dep, ok in deps.items():
                 if dep in ["yt-dlp", "ffmpeg", "ffprobe"] and not ok:
@@ -749,7 +824,6 @@ class AppContainer:
             if not all(deps.get(d, False) for d in ["yt-dlp", "ffmpeg", "ffprobe"]):
                 add_log("[提示] yt-dlp: github.com/yt-dlp/yt-dlp/releases", "warn")
                 add_log("[提示] ffmpeg: www.gyan.dev/ffmpeg/builds/ (full_build)", "warn")
-            config = app_state.config_snapshot()
             if dependency_manager.snapshot().get("recovery_required"):
                 watch_paused_for_recovery.set()
                 add_log("[依赖] 发现未完成的维护，直播监控将等待依赖修复后再启动", "warn")

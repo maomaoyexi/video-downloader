@@ -29,7 +29,7 @@ DETAIL_LIMIT = 50
 GROUP_METADATA = ("id", "name", "description", "requires", "source_only", "installable")
 ROOT_FILES = {"yt-dlp.exe", "ffmpeg.exe", "ffprobe.exe", "deno.exe", "fantiadl.exe",
               "nicochannel.zip", "withny-dl-windows-amd64.exe"}
-ROOT_DIRS = {"BililiveRecorder", "Withny", "live-python", "fanbox-python",
+ROOT_DIRS = {"BililiveRecorder", "FFmpeg", "Withny", "live-python", "fanbox-python",
              "yt-dlp-plugins", "bgutil-ytdlp-pot-provider"}
 PRIVATE_NAMES = {"settings.ini", "presets.json", "cookies.txt", "cookies.json", "urls.txt",
                  "download_history.json", "twitcasting_passwords.xlsx", "twitcasting_passwords.csv",

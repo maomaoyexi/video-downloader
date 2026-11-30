@@ -14,6 +14,7 @@ from video_downloader.core.subtitles import classify_subtitle_result
 from video_downloader.core.thumbnails import classify_thumbnail_result, thumbnail_written_path
 from video_downloader.services.audio_tools import AudioToolService, resolve_directory
 from video_downloader.services.download_manager import DownloadManager
+from video_downloader.services.interrupted_downloads import CACHE_DIR
 
 
 _YTDLP_STABLE_RELEASES = "https://github.com/yt-dlp/yt-dlp/releases"
@@ -546,7 +547,7 @@ $dialog.Dispose()
         temp_ext = [".part", ".ytdl", ".temp", ".tmp"]
         for file in self._download_dir.rglob("*"):
             if (file.is_file() and file.suffix.lower() in temp_ext
-                    and '.live-jobs' not in file.relative_to(self._download_dir).parts
+                    and not {'.live-jobs', CACHE_DIR}.intersection(file.relative_to(self._download_dir).parts)
                     and file.resolve().is_relative_to(self._download_dir.resolve())):
                 try:
                     file.unlink()
@@ -555,7 +556,8 @@ $dialog.Dispose()
                     pass
         for directory in sorted(self._download_dir.rglob("*"), reverse=True):
             if (directory.is_dir()
-                    and '.live-jobs' not in directory.relative_to(self._download_dir).parts
+                    and directory not in (self._paths.archive_dir, self._paths.log_dir)
+                    and not {'.live-jobs', CACHE_DIR}.intersection(directory.relative_to(self._download_dir).parts)
                     and directory.resolve().is_relative_to(self._download_dir.resolve())):
                 try:
                     if not any(directory.iterdir()):

@@ -1,3 +1,20 @@
+yt-dlp and Deno (external tools)
+yt-dlp 2026.11.23: https://github.com/yt-dlp/yt-dlp/releases/tag/2026.11.23
+Deno 2.9.8: https://github.com/denoland/deno/releases/tag/v2.9.8
+License texts: dependency/yt-dlp.LICENSE and dependency/deno.LICENSE.
+
+FFmpeg and ffprobe (external processes)
+Version: 8.1.2 Gyan essentials Windows x64 build; GPL-3.0-or-later.
+License text: dependency/ffmpeg.LICENSE
+Binary distribution: https://github.com/GyanD/codexffmpeg/releases/tag/8.1.2
+Source and build information: dependency/FFmpeg/
+
+BgUtils PO Token Provider (optional external service)
+Version: 2.0.2; GPL-3.0-only.
+Source: https://github.com/Brainicism/bgutil-ytdlp-pot-provider/tree/2.0.2
+Plugin: https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases/tag/2.0.2
+License and corresponding source: dependency/bgutil-ytdlp-pot-provider/
+
 BililiveRecorder (optional external process)
 Version: 2.20.0
 Copyright: BililiveRecorder contributors
@@ -14,6 +31,13 @@ PyInstaller executable. Keep its LICENSE, SOURCE.txt, SHA256.txt and complete
 corresponding source with any distribution containing the optional binaries.
 This notice does not change the license of the video-downloader source code.
 
+fantiadl (optional external process)
+Version: 1.8.5; license: MIT
+Copyright (c) 2018 bitbybyte
+Source: https://github.com/bitbybyte/fantiadl/tree/v1.8.5
+Official binary: https://github.com/bitbybyte/fantiadl/releases/tag/v1.8.5
+License text: dependency/fantiadl.LICENSE
+
 pysubs2 (optional live comment subtitle runtime)
 Version: 1.8.0; license: MIT
 Source: https://github.com/tkarabela/pysubs2
@@ -29,11 +53,11 @@ Portable source installs use dependency/live-python/; PyInstaller includes these
 Python modules and the license texts above. No new GPL component is embedded.
 
 FANBOX transport runtime (optional read-only content integration)
-curl_cffi 0.13.0: MIT; cffi 2.1.1: MIT; pycparser 3.12: BSD-3-Clause;
+curl_cffi 0.17.0: MIT; cffi 2.1.1: MIT; pycparser 3.12: BSD-3-Clause;
 certifi 2026.10.23: MPL-2.0; tzdata 2026.6: Apache-2.0 (IANA data: public domain).
 Pinned official wheel hashes: resource/dependencies/fanbox-runtime.txt.
 License texts: dependency/fanbox-{curl_cffi,cffi,pycparser,certifi,tzdata}.LICENSE.
-Pillow 12.2.0: HPND; license: dependency/fanbox-Pillow.LICENSE.
+Pillow 13.0.0: HPND; license: dependency/fanbox-Pillow.LICENSE.
 Source: https://github.com/python-pillow/Pillow
 Sources: https://github.com/lexiforest/curl_cffi
          https://github.com/python-cffi/cffi

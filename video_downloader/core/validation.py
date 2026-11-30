@@ -53,6 +53,7 @@ _ERROR_REASONS = {
     "TASK_DOWNLOAD_PARALLEL": "任务内下载并行数需在 1-5 之间",
     "TASK_MIXED_PARALLEL": "任务内并行开关仅支持 0 或 1",
     "TASK_DOWNLOAD_SPEED_LIMIT": "普通下载限速需在 0-100000 MiB/s 之间",
+    "INTERRUPTED_CACHE_LIMIT_GIB": "未完成下载缓存上限须为 0 到 10240 GiB 的整数（0 表示关闭）",
     "AUDIO_MODE": "音频模式选项无效",
     "AUDIO_FORMAT": "音频格式选项无效",
     "THREADS": "线程数需在 1-32 之间",
@@ -142,6 +143,7 @@ def validate_config(values, base=None):
         "TASK_MAX_PARALLEL": (1, 5),
         "TASK_LIVE_PARALLEL": (2, 5),
         "TASK_DOWNLOAD_PARALLEL": (1, 5),
+        "INTERRUPTED_CACHE_LIMIT_GIB": (0, 10240),
     }
     booleans = {
         "MERGE_MODE", "PROXY_ENABLED", "USE_COOKIES", "EMBED_META",
@@ -169,6 +171,8 @@ def validate_config(values, base=None):
                 if not math.isfinite(value) or not 0 <= value <= 100000:
                     raise ValueError
             elif key in integer_ranges:
+                if key == "INTERRUPTED_CACHE_LIMIT_GIB" and isinstance(value, bool):
+                    raise ValueError
                 value = int(value)
                 low, high = integer_ranges[key]
                 if value < low or value > high:

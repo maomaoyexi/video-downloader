@@ -43,14 +43,15 @@ def normalized_version(value):
 
 def _primary_group(name):
     relative = name.removeprefix("dependency/")
-    if relative in {"yt-dlp.exe", "ffmpeg.exe", "ffprobe.exe"}:
+    if (relative in {"yt-dlp.exe", "ffmpeg.exe", "ffprobe.exe", "ffmpeg.LICENSE", "yt-dlp.LICENSE",
+                     "yt-dlp-THIRD_PARTY.LICENSE"} or relative.startswith("FFmpeg/")):
         return "core"
-    if (relative == "deno.exe" or relative.startswith("bgutil-ytdlp-pot-provider/")
+    if (relative in {"deno.exe", "deno.LICENSE"} or relative.startswith("bgutil-ytdlp-pot-provider/")
             or relative == "yt-dlp-plugins/bgutil-ytdlp-pot-provider.zip"):
         return "youtube"
     if relative.startswith("BililiveRecorder/") or relative == "BililiveRecorder.LICENSE":
         return "bilibili_live"
-    if relative == "fantiadl.exe":
+    if relative in {"fantiadl.exe", "fantiadl.LICENSE"}:
         return "fantia"
     if (relative.startswith("Withny/")
             or relative in {"withny-dl-windows-amd64.exe", "withny-dl.LICENSE"}):

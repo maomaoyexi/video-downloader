@@ -5,6 +5,22 @@ from video_downloader.core.validation import validate_config
 
 
 class ConfigValidationTests(unittest.TestCase):
+    def test_interrupted_download_cache_limit_accepts_only_integer_gib_in_range(self):
+        key = "INTERRUPTED_CACHE_LIMIT_GIB"
+        defaults, _ = validate_config({})
+        self.assertEqual(defaults[key], 0)
+        for value, expected in ((0, 0), (1, 1), (10240, 10240), ("15", 15)):
+            with self.subTest(value=value):
+                config, errors = validate_config({key: value})
+                self.assertEqual(errors, [])
+                self.assertEqual(config[key], expected)
+                self.assertIs(type(config[key]), int)
+        for value in (True, False, -1, 10241, 1.5, "1.5", None):
+            with self.subTest(value=value):
+                config, errors = validate_config({key: value}, {**defaults, key: 20})
+                self.assertTrue(any(key in error for error in errors), errors)
+                self.assertEqual(config[key], 20)
+
     def test_fractional_numbers_do_not_silently_change_integer_settings(self):
         for key, value, previous in (
             ("THREADS", 4.9, 4),

@@ -97,12 +97,13 @@ class RoutedDownloadExecutor:
             return {'error': '此归档确认已结束，请以当前任务状态为准'}
         return submit(request_id, redownload)
 
-    def batch_download(self,urls,bili_parts_map=None,custom_args=None):
+    def batch_download(self,urls,bili_parts_map=None,custom_args=None,live_mode=None):
         if mixed_fanbox_batch(urls):
             return {'error': FANBOX_BATCH_ERROR}
         if not any(is_fanbox(url) for url in urls):
+            live_options = {"live_mode": live_mode} if live_mode is not None else {}
             return self._start_and_route(self.video,self.video.batch_download,urls,
-                                         bili_parts_map=bili_parts_map,custom_args=custom_args)
+                                         bili_parts_map=bili_parts_map,custom_args=custom_args,**live_options)
         if self.batch_factory is None:return {'error':'当前执行器不支持混合批量入口'}
         handle=self.manager.begin('fanbox_batch')
         if handle is None:return {'error':'当前已有任务'}

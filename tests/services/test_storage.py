@@ -160,6 +160,29 @@ class StorageServiceTests(unittest.TestCase):
         self.assertTrue(self.storage.delete_preset("高清")["ok"])
         self.assertEqual(self.storage.load_presets(), {})
 
+    def test_interrupted_download_cache_limit_is_global_and_presets_cannot_change_it(self):
+        key = "INTERRUPTED_CACHE_LIMIT_GIB"
+        root = Path(self.temp_dir.name)
+        config_file = root / "settings.ini"
+        config_file.write_text("[settings]\nresolution = 720\n", encoding="utf-8")
+        self.assertEqual(self.storage.load_config()[key], 0)
+
+        config_file.write_text("[settings]\ninterrupted_cache_limit_gib = 10241\n", encoding="utf-8")
+        self.assertEqual(self.storage.load_config()[key], 0)
+        self.state.update_config({key: 15})
+        self.storage.save_config()
+        self.assertEqual(self.storage.load_config()[key], 15)
+
+        self.assertTrue(self.storage.save_preset("高清")["ok"])
+        self.assertNotIn(key, self.storage.load_presets()["高清"])
+        (root / "presets.json").write_text(json.dumps({"旧预设": {key: 1, "RESOLUTION": "1080"}}),
+                                          encoding="utf-8")
+        result = self.storage.load_preset("旧预设")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["config"]["RESOLUTION"], "1080")
+        self.assertEqual(result["config"][key], 15)
+        self.assertEqual(self.storage.load_config()[key], 15)
+
     def test_preset_replace_failure_preserves_existing_file(self):
         self.state.replace_config(DEFAULT_CONFIG)
         self.assertTrue(self.storage.save_preset("原预设")["ok"])

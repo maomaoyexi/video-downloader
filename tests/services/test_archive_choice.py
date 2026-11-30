@@ -1,3 +1,4 @@
+import json
 import tempfile
 import threading
 import time
@@ -6,8 +7,10 @@ from pathlib import Path
 from queue import Queue
 from unittest.mock import Mock, patch
 
+from video_downloader.core.constants import DEFAULT_CONFIG
 from video_downloader.services.download_executor import DownloadExecutor
 from video_downloader.services.download_manager import DownloadManager
+from video_downloader.services.interrupted_downloads import InterruptedDownloads
 from video_downloader.state.app_state import AppState
 
 
@@ -16,6 +19,30 @@ from tests.helpers.download import DirectThread
 
 
 class ArchiveChoiceTests(ArchiveFixture, unittest.TestCase):
+    def test_resuming_multi_part_download_does_not_redownload_finished_parts(self):
+        downloads = self.root / "download"
+        downloads.mkdir()
+        store = InterruptedDownloads(downloads)
+        url = "https://www.bilibili.com/video/BV1nx411u79K"
+        with store.open(url, DEFAULT_CONFIG, "all") as job:
+            (job.directory / "part2.mp4.part").write_bytes(b"pending")
+        completed = downloads / "part2.mp4"
+        completed.write_bytes(b"completed")
+        self.outputs([[
+            "[download] abc: has already been recorded in the archive",
+            "__VD_FINAL_PATH__" + json.dumps(str(completed)),
+        ]])
+        self.choice = True
+        handle = self.manager.begin("single")
+        with patch("video_downloader.services.interrupted_downloads.has_windows_download_writers", return_value=False):
+            with store.open(url, DEFAULT_CONFIG, "all", job_id=job.id) as resumed:
+                self.executor._run_single(handle, self.command, url, "Bilibili", False, interrupted_job=resumed)
+        self.assertEqual(self.prompt_calls(), [])
+        self.assertEqual(self.executor._spawn.call_count, 1)
+        self.assertEqual(self.archive.read_text(), "youtube abc\nyoutube other\n")
+        self.assertEqual(self.state.batch_stats["ok"], 1)
+        self.assertEqual(store.items(), [])
+
     def test_skip_is_not_success_and_preserves_archive(self):
         self.outputs([["[download] abc: has already been recorded in the archive"]])
         self.run_single()

@@ -22,6 +22,7 @@ const server=http.createServer(async(req,res)=>{
       '/api/fanbox/options':{options:data.options,defaults:data.options,enabled:true,anonymous:true,cookie_file:''},
       '/api/fanbox/auth':{runtime:{available:true},status:'anonymous'},
       '/api/fanbox/jobs':{jobs:[]},'/api/tasks':{tasks:[]},'/api/history':{history:[]},
+      '/api/interrupted-downloads':{items:[]},
       '/api/live/capabilities':{platforms:[]},
     }[url.pathname]||{};
     res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(payload));return;
@@ -520,7 +521,13 @@ try{
     pad.scrollTo({top:0,behavior:'instant'});
   });
   await frames(5);
-  const preview=process.env.SETTINGS_FOLD_SCREENSHOT||path.resolve(root,'..','debug','验证记录','设置整行折叠-预览.png');
+  let preview=process.env.SETTINGS_FOLD_SCREENSHOT;
+  if(!preview){
+    const artifactRoot=path.resolve(root,'..','debug','验证记录');
+    fs.mkdirSync(artifactRoot,{recursive:true});
+    const artifactDir=fs.mkdtempSync(path.join(artifactRoot,'设置整行折叠-'));
+    preview=path.join(artifactDir,'设置整行折叠-预览.png');
+  }
   fs.mkdirSync(path.dirname(preview),{recursive:true});
   await page.locator('#settingsToc').screenshot({path:path.join(path.dirname(preview),'设置整行折叠-目录预览.png')});
   await page.screenshot({path:preview});

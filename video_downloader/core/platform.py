@@ -5,7 +5,7 @@ core.platform - 纯函数工具：URL 清理、平台检测、直播检测、编
 """
 
 import re
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse, urlsplit
 
 from .constants import PLATFORM_INFO, UPDATE_HOSTS
 from video_downloader.live.classifier import is_live_url as _is_live_url
@@ -46,6 +46,30 @@ def detect_platform(url):
             if host == domain or host.endswith("." + domain):
                 return platform["name"]
     return None
+
+
+def youtube_playlist_url(url):
+    """Return the canonical playlist link for an explicit YouTube list."""
+    if not isinstance(url, str) or len(url) > 4096:
+        return None
+    try:
+        parsed = urlsplit(clean_url(url))
+    except ValueError:
+        return None
+    if parsed.scheme not in {"http", "https"} or parsed.netloc.lower() != parsed.hostname:
+        return None
+    if parsed.hostname in {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"}:
+        if parsed.path.rstrip("/") not in {"/playlist", "/watch"}:
+            return None
+    elif parsed.hostname in {"youtu.be", "www.youtu.be"}:
+        if not re.fullmatch(r"/[A-Za-z0-9_-]{11}/?", parsed.path):
+            return None
+    else:
+        return None
+    lists = parse_qs(parsed.query, keep_blank_values=True).get("list", [])
+    if len(lists) != 1 or not re.fullmatch(r"[A-Za-z0-9_-]{2,100}", lists[0]):
+        return None
+    return f"https://www.youtube.com/playlist?list={lists[0]}"
 
 
 def is_live_url(url, platform=None):
