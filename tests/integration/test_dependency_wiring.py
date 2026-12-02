@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import threading
@@ -14,7 +15,9 @@ import zipfile
 import pytest
 
 from video_downloader import container
+from video_downloader.core.constants import DEFAULT_CONFIG
 from video_downloader.services.dependency_manager import DependencyManager
+from video_downloader.services import interrupted_downloads as recovery
 
 
 def sha(data):
@@ -109,6 +112,34 @@ def client(app):
     return request
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows download recovery")
+def test_queued_recovery_protects_cache_until_cancelled(wired, monkeypatch):
+    app, root, *_ = wired
+    monkeypatch.setattr(container.TaskManager, "_dispatch", lambda self: None)
+    monkeypatch.setattr(recovery, "has_windows_download_writers", lambda: False)
+    app.app_state.replace_config(dict(DEFAULT_CONFIG, TASK_MODE=1))
+    store = recovery.InterruptedDownloads(root / "download")
+    with store.open("https://www.youtube.com/watch?v=jNQXAC9IVRw", DEFAULT_CONFIG, None) as job:
+        pending = job.directory / "video.mp4.part"
+        pending.write_bytes(b"saved video")
+
+    request = client(app)
+    path = "/api/interrupted-downloads"
+    payload = {"id": job.id, "action": "resume"}
+    code, result = request(path, payload)
+    assert code == 200, result
+    assert result["task"]["status"] == "queued"
+    assert request(path)[1]["items"] == []
+    assert request(path, payload)[0] == 409
+    assert request(path, dict(payload, action="delete"))[0] == 409
+    assert pending.read_bytes() == b"saved video"
+
+    assert request("/api/tasks/cancel", {"id": result["task"]["id"]})[1]["ok"]
+    assert request(path)[1]["items"][0]["available"]
+    assert request(path, dict(payload, action="delete")) == (200, {"ok": True})
+    assert not pending.exists()
+
+
 def test_real_container_checks_missing_and_updates_complete_dependencies_via_http(wired):
     app, root, files, downloads, *_ = wired
     request = client(app)
@@ -128,6 +159,71 @@ def test_real_container_checks_missing_and_updates_complete_dependencies_via_htt
     for name in files:
         assert (root / name).read_bytes() == files[name]
     assert app.dependency_manager._manager.snapshot()["accepting"]
+
+
+@pytest.mark.parametrize("task_mode", [0, 1])
+def test_youtube_playlist_preview_and_selected_urls_use_existing_download_modes(wired, monkeypatch, task_mode):
+    app, root, *_ = wired
+    (root / "dependency" / "yt-dlp.exe").touch()
+    app.app_state.replace_config(dict(DEFAULT_CONFIG, TASK_MODE=task_mode, LIVE_MODE="wait"))
+    first, second = "jNQXAC9IVRw", "YE7VzlLtp-4"
+    playlist = "https://www.youtube.com/playlist?list=PLexample"
+    metadata = {"_type": "playlist", "entries": [
+        {"id": first, "title": "First"}, None, {"id": second, "title": "Second"},
+    ]}
+    process = Mock(returncode=0)
+    process.communicate.return_value = (json.dumps(metadata), "")
+    monkeypatch.setattr("video_downloader.services.download_executor.subprocess.Popen",
+                        Mock(return_value=process))
+    manager = container.TaskManager
+    monkeypatch.setattr(manager, "_dispatch", lambda self: None)
+    legacy = Mock(return_value={"ok": True})
+    monkeypatch.setattr(container.DownloadExecutor, "batch_download", legacy)
+
+    request = client(app)
+    status, preview = request("/api/youtube-playlist", {"url": playlist})
+    assert status == 200
+    assert preview["url"] == playlist
+    assert [(item["index"], item.get("id")) for item in preview["parts"]] == [
+        (1, first), (2, None), (3, second),
+    ]
+    selected = [f"https://www.youtube.com/watch?v={second}"]
+    assert request("/api/start-urls", {"urls": selected})[1].get("error")
+    status, started = request("/api/start-urls", {"urls": selected, "live_mode": "auto"})
+    assert status == 200 and started["ok"]
+    if task_mode:
+        assert started["task"]["urls"] == selected
+        assert started["task"]["live_mode"] == "auto"
+        legacy.assert_not_called()
+    else:
+        legacy.assert_called_once_with(selected, bili_parts_map=None, custom_args=None, live_mode="auto")
+
+
+def test_youtube_playlist_preview_blocks_dependency_replacement_without_holding_http_gate(wired, monkeypatch):
+    app, _, _, downloads, *_ = wired
+    entered, release = threading.Event(), threading.Event()
+    result = {}
+
+    def preview(_self, url, custom_args=None, cancel_event=None):
+        entered.set()
+        assert release.wait(5)
+        return {"parts": [], "total": 0}
+
+    monkeypatch.setattr(container.DownloadExecutor, "fetch_youtube_playlist", preview)
+    request = client(app)
+    args = {"url": "https://www.youtube.com/playlist?list=PLexample"}
+    worker = threading.Thread(target=lambda: result.update(reply=request("/api/youtube-playlist", args)))
+    worker.start()
+    try:
+        assert entered.wait(3)
+        assert "仍在读取" in request("/api/youtube-playlist", args)[1]["error"]
+        assert request("/api/dependencies/update", {})[1]["code"] == "active_tasks"
+        assert not downloads
+    finally:
+        release.set()
+        worker.join(5)
+    assert result["reply"] == (200, {"parts": [], "total": 0})
+    assert request("/api/youtube-playlist", args)[1]["total"] == 0
 
 
 def test_real_install_blocks_operations_and_cancel_releases_guard(wired):

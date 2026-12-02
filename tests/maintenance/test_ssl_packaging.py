@@ -17,6 +17,9 @@ class SslPackagingTests(unittest.TestCase):
         hooks.collect_submodules = Mock(return_value=[])
         hooks.collect_data_files = Mock(return_value=[("public-ca.pem", "certifi")])
         hooks.collect_all = Mock(return_value=([], [], []))
+        hooks.collect_delvewheel_libs_directory = Mock(
+            side_effect=lambda _package, *, datas, binaries: (datas, binaries),
+        )
         analysis = Mock(return_value=SimpleNamespace(pure=[], scripts=[], binaries=[], datas=[]))
         spec = Path(__file__).resolve().parents[2] / f"视频下载工具{VERSION.split()[0]}-GUI.spec"
         modules = {"PyInstaller": ModuleType("PyInstaller"),

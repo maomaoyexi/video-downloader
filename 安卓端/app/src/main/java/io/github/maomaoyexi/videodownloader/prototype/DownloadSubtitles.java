@@ -102,11 +102,20 @@ final class DownloadSubtitles {
         requests.add(new Request(automatic, String.join(",", selectors), suffix, languages.size()));
     }
 
-    static String catalog(JSONObject metadata, Platform platform) throws JSONException {
+    static String catalog(JSONObject metadata, Platform platform, String diagnostic,
+                          boolean cookieConfigured, boolean usesCookies) throws JSONException {
         JSONArray tracks = new JSONArray();
         Set<String> seen = new HashSet<>();
         appendCatalog(tracks, seen, metadata.optJSONObject("subtitles"), platform, false);
         appendCatalog(tracks, seen, metadata.optJSONObject("automatic_captions"), platform, true);
+        // The Bilibili extractor can return only danmaku and report the login requirement on stderr.
+        if (tracks.length() == 0 && platform == Platform.BILIBILI
+                && diagnostic.contains("Subtitles are only available when logged in.")) {
+            String advice = usesCookies
+                    ? "请在浏览器重新登录，再重新获取或导入 B 站 Cookie。"
+                    : CookieDownloadFailure.cookieSetupHint(platform, cookieConfigured);
+            return DownloadCollections.status("error", "B 站要求登录才能读取此视频的字幕。" + advice);
+        }
         return new JSONObject().put("status", "ready").put("tracks", tracks).toString();
     }
 

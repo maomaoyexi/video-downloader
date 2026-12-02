@@ -5,6 +5,7 @@
 | 缓存文件 | 对应来源 |
 | --- | --- |
 | `ffmpeg-7.1.1.tar.xz` | [FFmpeg 源码包](https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz) |
+| `lame-3.100.tar.gz` | [Debian 保存的 LAME 原始源码归档](https://deb.debian.org/debian/pool/main/l/lame/lame_3.100.orig.tar.gz)，下载后按左列命名。[LAME 项目主页](https://lame.sourceforge.io/) |
 | `libwebp-v1.6.0-git-source.zip` | [WebP 固定 Git 提交](https://github.com/webmproject/libwebp/tree/4fa21912338357f89e4fd51cf2368325b59e9bd9)。使用 `git archive --format=zip --prefix=libwebp-v1.6.0/ -6 4fa21912338357f89e4fd51cf2368325b59e9bd9 -o libwebp-v1.6.0-git-source.zip`。 |
 | `openssl-3.5.2.tar.gz` | [OpenSSL 源码包](https://github.com/openssl/openssl/releases/tag/openssl-3.5.2) |
 | `quickjs-2025-04-26.tar.xz` | [QuickJS 源码包](https://bellard.org/quickjs/quickjs-2025-04-26.tar.xz) |

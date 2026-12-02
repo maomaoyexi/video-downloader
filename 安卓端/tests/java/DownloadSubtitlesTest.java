@@ -9,6 +9,7 @@ public final class DownloadSubtitlesTest {
     public static void main(String[] args) throws Exception {
         youtubeTracksKeepTheirSources();
         bilibiliAiTracksUseWriteSubs();
+        bilibiliLoginWarningExplainsCookieState();
         rejectsInvalidSelections();
         System.out.println("人工字幕、自动生成、自动翻译及语言选择校验通过。");
     }
@@ -22,7 +23,8 @@ public final class DownloadSubtitlesTest {
                 + "\"ja\":[{\"name\":\"Japanese\",\"url\":\"https://www.youtube.com/api/timedtext?lang=en&tlang=ja\"}],"
                 + "\"fr\":[{\"name\":\"French\",\"url\":\"https://manifest.googlevideo.com/api/manifest/hls_playlist/tts_params/lang%3Den%26tlang%3Dfr/playlist/index.m3u8\"}],"
                 + "\"live_chat\":[{}]}}");
-        JSONArray tracks = new JSONObject(DownloadSubtitles.catalog(metadata, Platform.YOUTUBE)).getJSONArray("tracks");
+        JSONArray tracks = new JSONObject(DownloadSubtitles.catalog(metadata, Platform.YOUTUBE, "", false, false))
+                .getJSONArray("tracks");
         if (tracks.length() != 6) throw new AssertionError(tracks);
         assertTrack(tracks, "en", "manual", "English");
         assertTrack(tracks, "en", "auto", "English（自动生成）");
@@ -45,7 +47,8 @@ public final class DownloadSubtitlesTest {
     private static void bilibiliAiTracksUseWriteSubs() throws Exception {
         JSONObject metadata = new JSONObject("{\"subtitles\":{\"zh-CN\":[{\"name\":\"中文\"}],"
                 + "\"ai-en\":[{\"name\":\"英语\"}],\"danmaku\":[{}]}}");
-        JSONArray tracks = new JSONObject(DownloadSubtitles.catalog(metadata, Platform.BILIBILI)).getJSONArray("tracks");
+        JSONArray tracks = new JSONObject(DownloadSubtitles.catalog(metadata, Platform.BILIBILI,
+                "WARNING: [BiliBili] Subtitles are only available when logged in.", true, true)).getJSONArray("tracks");
         if (tracks.length() != 2) throw new AssertionError(tracks);
         assertTrack(tracks, "zh-CN", "manual", "中文");
         assertTrack(tracks, "ai-en", "auto", "英语（AI 字幕）");
@@ -68,6 +71,33 @@ public final class DownloadSubtitlesTest {
         expectInvalid("[{\"language\":\"live_chat\",\"source\":\"auto\"}]");
         expectInvalid("[{\"language\":\"en\",\"source\":\"unknown\"}]");
         expectInvalid("[{\"language\":\"ja\",\"source\":\"auto\"},{\"language\":\"ja\",\"source\":\"auto\"}]");
+    }
+
+    private static void bilibiliLoginWarningExplainsCookieState() throws Exception {
+        JSONObject metadata = new JSONObject("{\"subtitles\":{\"danmaku\":[{}]}}");
+        String warning = "WARNING: [BiliBili] Subtitles are only available when logged in. SYNTHETIC_CREDENTIAL";
+        assertLoginHint(metadata, warning, false, false, "导入并开启 B 站 Cookie");
+        assertLoginHint(metadata, warning, true, false, "开启已导入的 B 站 Cookie");
+        assertLoginHint(metadata, warning, true, true, "重新登录，再重新获取或导入 B 站 Cookie");
+        for (Platform platform : new Platform[] {Platform.BILIBILI, Platform.YOUTUBE}) {
+            JSONObject empty = new JSONObject(DownloadSubtitles.catalog(metadata, platform,
+                    platform == Platform.BILIBILI ? "WARNING: Unrelated warning" : warning, true, true));
+            if (!"ready".equals(empty.getString("status")) || empty.getJSONArray("tracks").length() != 0) {
+                throw new AssertionError("无登录限制时应保留空字幕列表");
+            }
+        }
+    }
+
+    private static void assertLoginHint(JSONObject metadata, String warning, boolean configured, boolean enabled,
+                                        String expected) throws Exception {
+        JSONObject result = new JSONObject(DownloadSubtitles.catalog(metadata, Platform.BILIBILI,
+                warning, configured, enabled));
+        String message = result.optString("message");
+        if (!"error".equals(result.getString("status"))
+                || !message.contains("B 站要求登录才能读取此视频的字幕。")
+                || !message.contains(expected) || message.contains("SYNTHETIC_CREDENTIAL")) {
+            throw new AssertionError("未正确展示 B 站字幕登录提示：" + result);
+        }
     }
 
     private static void assertTrack(JSONArray tracks, String language, String source, String label) throws Exception {

@@ -156,6 +156,220 @@ test('an ended live stream with an unavailable replay shows its error',()=>page(
   assert.equal(await pending,null);
 }));
 
+test('YouTube 播放列表按勾选的视频提交一个批次，保留本次参数',()=>page(async w=>{
+  const inputUrl='https://youtu.be/jNQXAC9IVRw?list=PLsynthetic&index=2';
+  w.applyConfig(structuredClone(defaults));
+  w.document.getElementById('urlInput').value=inputUrl;
+  const args=w.document.getElementById('task_ytdlp_args');
+  args.value='--sleep-requests 1';
+  const requests=[];
+  let submitted;
+  w.api=async(path,options)=>{
+    const body=options?.body?JSON.parse(options.body):null;
+    requests.push({path,body});
+    if(path==='/api/youtube-playlist')return {
+      url:'https://www.youtube.com/playlist?list=PLsynthetic',total:6,parts:[
+        {index:1,id:'jNQXAC9IVRw',title:'首条 <示例>',duration:14,available:true},
+        {index:2,title:'私有的视频',available:false},
+        {index:3,id:'YE7VzlLtp-4',title:'第二条可用项',duration:31,available:true},
+        {index:6,id:'UpYrR2rLdRg',title:'第三条可用项',duration:83,available:true},
+      ]};
+    if(path==='/api/start-urls') submitted=body;
+    return {ok:true};
+  };
+  await w.startDl();
+  assert.deepEqual(requests.filter(item=>item.path==='/api/youtube-playlist'),[
+    {path:'/api/youtube-playlist',body:{url:inputUrl,custom_args:'--sleep-requests 1'}},
+  ]);
+  assert.equal(submitted,undefined);
+  const overlay=w.document.getElementById('partSelectorOverlay');
+  assert.equal(overlay.classList.contains('show'),true);
+  assert.match(overlay.querySelector('.dhead').textContent,/YouTube 播放列表/);
+  const items=[...overlay.querySelectorAll('input[type=checkbox]')];
+  assert.deepEqual(items.map(item=>[item.value,item.disabled,item.checked]),[
+    ['1',false,true],['2',true,false],['3',false,true],['6',false,true],
+  ]);
+  assert.match(overlay.textContent,/首条 <示例>/);
+  items[2].click();
+  await w.confirmPartSelection();
+  assert.deepEqual(submitted,{
+    urls:['https://www.youtube.com/watch?v=jNQXAC9IVRw','https://www.youtube.com/watch?v=UpYrR2rLdRg'],
+    custom_args:'--sleep-requests 1',live_mode:'auto',
+  });
+  assert.equal(overlay.classList.contains('show'),false);
+  assert.equal(args.value,'');
+}));
+
+test('B 站分 P 预览等待时不会被后续的播放列表请求覆盖',()=>page(async w=>{
+  const input=w.document.getElementById('urlInput');
+  const bili='https://www.bilibili.com/video/BV1xx411c7mD';
+  w.fillSelect('s_bili_policy',[['select','按需选择']]);
+  w.applyConfig({...structuredClone(defaults),BILI_MULTIP_POLICY:'select'});
+  let finish;
+  const requests=[];
+  w.api=async(path,options)=>{
+    requests.push({path,body:options?.body?JSON.parse(options.body):null});
+    if(path==='/api/bili-playlist')return new Promise(resolve=>{finish=resolve;});
+    return {ok:true};
+  };
+  input.value=bili;
+  const loading=w.startDl();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(typeof finish,'function');
+  input.value='https://www.youtube.com/playlist?list=PLsynthetic';
+  await w.startDl();
+  assert.deepEqual(requests.map(item=>item.path),['/api/save-config','/api/bili-playlist']);
+  finish({parts:[{index:1,title:'第一集'},{index:2,title:'第二集'}],total:2});
+  await loading;
+  const overlay=w.document.getElementById('partSelectorOverlay');
+  assert.equal(overlay.classList.contains('show'),true);
+  assert.match(overlay.textContent,/P1.*第一集/);
+  assert.equal(overlay.querySelector('#btnPartDeselect').textContent,'反选');
+  overlay.querySelector('input[value="1"]').click();
+  await w.confirmPartSelection();
+  assert.deepEqual(requests.at(-1),{path:'/api/start',body:{url:bili,bili_parts:'2'}});
+}));
+
+test('取消读取可忽略迟到的播放列表，且再次点击不会发重复请求',()=>page(async (w,send)=>{
+  const url='https://www.youtube.com/playlist?list=PLsynthetic';
+  w.applyConfig(structuredClone(defaults));
+  w.document.getElementById('urlInput').value=url;
+  w.document.getElementById('task_ytdlp_args').value='-f 18';
+  let finish;
+  let signal;
+  const requests=[];
+  w.api=async(path,options)=>{
+    requests.push(path);
+    if(path==='/api/youtube-playlist') {
+      signal=options.signal;
+      return new Promise(resolve=>{finish=resolve;});
+    }
+    return {ok:true};
+  };
+  const pending=w.startDl();
+  const overlay=w.document.getElementById('partSelectorOverlay');
+  assert.equal(overlay.classList.contains('show'),false,'配置先完成读取再开启弹窗');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(overlay.classList.contains('show'),true);
+  assert.match(overlay.textContent,/正在读取 YouTube 播放列表/);
+  send('download_state',{running:false,phase:'idle'});
+  await w.startDl();
+  assert.deepEqual(requests,['/api/save-config','/api/youtube-playlist']);
+  w.closePartSelector();
+  assert.equal(signal.aborted,true);
+  finish({parts:[{index:1,id:'jNQXAC9IVRw',available:true}],total:1});
+  await pending;
+  assert.equal(overlay.classList.contains('show'),false);
+  assert.equal(w.document.getElementById('task_ytdlp_args').value,'-f 18');
+  assert.deepEqual(requests,['/api/save-config','/api/youtube-playlist']);
+}));
+
+test('初次播放列表读取失败后保留 URL 和本次参数，允许重新读取',()=>page(async w=>{
+  const url='https://www.youtube.com/playlist?list=PLsynthetic';
+  w.applyConfig(structuredClone(defaults));
+  const input=w.document.getElementById('urlInput');
+  input.value=url;
+  const args=w.document.getElementById('task_ytdlp_args');
+  args.value='-f 18';
+  const requests=[];
+  w.api=async path=>{
+    requests.push(path);
+    if(path==='/api/youtube-playlist'){
+      if(requests.filter(item=>item===path).length===1)throw new Error('测试连接超时');
+      return {parts:[{index:2,title:'可选条目',id:'jNQXAC9IVRw'}],total:2};
+    }
+    return {ok:true};
+  };
+  const overlay=w.document.getElementById('partSelectorOverlay');
+  await w.startDl();
+  assert.match(w.document.querySelector('.toast:last-child').textContent,/读取 YouTube 播放列表失败：测试连接超时/);
+  assert.deepEqual(requests,['/api/save-config','/api/youtube-playlist']);
+  assert.equal(overlay.classList.contains('show'),false);
+  assert.equal(input.value,url);
+  assert.equal(args.value,'-f 18');
+  await w.startDl();
+  assert.equal(overlay.classList.contains('show'),true);
+  assert.match(overlay.querySelector('#partList').textContent,/#2.*可选条目/);
+}));
+
+test('播放列表提交失败后保留选择，重复确认只发送一份下载请求',()=>page(async w=>{
+  const url='https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLsynthetic';
+  w.applyConfig(structuredClone(defaults));
+  w.document.getElementById('urlInput').value=url;
+  const args=w.document.getElementById('task_ytdlp_args');
+  args.value='-f 18';
+  const overlay=w.document.getElementById('partSelectorOverlay');
+  const starts=[];
+  let finish;
+  w.api=async(path,options)=>{
+    if(path==='/api/youtube-playlist')return {parts:[
+      {index:1,title:'第一条',id:'jNQXAC9IVRw'},
+      {index:5,title:'同一视频再次出现',id:'jNQXAC9IVRw'},
+    ],total:1005,truncated:true};
+    if(path==='/api/start-urls') {
+      starts.push(JSON.parse(options.body));
+      if(starts.length===1)return new Promise(resolve=>{finish=resolve;});
+    }
+    return {ok:true};
+  };
+  await w.startDl();
+  assert.match(overlay.querySelector('#partSelectorMessage').textContent,/只显示已读取的 2 项.*1005 项/);
+  const submitting=w.confirmPartSelection();
+  assert.equal(overlay.querySelector('#btnPartConfirm').disabled,true);
+  await w.confirmPartSelection();
+  assert.equal(starts.length,1);
+  finish({error:'任务暂时无法启动'});
+  await submitting;
+  assert.equal(overlay.classList.contains('show'),true);
+  assert.match(w.document.querySelector('.toast:last-child').textContent,/任务暂时无法启动/);
+  assert.equal(overlay.querySelectorAll('#partList input:checked').length,2);
+  assert.equal(overlay.querySelector('#btnPartConfirm').disabled,false);
+  assert.equal(args.value,'-f 18');
+  await w.confirmPartSelection();
+  assert.deepEqual(starts,[
+    {urls:['https://www.youtube.com/watch?v=jNQXAC9IVRw'],custom_args:'-f 18',live_mode:'auto'},
+    {urls:['https://www.youtube.com/watch?v=jNQXAC9IVRw'],custom_args:'-f 18',live_mode:'auto'},
+  ]);
+  assert.equal(overlay.classList.contains('show'),false);
+  assert.equal(args.value,'');
+}));
+
+test('手动指定播放列表范围时沿用原链接和本次参数',()=>page(async w=>{
+  const url='https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLsynthetic';
+  w.applyConfig(structuredClone(defaults));
+  w.document.getElementById('urlInput').value=url;
+  w.document.getElementById('task_ytdlp_args').value='--no-playlist';
+  const requests=[];
+  w.api=async(path,options)=>{
+    requests.push({path,body:options?.body?JSON.parse(options.body):null});
+    return path==='/api/youtube-playlist'?{manual_selection:true}:{ok:true};
+  };
+  await w.startDl();
+  assert.deepEqual(requests.slice(1),[
+    {path:'/api/youtube-playlist',body:{url,custom_args:'--no-playlist'}},
+    {path:'/api/start',body:{url,custom_args:'--no-playlist'}},
+  ]);
+  assert.equal(w.document.getElementById('partSelectorOverlay').classList.contains('show'),false);
+}));
+
+test('普通单视频、直播链接和多链接继续走原入口',()=>page(async w=>{
+  w.applyConfig(structuredClone(defaults));
+  const input=w.document.getElementById('urlInput');
+  const calls=[];
+  w.api=async path=>{calls.push(path);return {ok:true};};
+  for(const [url,expected] of [
+    ['https://www.youtube.com/watch?v=jNQXAC9IVRw',['/api/save-config','/api/start']],
+    ['https://www.youtube.com/live/UpYrR2rLdRg?list=PLsynthetic',['/api/save-config','/api/live/inspect','/api/start']],
+    ['https://www.youtube.com/playlist?list=PLsynthetic\nhttps://www.youtube.com/watch?v=jNQXAC9IVRw',['/api/save-config','/api/start-urls']],
+  ]) {
+    calls.length=0;
+    input.value=url;
+    await w.startDl();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(calls,expected);
+  }
+}));
+
 for(const [start,input,button,endpoint] of [
   ['startSubtitleDownload','subtitleUrlInput','btnSubtitleDownload','/api/download-subtitles'],
   ['startCoverDownload','coverUrlInput','btnCoverDownload','/api/download-covers'],

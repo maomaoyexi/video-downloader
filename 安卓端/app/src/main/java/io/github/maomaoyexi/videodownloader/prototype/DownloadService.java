@@ -19,12 +19,13 @@ import android.os.RemoteException;
 import android.provider.MediaStore;
 
 import com.yausername.ffmpeg.FFmpeg;
-import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
 import io.github.maomaoyexi.videodownloader.prototype.DownloadHistory.Status;
 import io.github.maomaoyexi.videodownloader.prototype.MediaTracks.AudioFormat;
+import io.github.maomaoyexi.videodownloader.prototype.MediaTracks.GifQuality;
 import io.github.maomaoyexi.videodownloader.prototype.PlatformCookies.Platform;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -38,8 +39,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.Executors;
@@ -51,7 +54,6 @@ import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import kotlin.Unit;
 
 public final class DownloadService extends Service {
     private static final String CHANNEL = "video_downloads";
@@ -60,6 +62,7 @@ public final class DownloadService extends Service {
     private static final String LEGACY_COOKIES_ENABLED = "enabled";
     private static final int NOTIFICATION_ID = 1;
     private static final int MAX_LINKS = 20;
+    private static final String VOD_LINK_PROMPT = "请输入 YouTube、哔哩哔哩或 Twitter/X 点播链接。";
     static final int MAX_RATE_LIMIT_KIB = 102400;
     private static final List<String> VIDEO_CODECS = Arrays.asList("auto", "h264", "av1", "vp9");
     private static final int COLLECTION_TIMEOUT_SECONDS = 40;
@@ -72,6 +75,8 @@ public final class DownloadService extends Service {
     private static final String AUDIO = "audio";
     private static final String VIDEO_AND_AUDIO = "video-and-audio";
     private static final String SILENT_VIDEO_AND_AUDIO = "silent-video-and-audio";
+    private static final String COVER_ONLY = "cover";
+    private static final String SUBTITLE_ONLY = "subtitle";
     private static final List<String> OUTPUT_MODES = Arrays.asList(VIDEO, AUDIO, VIDEO_AND_AUDIO, SILENT_VIDEO_AND_AUDIO);
     private static final Object LOCK = new Object();
     private static final List<String> YOUTUBE = Arrays.asList("youtube.com", "www.youtube.com", "m.youtube.com");
@@ -82,13 +87,23 @@ public final class DownloadService extends Service {
             Executors.newSingleThreadScheduledExecutor(task -> new Thread(task, "request-deadline"));
     private static final String SUBTITLE_STEM = "subtitle";
     private static final String STREAM_PREFIX = "stream-";
+    private static final String VOD_FILTER = "live_status!=?is_live & live_status!=?is_upcoming & live_status!=?post_live";
+    private static final String INTERRUPTED_SETTINGS = "interrupted_download_settings";
+    private static final String INTERRUPTED_LIMIT = "limit_gib";
+    private static final Pattern WORK_DIRECTORY = Pattern.compile("job-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}");
     private static final Pattern SUBTITLE_FILE = Pattern.compile("subtitle[0-9]+\\.[A-Za-z0-9][A-Za-z0-9._-]{0,63}\\.srt");
+    private static final Pattern BILIBILI_RESTRICTED_FORMATS = Pattern.compile(
+            "(?im)^\\[BiliBili[^\\r\\n]*?Format\\(s\\) ([^\\r\\n]+?) are missing; you have to become a premium member");
     private static State state = new State("等待添加任务", "粘贴链接后，任务进度会显示在这里。", -1, false);
     private static Batch batch;
     private static Job active;
     private static CollectionProbe collectionProbe;
     private static String collectionResult = COLLECTION_IDLE;
     private static boolean changingCookies;
+    private static boolean checkedInterruptedCache;
+    private static boolean recoveringOutputs;
+    private Batch serviceBatch;
+    private static int interruptedRevision;
     private static String cookiePickerToken;
     private static final EnumMap<Platform, String> cookieMessages = new EnumMap<>(Platform.class);
 
@@ -102,6 +117,7 @@ public final class DownloadService extends Service {
         Uri savedDirectory;
         final String speed;
         final boolean audioOnly;
+        boolean imageOnly;
         final int etaSeconds;
 
         State(String phase, String detail, float percent, boolean busy) {
@@ -124,10 +140,17 @@ public final class DownloadService extends Service {
             this.audioOnly = audioOnly;
             this.etaSeconds = etaSeconds;
         }
+
+        State withDetail(String detail) {
+            State copy = new State(phase, detail, percent, busy, savedVideo, savedAudio, audioOnly, speed, etaSeconds);
+            copy.savedDirectory = savedDirectory;
+            copy.imageOnly = imageOnly;
+            return copy;
+        }
     }
 
     private enum MediaStep {
-        VIDEO("视频"), AUDIO("音频"), COMPANION_AUDIO("独立音频"), SUBTITLES("字幕"), COVER("封面");
+        VIDEO("视频"), AUDIO("音频"), COMPANION_AUDIO("独立音频"), SUBTITLES("字幕"), COVER("封面"), IMAGES("图片");
 
         final String label;
 
@@ -139,6 +162,7 @@ public final class DownloadService extends Service {
     private static final class Job {
         final String id = UUID.randomUUID().toString();
         final String url;
+        String mediaUrl;
         final Platform platform;
         final int resolutionOption;
         final String proxyUrl;
@@ -147,6 +171,8 @@ public final class DownloadService extends Service {
         final int rateLimitKiB;
         final String outputMode;
         final AudioFormat audioFormat;
+        final GifQuality gifQuality;
+        final TwitterImages.Quality imageQuality;
         final boolean cover;
         final Uri destinationTree;
         final String classification;
@@ -154,20 +180,29 @@ public final class DownloadService extends Service {
         final String videoCodec;
         final int fragments;
         Status result;
+        String resultNote = "";
+        String downloadNotice = "";
+        JSONObject qualityPrompt;
         volatile boolean canceled;
         boolean skipped;
         boolean finalizing;
         boolean extrasPending;
         final DownloadSubtitles subtitles;
-        final List<DownloadHistory.Attachment> attachments = new ArrayList<>();
+        String subtitleSelection;
+        InterruptedDownloads.Lease resume;
+        DownloadDestination.Saved savedDocuments;
+        MediaOutputJournal savedMediaStore;
+        Thread worker;
         Thread attachmentWorker;
         final List<MediaStep> mediaSteps = new ArrayList<>();
         int mediaStepIndex;
 
         Job(String url, int resolutionOption, String proxyUrl, SharedPreferences settings, DownloadSubtitles subtitles,
             int rateLimitKiB, String outputMode, String videoCodec, int fragments, AudioFormat audioFormat,
-            boolean cover, Uri destinationTree, String classification) {
+            boolean cover, GifQuality gifQuality, TwitterImages.Quality imageQuality,
+            Uri destinationTree, String classification) {
             this.url = url;
+            this.mediaUrl = url;
             this.platform = platformForUrl(url);
             this.resolutionOption = resolutionOption;
             this.proxyUrl = proxyUrl;
@@ -175,13 +210,19 @@ public final class DownloadService extends Service {
             this.rateLimitKiB = rateLimitKiB;
             this.outputMode = outputMode;
             this.audioFormat = audioFormat;
+            this.gifQuality = gifQuality;
+            this.imageQuality = imageQuality;
             this.cover = cover;
             this.destinationTree = destinationTree;
             this.classification = classification;
             this.videoCodec = videoCodec;
             this.fragments = fragments;
             audioOnly = AUDIO.equals(outputMode);
-            this.subtitles = audioOnly ? null : subtitles;
+            this.subtitles = platform == Platform.TWITTER ? null : subtitles;
+            if (COVER_ONLY.equals(outputMode) || SUBTITLE_ONLY.equals(outputMode)) {
+                mediaSteps.add(COVER_ONLY.equals(outputMode) ? MediaStep.COVER : MediaStep.SUBTITLES);
+                return;
+            }
             extrasPending = this.subtitles != null || cover;
             mediaSteps.add(audioOnly ? MediaStep.AUDIO : MediaStep.VIDEO);
             if (VIDEO_AND_AUDIO.equals(outputMode) || SILENT_VIDEO_AND_AUDIO.equals(outputMode)) {
@@ -206,6 +247,7 @@ public final class DownloadService extends Service {
 
     private static final class Batch {
         final List<Job> jobs = new ArrayList<>();
+        final boolean skipQualityFallback;
         int index = 1;
         int completed;
         int failed;
@@ -216,13 +258,17 @@ public final class DownloadService extends Service {
         Uri latestAudio;
         Uri latestDirectory;
         String latestCompletedId;
+        boolean latestAudioOnly;
+        boolean latestImageOnly;
 
         Batch(List<String> urls, int resolutionOption, String proxyUrl, SharedPreferences settings, DownloadSubtitles subtitles,
               int rateLimitKiB, String outputMode, String videoCodec, int fragments, AudioFormat audioFormat,
-              boolean cover, Uri destinationTree, String classification) {
+              boolean cover, GifQuality gifQuality, TwitterImages.Quality imageQuality,
+              Uri destinationTree, String classification, boolean skipQualityFallback) {
+            this.skipQualityFallback = skipQualityFallback;
             for (String url : urls) {
                 jobs.add(new Job(url, resolutionOption, proxyUrl, settings, subtitles, rateLimitKiB,
-                        outputMode, videoCodec, fragments, audioFormat, cover, destinationTree, classification));
+                        outputMode, videoCodec, fragments, audioFormat, cover, gifQuality, imageQuality, destinationTree, classification));
             }
         }
 
@@ -284,8 +330,35 @@ public final class DownloadService extends Service {
     static String enqueue(Context context, String value, int resolutionOption, boolean proxyEnabled,
                           String proxyAddress, String proxyPort, boolean subtitles, int rateLimitKiB,
                           String outputMode, String videoCodec, String proxyScheme, int fragments,
-                          String audioFormatId, boolean cover, String selectedSubtitles) {
-        if (value == null) return "请输入 YouTube 或哔哩哔哩点播链接。";
+                          String audioFormatId, boolean cover, String selectedSubtitles, boolean skipQualityFallback,
+                          String gifQualityId, String imageQualityId) {
+        if (!validOutputMode(outputMode)) return "请选择有效的音画输出模式。";
+        return enqueueJob(context, value, resolutionOption, proxyEnabled, proxyAddress, proxyPort, subtitles,
+                rateLimitKiB, outputMode, videoCodec, proxyScheme, fragments, audioFormatId, cover,
+                selectedSubtitles, skipQualityFallback, gifQualityId, imageQualityId);
+    }
+
+    static String enqueueAttachment(Context context, String value, String mode, boolean proxyEnabled,
+                                    String proxyAddress, String proxyPort, String proxyScheme,
+                                    int rateLimitKiB, String selection) {
+        if (SUBTITLE_ONLY.equals(mode)) {
+            if (selection == null || selection.isEmpty()) return "请选择有效的字幕轨道。";
+        } else if (COVER_ONLY.equals(mode)) {
+            selection = null;
+        } else {
+            return "请选择下载封面或字幕。";
+        }
+        return enqueueJob(context, value, 0, proxyEnabled, proxyAddress, proxyPort, SUBTITLE_ONLY.equals(mode),
+                rateLimitKiB, mode, "auto", proxyScheme, 1, AudioFormat.M4A.extension, false, selection, false,
+                GifQuality.STANDARD.id, TwitterImages.Quality.ORIGINAL.id);
+    }
+
+    private static String enqueueJob(Context context, String value, int resolutionOption, boolean proxyEnabled,
+                                     String proxyAddress, String proxyPort, boolean subtitles, int rateLimitKiB,
+                                     String outputMode, String videoCodec, String proxyScheme, int fragments,
+                                     String audioFormatId, boolean cover, String selectedSubtitles, boolean skipQualityFallback,
+                                     String gifQualityId, String imageQualityId) {
+        if (value == null) return VOD_LINK_PROMPT;
         String[] lines = value.split("\\r\\n|[\\r\\n]", -1);
         List<String> urls = new ArrayList<>();
         for (int i = 0; i < lines.length; i++) {
@@ -295,13 +368,14 @@ public final class DownloadService extends Service {
             try {
                 urls.add(normalizeUrl(line));
             } catch (IllegalArgumentException invalid) {
-                return "第 " + (i + 1) + " 行不是有效的 YouTube 或哔哩哔哩点播链接。";
+                return "第 " + (i + 1) + " 行：" + invalid.getMessage();
             }
         }
-        if (urls.isEmpty()) return "请输入 YouTube 或哔哩哔哩点播链接。";
+        if (urls.isEmpty()) return VOD_LINK_PROMPT;
         DownloadSubtitles subtitleSelection = subtitles ? DownloadSubtitles.ALL_MANUAL : null;
         if (selectedSubtitles != null) {
-            if (!subtitles || urls.size() != 1 || AUDIO.equals(outputMode)) return "请为单个视频选择字幕。";
+            if (!subtitles || urls.size() != 1) return "请为单个视频选择字幕。";
+            if (platformForUrl(urls.get(0)) == Platform.TWITTER) return "Twitter/X 暂不支持下载字幕。";
             try {
                 subtitleSelection = DownloadSubtitles.parse(selectedSubtitles);
             } catch (IllegalArgumentException invalid) {
@@ -314,9 +388,12 @@ public final class DownloadService extends Service {
         if (rateLimitKiB < 0 || rateLimitKiB > MAX_RATE_LIMIT_KIB) {
             return "请输入 0–102400 KiB/s 的下载限速。";
         }
-        if (!validOutputMode(outputMode)) return "请选择有效的音画输出模式。";
         AudioFormat audioFormat = AudioFormat.fromId(audioFormatId);
         if (audioFormat == null) return "请选择有效的音频格式。";
+        GifQuality gifQuality = GifQuality.fromId(gifQualityId);
+        if (gifQuality == null) return "请选择有效的 GIF 画质。";
+        TwitterImages.Quality imageQuality = TwitterImages.Quality.fromId(imageQualityId);
+        if (imageQuality == null) return "请选择有效的图片画质。";
         if (!validVideoCodec(videoCodec)) return "请选择有效的视频编码。";
         if (!validFragments(fragments)) return "分片并发数需在 1–16 之间。";
         String proxyUrl = "";
@@ -332,22 +409,162 @@ public final class DownloadService extends Service {
             if (collectionProbe != null) return "请等待列表解析结束。";
             if (changingCookies || cookiePickerToken != null) return "请等待 Cookie 操作完成。";
             DownloadDestination.Snapshot destination = DownloadDestination.snapshot(context);
+            if (destination.pending) return DownloadDestination.SELECTION_PENDING;
             if (destination.tree != null && !DownloadDestination.hasWriteAccess(context, destination.tree)) {
                 return "自选下载目录的授权已失效，请在设置中重新选择目录。";
             }
-            collectionResult = COLLECTION_IDLE;
             batch = new Batch(urls, resolutionOption, proxyUrl, cookieSettings(context), subtitleSelection, rateLimitKiB,
-                    outputMode, videoCodec, fragments, audioFormat, cover, destination.tree, destination.classification);
-            active = batch.jobs.get(0);
-            state = new State("正在准备", "正在启动下载引擎。", -1, true);
+                    outputMode, videoCodec, fragments, audioFormat, cover, gifQuality, imageQuality,
+                    destination.tree, destination.classification,
+                    skipQualityFallback);
+            batch.jobs.get(0).subtitleSelection = selectedSubtitles;
+            return startBatch(context);
+        }
+    }
+
+    private static InterruptedDownloads interrupted(Context context) {
+        return new InterruptedDownloads(context.getNoBackupFilesDir());
+    }
+
+    static int interruptedCacheLimit(Context context) {
+        return context.getSharedPreferences(INTERRUPTED_SETTINGS, MODE_PRIVATE).getInt(INTERRUPTED_LIMIT, 0);
+    }
+
+    static boolean saveInterruptedCacheLimit(Context context, int gib) {
+        return context.getSharedPreferences(INTERRUPTED_SETTINGS, MODE_PRIVATE).edit()
+                .putInt(INTERRUPTED_LIMIT, gib).commit();
+    }
+
+    static void runStartupMaintenance(Context context) {
+        synchronized (LOCK) {
+            if (checkedInterruptedCache) return;
+            checkedInterruptedCache = true;
+            recoveringOutputs = true;
+        }
+        new Thread(() -> {
             try {
-                context.startForegroundService(new Intent(context, DownloadService.class).setIdentifier(batch.id()));
-            } catch (RuntimeException error) {
-                failToStart(context);
-                return "无法启动下载服务。";
+                cleanStaleCookieFiles(context);
+                cleanAbandonedWork(context);
+                DownloadDestination.recover(context);
+                MediaOutputJournal.recover(context);
+                interrupted(context).cleanupCompleted();
+                int limit = interruptedCacheLimit(context);
+                interrupted(context).prune(limit * InterruptedDownloads.BYTES_PER_GIB);
+                DownloadDestination.pruneUnusedGrants(context);
+            } finally {
+                synchronized (LOCK) {
+                    recoveringOutputs = false;
+                    interruptedRevision++;
+                }
+            }
+        }, "download-startup-maintenance").start();
+    }
+
+    static boolean finishRecoveredResume(Context context, String id) {
+        if (id == null) return true;
+        boolean finished = interrupted(context).finishRecovered(id);
+        if (finished) interruptedChanged();
+        return finished;
+    }
+
+    static boolean isRecoveringOutputs() {
+        synchronized (LOCK) {
+            return recoveringOutputs;
+        }
+    }
+
+    private static void cleanAbandonedWork(Context context) {
+        File[] directories = context.getCacheDir().listFiles(file -> WORK_DIRECTORY.matcher(file.getName()).matches()
+                && Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS));
+        if (directories == null) return;
+        for (File directory : directories) {
+            String id = directory.getName().substring(4);
+            synchronized (LOCK) {
+                if ((active != null && id.equals(active.id))
+                        || (collectionProbe != null && id.equals(collectionProbe.id))) continue;
+            }
+            if (!InterruptedDownloads.hasVisibleWriter(directory)) cleanWorkDirectory(directory);
+        }
+    }
+
+    private static void interruptedChanged() {
+        synchronized (LOCK) {
+            interruptedRevision++;
+        }
+    }
+
+    static String interruptedDownloads(Context context) {
+        return interrupted(context).items().toString();
+    }
+
+    static String deleteInterruptedDownload(Context context, String id) {
+        if (!interrupted(context).delete(id)) return "未完成缓存不存在、正在使用或无法删除。";
+        interruptedChanged();
+        return "";
+    }
+
+    static String resumeInterruptedDownload(Context context, String id, boolean proxyEnabled, String proxyAddress,
+                                            String proxyPort, String proxyScheme, int rateLimitKiB, int fragments) {
+        if (rateLimitKiB < 0 || rateLimitKiB > MAX_RATE_LIMIT_KIB || !validFragments(fragments)) {
+            return "请先检查网络与代理中的限速和分片并发设置。";
+        }
+        String proxyUrl;
+        try {
+            proxyUrl = proxyEnabled ? normalizeProxy(proxyScheme, proxyAddress, proxyPort) : "";
+        } catch (IllegalArgumentException invalid) {
+            return "请输入有效的代理地址和端口（1–65535）。";
+        }
+        synchronized (LOCK) {
+            if (recoveringOutputs) return "正在恢复下载记录，请稍后继续下载。";
+            if (active != null) return "请先完成或取消当前任务。";
+            if (collectionProbe != null) return "请等待列表解析结束。";
+            if (changingCookies || cookiePickerToken != null) return "请等待 Cookie 操作完成。";
+            DownloadDestination.Snapshot destination = DownloadDestination.snapshot(context);
+            if (destination.pending) return DownloadDestination.SELECTION_PENDING;
+            if (destination.tree != null && !DownloadDestination.hasWriteAccess(context, destination.tree)) {
+                return "自选下载目录的授权已失效，请在设置中重新选择目录。";
+            }
+            InterruptedDownloads.Lease lease;
+            try {
+                lease = interrupted(context).claim(id);
+            } catch (IOException unavailable) {
+                return "未完成缓存不存在、正在使用或无法读取。";
+            }
+            try {
+                JSONObject options = lease.options;
+                String selected = options.optString("subtitleSelection", null);
+                DownloadSubtitles subtitles = selected != null ? DownloadSubtitles.parse(selected)
+                        : options.getBoolean("subtitles") ? DownloadSubtitles.ALL_MANUAL : null;
+                batch = new Batch(Collections.singletonList(lease.url), options.getInt("height"), proxyUrl,
+                        cookieSettings(context), subtitles, rateLimitKiB, options.getString("outputMode"),
+                        options.getString("videoCodec"), fragments, AudioFormat.fromId(options.getString("audioFormat")),
+                        options.getBoolean("cover"), GifQuality.STANDARD, TwitterImages.Quality.ORIGINAL,
+                        destination.tree, destination.classification,
+                        options.getBoolean("skipQualityFallback"));
+                Job job = batch.jobs.get(0);
+                job.subtitleSelection = selected;
+                job.resume = lease;
+                interruptedChanged();
+                return startBatch(context);
+            } catch (JSONException | IllegalArgumentException invalid) {
+                lease.close();
+                return "未完成下载的配置无法读取。";
             }
         }
-        return "";
+    }
+
+    // Caller holds LOCK.
+    private static String startBatch(Context context) {
+        active = batch.jobs.get(0);
+        state = new State("正在准备", "正在启动下载引擎。", -1, true);
+        try {
+            context.startForegroundService(new Intent(context, DownloadService.class).setIdentifier(batch.id()));
+            collectionResult = COLLECTION_IDLE;
+            return "";
+        } catch (RuntimeException error) {
+            failToStart(context);
+            return "无法启动下载服务。";
+        }
     }
 
     static String inspectCollection(Context context, String value, boolean proxyEnabled, String proxyAddress,
@@ -371,8 +588,10 @@ public final class DownloadService extends Service {
         try {
             url = subtitles ? normalizeUrl(value) : normalizeCollectionUrl(value);
         } catch (IllegalArgumentException invalid) {
-            return subtitles ? "请输入有效的单个视频链接。" : "请输入有效的 B 站视频或 YouTube 播放列表链接。";
+            return subtitles ? "请输入有效的单个视频链接。"
+                    : "请输入有效的 B 站视频、YouTube 播放列表或 Twitter/X 帖子链接。";
         }
+        if (subtitles && platformForUrl(url) == Platform.TWITTER) return "Twitter/X 暂不支持下载字幕。";
         String proxyUrl;
         try {
             proxyUrl = proxyEnabled ? normalizeProxy(proxyScheme, proxyAddress, proxyPort) : "";
@@ -385,7 +604,7 @@ public final class DownloadService extends Service {
             if (changingCookies || cookiePickerToken != null) return "请等待 Cookie 操作完成。";
             CollectionProbe probe = new CollectionProbe(context, url, proxyUrl, subtitles);
             collectionProbe = probe;
-            collectionResult = DownloadCollections.status("loading", subtitles ? "正在读取字幕…" : "正在读取视频列表…");
+            collectionResult = DownloadCollections.status("loading", "正在读取" + collectionSubject(probe) + "…");
             probe.deadline = REQUEST_DEADLINE.schedule(() -> expireCollection(probe),
                     COLLECTION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             probe.worker.start();
@@ -409,10 +628,15 @@ public final class DownloadService extends Service {
     private static void expireCollection(CollectionProbe probe) {
         synchronized (LOCK) {
             if (probe != collectionProbe || probe.stopped) return;
-            collectionResult = DownloadCollections.status("error", "读取 " + probe.platform.label
-                    + (probe.subtitles ? " 字幕" : " 列表") + "超时，请检查网络后重试。");
+            collectionResult = DownloadCollections.status("error",
+                    "读取 " + probe.platform.label + " " + collectionSubject(probe) + "超时，请检查网络后重试。");
             stopCollection(probe);
         }
+    }
+
+    private static String collectionSubject(CollectionProbe probe) {
+        if (probe.subtitles) return "字幕列表";
+        return probe.platform == Platform.TWITTER ? "帖子附件" : "视频列表";
     }
 
     private static void stopCollection(CollectionProbe probe) {
@@ -424,13 +648,23 @@ public final class DownloadService extends Service {
 
     private static void resolveCollection(Context context, CollectionProbe probe) {
         File work = new File(context.getCacheDir(), "job-" + probe.id);
-        String subject = probe.subtitles ? "字幕列表" : "视频列表";
+        File installed = probe.platform.cookieFile(context.getNoBackupFilesDir());
+        boolean cookieConfigured = installed.isFile();
+        File cookieCopy = null;
+        String subject = collectionSubject(probe);
         String next = DownloadCollections.status("error", "无法读取" + subject + "，请重试。");
         try {
             probe.checkStopped();
             if (!work.mkdir()) throw new IOException();
-            YoutubeDL engine = YoutubeDL.getInstance();
-            engine.init(context);
+            DownloadEngine engine = new DownloadEngine(context, work);
+            if (probe.platform == Platform.TWITTER) {
+                if (probe.cookiesEnabled && cookieConfigured) cookieCopy = copyCookies(installed, work);
+                probe.checkStopped();
+                JSONObject media = new JSONObject(engine.inspectTwitterMedia(probe.url, probe.proxyUrl, cookieCopy)
+                        .getOut().trim());
+                next = DownloadCollections.twitterAttachments(media).toString();
+                return;
+            }
             YoutubeDLRequest request = probe.subtitles ? singleVideoRequest(probe.url, probe.proxyUrl)
                     : collectionRequest(probe.url, probe.proxyUrl);
             if (probe.subtitles) {
@@ -443,15 +677,13 @@ public final class DownloadService extends Service {
                 request.addOption("--sub-langs", "^$");
                 request.addOption("--print", "%(.{subtitles,automatic_captions})j");
             }
-            File cookieCopy = null;
-            if (probe.cookiesEnabled) {
-                File installed = probe.platform.cookieFile(context.getNoBackupFilesDir());
-                if (installed.isFile()) cookieCopy = copyCookiesForRequest(request, installed, work);
-            }
+            if (probe.cookiesEnabled && cookieConfigured) cookieCopy = copyCookiesForRequest(request, installed, work);
             probe.checkStopped();
-            JSONObject result = new JSONObject(engine.execute(request, probe.id, false).getOut());
+            DownloadEngine.Response response = engine.execute(request);
+            JSONObject result = new JSONObject(response.getOut());
             if (probe.subtitles) {
-                next = DownloadSubtitles.catalog(result, probe.platform);
+                next = DownloadSubtitles.catalog(result, probe.platform, response.getErr(),
+                        cookieConfigured, cookieCopy != null);
                 return;
             }
             String fullVideo = bilibiliShareCollectionUrl(probe.url, result);
@@ -460,7 +692,7 @@ public final class DownloadService extends Service {
                 YoutubeDLRequest allParts = collectionRequest(fullVideo, probe.proxyUrl);
                 if (cookieCopy != null) allParts.addOption("--cookies", cookieCopy.getAbsolutePath());
                 probe.checkStopped();
-                result = new JSONObject(engine.execute(allParts, probe.id, false).getOut());
+                result = new JSONObject(engine.execute(allParts).getOut());
             }
             JSONObject parsed = DownloadCollections.parse(result, probe.platform);
             next = parsed.toString();
@@ -475,7 +707,7 @@ public final class DownloadService extends Service {
         } catch (Exception error) {
             if (!probe.stopped) {
                 next = DownloadCollections.status("error", CookieDownloadFailure.describe(
-                        error.getMessage(), probe.platform, "读取" + subject));
+                        error.getMessage(), probe.platform, "读取" + subject, cookieConfigured, cookieCopy != null));
             }
         } finally {
             cleanWorkDirectory(work);
@@ -521,6 +753,10 @@ public final class DownloadService extends Service {
 
     private static void failToStart(Context context) {
         Job job = active;
+        if (job.resume != null) {
+            job.resume.close();
+            interruptedChanged();
+        }
         job.result = job.canceled ? Status.CANCELED : Status.FAILED;
         DownloadHistory.record(context, job.id, "", job.platform.id, job.result, null, null, job.outputMode);
         if (!job.canceled) batch.failed++;
@@ -529,7 +765,7 @@ public final class DownloadService extends Service {
         active = null;
     }
 
-    private static String normalizeProxy(String scheme, String address, String port) {
+    static String normalizeProxy(String scheme, String address, String port) {
         String host = address == null ? "" : address.trim();
         String portText = port == null ? "" : port.trim();
         if (!validProxyScheme(scheme) || host.length() > 253
@@ -560,11 +796,22 @@ public final class DownloadService extends Service {
         return url;
     }
 
-    private static String normalizeUrl(String value) {
-        Uri url = validatedWebUrl(value);
+    static String normalizeUrl(String value) {
+        Uri url;
+        try {
+            url = validatedWebUrl(value);
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException(VOD_LINK_PROMPT);
+        }
         String host = url.getHost().toLowerCase(Locale.ROOT);
         String path = url.getPath() == null ? "" : url.getPath();
-        if (YOUTUBE.contains(host)) {
+        if (TwitterPostLink.isHost(host)) {
+            String canonical = TwitterPostLink.normalize(host, path);
+            if (canonical != null) return canonical;
+            throw new IllegalArgumentException("请粘贴 Twitter/X 的帖子链接。Spaces 和直播链接暂未支持。");
+        } else if ("t.co".equals(host)) {
+            throw new IllegalArgumentException("请在浏览器打开 t.co 短链，再复制 Twitter/X 帖子链接。");
+        } else if (YOUTUBE.contains(host)) {
             if (path.matches("/(live|shorts)/[A-Za-z0-9_-]{11}/?")) {
                 return "https://www.youtube.com/watch?v=" + path.split("/")[2];
             }
@@ -578,13 +825,16 @@ public final class DownloadService extends Service {
             boolean biliVideo = BILIBILI.contains(host) && path.matches("(?i)/video/(BV[A-Za-z0-9]+|av[0-9]+)/?");
             if (shortLink || biliVideo) return url.buildUpon().scheme("https").fragment(null).build().toString();
         }
-        throw new IllegalArgumentException();
+        throw new IllegalArgumentException(VOD_LINK_PROMPT);
     }
 
     private static String normalizeCollectionUrl(String value) {
         Uri url = validatedWebUrl(value);
         String host = url.getHost().toLowerCase(Locale.ROOT);
         String path = url.getPath() == null ? "" : url.getPath();
+        if (TwitterPostLink.isHost(host) && TwitterPostLink.isPostWithoutAttachment(path)) {
+            return TwitterPostLink.normalize(host, path);
+        }
         if (YOUTUBE.contains(host) || "youtu.be".equals(host)) {
             String playlist = url.getQueryParameter("list");
             if (playlist == null || !playlist.matches("[A-Za-z0-9_-]{2,128}")) {
@@ -621,10 +871,14 @@ public final class DownloadService extends Service {
                         .put("percent", state.percent).put("busy", state.busy)
                         .put("speed", state.speed)
                         .put("etaSeconds", state.etaSeconds)
-                        .put("canPlay", state.savedVideo != null)
+                        .put("interruptedRevision", interruptedRevision)
+                        .put("hasMainFile", state.savedVideo != null)
+                        .put("canPlay", state.savedVideo != null
+                                && (batch == null || !SUBTITLE_ONLY.equals(batch.jobs.get(0).outputMode)))
                         .put("hasAudioFile", state.savedAudio != null)
                         .put("outputMode", batch == null ? VIDEO : batch.jobs.get(0).outputMode)
                         .put("audioOnly", state.audioOnly)
+                        .put("imageOnly", state.imageOnly)
                         .put("batchTotal", batch == null ? 0 : batch.jobs.size())
                         .put("batchIndex", batch == null ? 0 : batch.index)
                         .put("batchCompleted", batch == null ? 0 : batch.completed)
@@ -637,7 +891,9 @@ public final class DownloadService extends Service {
                     int step = active.mediaStepIndex;
                     object.put("mediaStep", step + 1)
                             .put("mediaStepTotal", active.mediaSteps.size())
-                            .put("mediaStepLabel", active.mediaSteps.get(step).label);
+                            .put("mediaStepLabel", active.mediaSteps.get(step).label)
+                            .put("downloadNotice", active.downloadNotice)
+                            .put("qualityPrompt", active.qualityPrompt);
                 }
             } catch (JSONException error) {
                 throw new IllegalStateException(error);
@@ -655,7 +911,8 @@ public final class DownloadService extends Service {
                 if (job.result != null) status = job.skipped ? "skipped" : job.result.id;
                 else if (job == active) status = "downloading";
                 else status = active == null ? "canceled" : "waiting";
-                items.put(new JSONObject().put("url", job.url).put("status", status).put("outputMode", job.outputMode));
+                items.put(new JSONObject().put("url", job.url).put("status", status)
+                        .put("outputMode", job.outputMode).put("note", job.resultNote));
             }
         }
         return items;
@@ -664,8 +921,10 @@ public final class DownloadService extends Service {
     static String cookieState(Context context, Platform platform) {
         synchronized (LOCK) {
             try {
+                File installed = platform == null ? null : platform.cookieFile(context.getNoBackupFilesDir());
                 return new JSONObject().put("configured",
-                                platform != null && platform.cookieFile(context.getNoBackupFilesDir()).isFile())
+                                installed != null && installed.isFile())
+                        .put("revision", installed == null ? 0L : installed.lastModified())
                         .put("enabled", platform != null && cookieSettings(context)
                                 .getBoolean(cookieEnabledKey(platform), false))
                         .put("busy", active != null || cookiePickerToken != null || changingCookies || collectionProbe != null)
@@ -690,7 +949,8 @@ public final class DownloadService extends Service {
             String key = cookieEnabledKey(platform);
             if (settings.contains(key)) continue;
             if (migration == null) migration = settings.edit();
-            boolean enabled = hadGlobalSwitch ? settings.getBoolean(LEGACY_COOKIES_ENABLED, false)
+            boolean enabled = hadGlobalSwitch && platform != Platform.TWITTER
+                    ? settings.getBoolean(LEGACY_COOKIES_ENABLED, false)
                     : platform.cookieFile(context.getNoBackupFilesDir()).isFile();
             migration.putBoolean(key, enabled);
         }
@@ -720,6 +980,7 @@ public final class DownloadService extends Service {
 
     static boolean beginCookiePicker(Platform platform, String token) {
         synchronized (LOCK) {
+            if (token.equals(cookiePickerToken)) return true;
             if (!canChangeCookies(platform)) return false;
             cookiePickerToken = token;
             return true;
@@ -761,50 +1022,71 @@ public final class DownloadService extends Service {
 
     // A null document removes the previously imported file.
     static void changeCookies(Context context, Platform platform, Uri document, String token) {
+        if (!beginCookieChange(context, platform, token)) return;
+        CookieInput source = document == null ? null : () -> context.getContentResolver().openInputStream(document);
+        new Thread(() -> writeCookies(context, platform, source), "platform-cookies").start();
+    }
+
+    // Runs on the receiver's client thread and returns only after the file has been committed.
+    static boolean installBrowserCookies(Context context, Platform platform, byte[] data, String token) {
+        return beginCookieChange(context, platform, token)
+                && writeCookies(context, platform, () -> new ByteArrayInputStream(data));
+    }
+
+    private interface CookieInput {
+        InputStream open() throws IOException;
+    }
+
+    private static boolean beginCookieChange(Context context, Platform platform, String token) {
         synchronized (LOCK) {
             if (token != null) {
-                if (!token.equals(cookiePickerToken)) return;
+                if (!token.equals(cookiePickerToken)) return false;
                 cookiePickerToken = null;
             }
-            if (!canChangeCookies(platform)) return;
+            if (!canChangeCookies(platform)) return false;
             // Freeze migrated switches before an import or removal can change their defaults.
             cookieSettings(context);
             changingCookies = true;
+            return true;
         }
-        new Thread(() -> {
-            String platformCookie = platform.label + " Cookie";
-            String message = document == null ? "无法移除 " + platformCookie + "，请重试。"
-                    : "无法读取或保存 " + platformCookie + " 文件，请重试。";
-            try {
-                File installed = platform.cookieFile(context.getNoBackupFilesDir());
-                if (document == null) {
-                    PlatformCookies.cleanStaleCopies(installed, context.getCacheDir());
-                    message = PlatformCookies.remove(installed) ? "已移除 " + platformCookie + "。" : "";
-                } else {
-                    String records;
-                    try (InputStream input = context.getContentResolver().openInputStream(document)) {
-                        records = PlatformCookies.readRecords(input, platform);
-                    }
-                    PlatformCookies.install(records, installed);
-                    message = "已导入 " + platformCookie + "。";
+    }
+
+    private static boolean writeCookies(Context context, Platform platform, CookieInput source) {
+        String platformCookie = platform.label + " Cookie";
+        String message = source == null ? "无法移除 " + platformCookie + "，请重试。"
+                : "无法读取或保存 " + platformCookie + " 文件，请重试。";
+        try {
+            File installed = platform.cookieFile(context.getNoBackupFilesDir());
+            if (source == null) {
+                PlatformCookies.cleanStaleCopies(installed, context.getCacheDir());
+                message = PlatformCookies.remove(installed) ? "已移除 " + platformCookie + "。" : "";
+            } else {
+                String records;
+                try (InputStream input = source.open()) {
+                    records = PlatformCookies.readRecords(input, platform);
                 }
-            } catch (PlatformCookies.InvalidFile invalid) {
-                message = invalid.getMessage();
-            } catch (IOException | RuntimeException error) {
-                // Provider and engine messages may contain credentials.
-            } finally {
-                synchronized (LOCK) {
-                    cookieMessages.put(platform, message);
-                    changingCookies = false;
-                }
+                PlatformCookies.install(records, installed);
+                message = "已导入 " + platformCookie + "。";
             }
-        }, "platform-cookies").start();
+            return true;
+        } catch (PlatformCookies.InvalidFile invalid) {
+            message = invalid.getMessage();
+        } catch (IOException | RuntimeException error) {
+            // Provider and engine messages may contain credentials.
+        } finally {
+            synchronized (LOCK) {
+                cookieMessages.put(platform, message);
+                changingCookies = false;
+            }
+        }
+        return false;
     }
 
     private static Platform platformForUrl(String url) {
         String host = Uri.parse(url).getHost().toLowerCase(Locale.ROOT);
         if (YOUTUBE.contains(host) || "youtu.be".equals(host)) return Platform.YOUTUBE;
         if (BILIBILI.contains(host) || BILIBILI_SHORT_HOSTS.contains(host)) return Platform.BILIBILI;
+        if (TwitterPostLink.isHost(host)) return Platform.TWITTER;
         return null;
     }
 
@@ -826,19 +1108,31 @@ public final class DownloadService extends Service {
         }
     }
 
-    static void refreshDeletedMedia(Context context, String id) {
+    static boolean isActiveJob(String id) {
         synchronized (LOCK) {
-            if (batch == null || !id.equals(batch.latestCompletedId)) return;
+            return active != null && active.id.equals(id);
         }
-        Uri video = DownloadHistory.completedVideo(context, id);
-        Uri audio = DownloadHistory.completedAudio(context, id);
+    }
+
+    static Set<Uri> referencedDestinationTrees() {
+        synchronized (LOCK) {
+            Set<Uri> trees = new HashSet<>();
+            if (active != null) for (Job job : batch.jobs) {
+                if (job.destinationTree != null) trees.add(job.destinationTree);
+            }
+            return trees;
+        }
+    }
+
+    static void refreshDeletedMedia(String id, boolean mainRemoved, boolean audioRemoved) {
         synchronized (LOCK) {
             if (batch == null || !id.equals(batch.latestCompletedId)) return;
-            batch.latestVideo = video;
-            batch.latestAudio = audio;
+            if (mainRemoved) batch.latestVideo = null;
+            if (audioRemoved) batch.latestAudio = null;
             if (active == null) {
                 Uri directory = state.savedDirectory;
-                state = new State(state.phase, state.detail, state.percent, false, video, audio, state.audioOnly);
+                state = new State(state.phase, state.detail, state.percent, false, batch.latestVideo, batch.latestAudio, state.audioOnly);
+                state.imageOnly = batch.latestImageOnly;
                 state.savedDirectory = directory;
             }
         }
@@ -848,6 +1142,22 @@ public final class DownloadService extends Service {
         cancel(null);
     }
 
+    static String resolveQualityPrompt(boolean proceed) {
+        synchronized (LOCK) {
+            if (active == null || active.qualityPrompt == null || active.canceled) return "此画质确认已结束。";
+            active.qualityPrompt = null;
+            if (!proceed) {
+                active.canceled = true;
+                batch.stopped = true;
+                state = new State("正在取消", "正在结束当前任务。", -1, true);
+            } else {
+                state = new State("正在准备", "正在准备传输媒体。", -1, true);
+            }
+            LOCK.notifyAll();
+            return "";
+        }
+    }
+
     // The caller holds LOCK while reading the current batch and job.
     private static boolean canSkipCurrent() {
         return active != null && batch.workerStarted && !batch.stopped && batch.index < batch.jobs.size()
@@ -855,21 +1165,19 @@ public final class DownloadService extends Service {
     }
 
     static void skipCurrent() {
-        Job job;
         synchronized (LOCK) {
             if (!canSkipCurrent()) return;
-            job = active;
+            Job job = active;
             job.skipped = true;
             job.canceled = true;
             state = new State("正在跳过", "正在结束当前条目。", -1, true);
+            if (job.worker != null) job.worker.interrupt();
         }
-        stopJobProcess(job);
     }
 
     private static void cancel(String batchId) {
-        Job job;
         synchronized (LOCK) {
-            job = active;
+            Job job = active;
             if (job == null || batch.stopped || (batchId != null && !batchId.equals(batch.id()))) return;
             if (job.finalizing && batch.index == batch.jobs.size() && !job.extrasPending) return;
             batch.stopped = true;
@@ -880,26 +1188,10 @@ public final class DownloadService extends Service {
             }
             if (job.canceled) return;
             job.canceled = true;
+            job.qualityPrompt = null;
+            if (job.worker != null) job.worker.interrupt();
+            LOCK.notifyAll();
         }
-        stopJobProcess(job);
-    }
-
-    private static void stopJobProcess(Job job) {
-        // Cancellation may arrive just before the engine registers its process ID.
-        new Thread(() -> {
-            while (true) {
-                synchronized (LOCK) {
-                    if (active != job) return;
-                }
-                if (YoutubeDL.getInstance().destroyProcessById(job.id)) return;
-                try {
-                    Thread.sleep(120);
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    return;
-                }
-            }
-        }, "cancel-download").start();
     }
 
     @Override
@@ -923,12 +1215,13 @@ public final class DownloadService extends Service {
                 return START_NOT_STICKY;
             }
             running.workerStarted = true;
+            serviceBatch = running;
             firstJob = active;
             try {
                 NotificationManager notifications = getSystemService(NotificationManager.class);
                 notifications.createNotificationChannel(new NotificationChannel(
                         CHANNEL, "视频下载", NotificationManager.IMPORTANCE_LOW));
-                startForeground(NOTIFICATION_ID, notification(running));
+                startForeground(NOTIFICATION_ID, notification(running, "正在启动下载引擎"));
             } catch (RuntimeException error) {
                 failToStart(this);
                 stopSelf(startId);
@@ -940,7 +1233,9 @@ public final class DownloadService extends Service {
                     .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "VideoDownloader:Download");
             try {
                 for (Job job = firstJob; job != null; ) {
+                    synchronized (LOCK) { job.worker = Thread.currentThread(); }
                     job = download(running, job, wakeLock);
+                    Thread.interrupted();
                 }
             } finally {
                 if (wakeLock.isHeld()) wakeLock.release();
@@ -949,7 +1244,15 @@ public final class DownloadService extends Service {
         return START_NOT_STICKY;
     }
 
-    private Notification notification(Batch running) {
+    @Override
+    public void onDestroy() {
+        synchronized (LOCK) {
+            if (active != null && batch == serviceBatch) cancel(batch.id());
+        }
+        super.onDestroy();
+    }
+
+    private Notification notification(Batch running, String detail) {
         int flags = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), flags);
         PendingIntent stop = PendingIntent.getService(this, 1,
@@ -957,7 +1260,7 @@ public final class DownloadService extends Service {
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle("多平台下载")
-                .setContentText(running.jobs.get(0).audioOnly ? "正在处理音频下载任务" : "正在处理视频下载任务")
+                .setContentText(detail)
                 .setContentIntent(open)
                 .addAction(new Notification.Action.Builder(null, "取消", stop).build())
                 .setOngoing(true)
@@ -966,35 +1269,248 @@ public final class DownloadService extends Service {
 
     private Job download(Batch running, Job job, PowerManager.WakeLock wakeLock) {
         File work = new File(getCacheDir(), "job-" + job.id);
-        String extension = "." + job.fileFormat();
-        String formatLabel = job.fileFormat().toUpperCase(Locale.ROOT);
-        String audioLabel = job.audioFormat.extension.toUpperCase(Locale.ROOT);
-        String audioExtension = "." + job.audioFormat.extension;
         State terminal;
         Status result;
-        String title = "";
-        String authorFolder = DownloadDestination.authorFolder(null);
-        String mainName = null;
-        String companionName = null;
+        File installed = job.platform.cookieFile(getNoBackupFilesDir());
+        boolean cookieConfigured = installed.isFile();
         File cookieCopy = null;
+        boolean resumable = false;
         String localFailure = "无法准备下载临时目录，请检查手机剩余空间。";
         try {
             job.checkCanceled();
             if (!wakeLock.isHeld()) wakeLock.acquire();
             if (!work.mkdir()) throw new IOException("无法创建临时下载目录。");
             localFailure = "无法初始化下载引擎，请退出并重新打开应用后重试。";
-            YoutubeDL engine = YoutubeDL.getInstance();
-            engine.init(this);
+            DownloadEngine engine = new DownloadEngine(this, work);
             FFmpeg.getInstance().init(this);
 
-            YoutubeDLRequest request = singleVideoRequest(job);
-            if (job.cookiesEnabled) {
-                File installed = job.platform.cookieFile(getNoBackupFilesDir());
-                if (installed.isFile()) {
-                    localFailure = "无法准备 " + job.platform.label + " Cookie 副本，请检查手机剩余空间后重试。";
-                    cookieCopy = copyCookiesForRequest(request, installed, work);
+            if (job.cookiesEnabled && cookieConfigured) {
+                localFailure = "无法准备 " + job.platform.label + " Cookie 副本，请检查手机剩余空间后重试。";
+                cookieCopy = copyCookies(installed, work);
+            }
+            localFailure = null;
+            if (COVER_ONLY.equals(job.outputMode) || SUBTITLE_ONLY.equals(job.outputMode)) {
+                terminal = downloadAttachments(running, job, engine, work, cookieCopy);
+            } else {
+                terminal = downloadMedia(running, job, wakeLock, engine, work, cookieConfigured, cookieCopy);
+            }
+            result = Status.COMPLETED;
+        } catch (Exception error) {
+            boolean canceled;
+            synchronized (LOCK) {
+                job.finalizing = true;
+                canceled = job.canceled || error instanceof CancellationException || error instanceof InterruptedException;
+            }
+            terminal = canceled
+                    ? new State("已取消", job.skipped && !job.resultNote.isEmpty() ? job.resultNote
+                            : job.skipped ? "当前条目已跳过。" : "当前任务已停止。", -1, false)
+                    : new State("下载失败", error instanceof MissingTracks || error instanceof DownloadDestination.SaveError
+                            ? error.getMessage() : localFailure != null ? localFailure
+                            : describeEngineFailure(error, job, cookieConfigured, cookieCopy != null), -1, false);
+            result = canceled ? Status.CANCELED : Status.FAILED;
+        } finally {
+            Thread.interrupted();
+            if (job.savedMediaStore != null) job.savedMediaStore.close();
+            if (job.resume != null) {
+                resumable = job.resume.hasPayload();
+                job.resume.close();
+                interruptedChanged();
+            }
+            cleanWorkDirectory(work);
+        }
+        if (resumable && result != Status.COMPLETED) {
+            terminal = terminal.withDetail(terminal.detail + " 可在「未完成下载」中继续。");
+        }
+        if (result != Status.COMPLETED) {
+            DownloadHistory.record(this, job.id, "", job.platform.id, result, null, null, job.outputMode,
+                    null, DownloadDestination.authorFolder(null), null, null);
+        }
+        return finishJob(running, job, terminal, result);
+    }
+
+    private State downloadMedia(Batch running, Job job, PowerManager.WakeLock wakeLock, DownloadEngine engine,
+                                File work, boolean cookieConfigured, File cookieCopy) throws Exception {
+        TwitterImages images = null;
+        if (job.platform == Platform.TWITTER) {
+            update(job, new State("正在解析", "正在读取 Twitter/X 帖子的图片和视频。", -1, true));
+            images = new TwitterImages(engine.twitterMedia(job.url, job.proxyUrl, cookieCopy,
+                    job.rateLimitKiB).getOut(), job.url, work);
+            job.checkCanceled();
+            job.mediaUrl = images.videoUrl;
+            if (images.videoUrl == null && images.files.isEmpty()) {
+                throw new MissingTracks(images.skipped > 0 ? "未能取得这条 Twitter/X 帖子的图片或 GIF。"
+                        : "链接指向的 Twitter/X 内容没有可下载的图片、GIF 或视频。");
+            }
+            synchronized (LOCK) {
+                if (images.videoUrl == null) {
+                    job.mediaSteps.clear();
+                    job.mediaSteps.add(MediaStep.IMAGES);
+                } else if (!images.files.isEmpty()) {
+                    job.mediaSteps.add(MediaStep.IMAGES);
+                }
+                job.extrasPending |= !images.files.isEmpty();
+            }
+            prepareTwitterImages(job, images);
+            synchronized (LOCK) {
+                if (images.videoUrl != null) job.mediaStepIndex = 0;
+            }
+        }
+        if (images != null && images.videoUrl == null) return saveTwitterImages(running, job, images);
+        try {
+            return downloadVideo(running, job, wakeLock, engine, work, images, cookieConfigured, cookieCopy);
+        } catch (Exception videoFailure) {
+            job.checkCanceled();
+            if (images == null || images.files.isEmpty() || job.finalizing
+                    || videoFailure instanceof InterruptedException || videoFailure instanceof CancellationException) {
+                throw videoFailure;
+            }
+            String reason = videoFailure instanceof MissingTracks ? videoFailure.getMessage()
+                    : describeEngineFailure(videoFailure, job, cookieConfigured, cookieCopy != null);
+            job.resultNote = "视频未保存。" + reason;
+            State saved = saveTwitterImages(running, job, images);
+            return saved.withDetail(saved.detail + job.resultNote);
+        }
+    }
+
+    private State downloadAttachments(Batch running, Job job, DownloadEngine engine, File work, File cookieCopy)
+            throws Exception {
+        boolean cover = COVER_ONLY.equals(job.outputMode);
+        String label = cover ? "封面" : "字幕";
+        update(job, new State("正在下载" + label, "正在获取视频" + label + "。", -1, true));
+        File metadata = new File(work, "attachment-info.jsonl");
+        List<DownloadDestination.Output> outputs = new ArrayList<>();
+        boolean incomplete = false;
+        if (cover) {
+            if (job.platform == Platform.TWITTER) {
+                JSONObject catalog = new JSONObject(engine.inspectTwitterMedia(job.url, job.proxyUrl, cookieCopy)
+                        .getOut().trim());
+                String video = catalog.optString("coverVideoUrl");
+                if (video.isEmpty()) throw new MissingTracks("未找到可下载的视频封面。");
+                job.mediaUrl = normalizeUrl(video);
+            }
+            engine.execute(coverRequest(job, work, cookieCopy, metadata));
+            job.checkCanceled();
+            DownloadCover.Image image = DownloadCover.find(work, attachmentName(metadata, job.platform) + ".jpg");
+            if (image == null) throw new MissingTracks("未找到可下载的视频封面。");
+            outputs.add(new DownloadDestination.Output(image.file, image.displayName, image.mimeType));
+        } else {
+            int index = 0;
+            IOException lastFailure = null;
+            for (DownloadSubtitles.Request selection : job.subtitles.requests(job.platform)) {
+                String stem = SUBTITLE_STEM + ++index;
+                YoutubeDLRequest request = subtitleRequest(job, work, cookieCopy, selection, stem, metadata);
+                try {
+                    downloadSubtitleFiles(engine, request, job);
+                } catch (IOException failure) {
+                    lastFailure = failure;
+                    incomplete = true;
+                }
+                job.checkCanceled();
+                File[] files = subtitleFiles(work, stem);
+                Arrays.sort(files);
+                incomplete |= files.length < selection.expectedCount;
+                String name = attachmentName(metadata, job.platform);
+                for (File file : files) {
+                    outputs.add(new DownloadDestination.Output(file,
+                            name + selection.suffix + file.getName().substring(stem.length()), DownloadHistory.SUBTITLE_MIME));
                 }
             }
+            if (outputs.isEmpty()) {
+                if (lastFailure != null) throw lastFailure;
+                throw new MissingTracks("未能下载所选字幕，请确认字幕仍然可用。");
+            }
+        }
+        return saveStandaloneAttachments(running, job, metadata, outputs, incomplete);
+    }
+
+    private State saveStandaloneAttachments(Batch running, Job job, File metadata,
+                                            List<DownloadDestination.Output> outputs, boolean incomplete)
+            throws IOException {
+        String author = readAuthor(metadata, job.platform);
+        String authorFolder = DownloadDestination.authorFolder(author);
+        job.folders = DownloadDestination.folders(job.classification, job.platform, job.outputMode, author);
+        DownloadDestination.Output first = outputs.get(0);
+        synchronized (LOCK) { job.extrasPending = outputs.size() > 1; }
+        update(job, new State("正在保存", "正在写入下载目录。", -1, true));
+        Uri[] saved;
+        try {
+            saved = saveMedia(job, first.source, first.displayName, first.mimeType, null, authorFolder, job.outputMode);
+        } catch (DownloadDestination.SaveError | CancellationException error) {
+            throw error;
+        } catch (IOException | RuntimeException error) {
+            job.checkCanceled();
+            throw new MissingTracks("无法写入下载目录，请检查授权和剩余空间。");
+        }
+        String name = readDisplayName(saved[0]);
+        DownloadDestination.Saved documents = job.savedDocuments;
+        boolean recorded = DownloadHistory.record(this, job.id, attachmentName(metadata, job.platform), job.platform.id,
+                Status.COMPLETED, saved[0], null, job.outputMode, saved[2], authorFolder,
+                name == null ? first.displayName : name, null, Collections.emptyList(),
+                documents == null ? null : documents.identities.get(0), null);
+        int savedCount = 1;
+        if (recorded) {
+            if (documents != null) documents.complete(this);
+            if (job.savedMediaStore != null) job.savedMediaStore.complete();
+            synchronized (LOCK) {
+                job.attachmentWorker = Thread.currentThread();
+            }
+            try {
+                for (DownloadDestination.Output extra : outputs.subList(1, outputs.size())) {
+                    synchronized (LOCK) {
+                        if (running.stopped) break;
+                    }
+                    try {
+                        saveExtra(job, extra.source, extra.displayName, extra.mimeType);
+                        savedCount++;
+                    } catch (CancellationException stopped) {
+                        break;
+                    } catch (IOException | RuntimeException failure) {
+                        incomplete = true;
+                    }
+                }
+            } finally {
+                synchronized (LOCK) { job.attachmentWorker = null; }
+            }
+        }
+        String detail = savedLocation(job) + (COVER_ONLY.equals(job.outputMode)
+                ? "。已保存视频封面。" : "。已保存 " + savedCount + " 个 SRT 字幕。");
+        if (incomplete || savedCount < outputs.size()) detail += "部分字幕未能保存。";
+        if (!recorded) detail += "下载历史暂时无法写入。";
+        State terminal = new State("下载完成", detail, 100, false, saved[0], null, false);
+        terminal.imageOnly = COVER_ONLY.equals(job.outputMode);
+        terminal.savedDirectory = saved[2];
+        return terminal;
+    }
+
+    private static String attachmentName(File metadata, Platform platform) {
+        String platformName = DownloadDestination.authorFolder(platform.label);
+        if (nonEmptyFile(metadata) && metadata.length() <= 64 * 1024) {
+            try {
+                for (String line : Files.readAllLines(metadata.toPath())) {
+                    JSONObject info = new JSONObject(line);
+                    String title = DownloadDestination.authorFolder(info.optString("title", ""));
+                    if ("未知作者".equals(title)) title = platformName;
+                    int end = title.offsetByCodePoints(0, Math.min(title.codePointCount(0, title.length()), 34));
+                    String id = info.optString("id", "");
+                    return title.substring(0, end) + (id.matches("[A-Za-z0-9_-]{1,32}") ? " [" + id + "]" : "");
+                }
+            } catch (IOException | JSONException ignored) {
+                // The attachment may already be usable when optional metadata is missing.
+            }
+        }
+        return platformName + " 视频";
+    }
+
+    private State downloadVideo(Batch running, Job job, PowerManager.WakeLock wakeLock, DownloadEngine engine,
+                                File work, TwitterImages images, boolean cookieConfigured, File cookieCopy) throws Exception {
+        String extension = "." + job.fileFormat();
+        String formatLabel = job.fileFormat().toUpperCase(Locale.ROOT);
+        String audioLabel = job.audioFormat.extension.toUpperCase(Locale.ROOT);
+        String audioExtension = "." + job.audioFormat.extension;
+        String localFailure = null;
+        try {
+            YoutubeDLRequest request = singleVideoRequest(job.mediaUrl, job.proxyUrl, false);
+            if (cookieCopy != null) request.addOption("--cookies", cookieCopy.getAbsolutePath());
             addTransferProgress(request);
             request.addOption("--socket-timeout", "20");
             request.addOption("--retries", "2");
@@ -1004,15 +1520,25 @@ public final class DownloadService extends Service {
             job.checkCanceled();
             localFailure = null;
             boolean silent = SILENT_VIDEO_AND_AUDIO.equals(job.outputMode);
-            boolean separate = selectOutputFormat(engine, request, job, cookieCopy);
+            boolean separate = selectOutputFormat(engine, request, running, job, cookieCopy, cookieConfigured, wakeLock);
+            File media = job.resume == null ? work : job.resume.media;
+            if (job.resume != null) {
+                request.addOption("--continue");
+                request.addOption("--part");
+                request.addOption("--match-filter", VOD_FILTER + " & id=" + job.resume.plan.getString("identity"));
+            } else {
+                request.addOption("--match-filter", VOD_FILTER);
+            }
             String nameTemplate = "%(title).100B [%(id)s]";
             String template = (silent || job.audioOnly ? STREAM_PREFIX : "") + nameTemplate
                     + (silent ? ".%(format_id)s" : "") + ".%(ext)s";
-            request.addOption("-o", new File(work, template).getAbsolutePath());
+            if (job.resume != null) template = silent ? "source.%(format_id)s.%(ext)s" : "source.%(ext)s";
+            request.addOption("-o", new File(media, template).getAbsolutePath());
             File authorMetadata = new File(work, "author.jsonl");
-            request.addCommands(Arrays.asList("--print-to-file", "after_move:%(.{channel,uploader,creator})j",
+            request.addCommands(Arrays.asList("--print-to-file", "after_move:%(.{channel,uploader,creator,filepath})j",
                     authorMetadata.getAbsolutePath().replace("%", "%%")));
-            engine.execute(request, job.id, false, (progress, eta, line) -> {
+            job.checkCanceled();
+            DownloadEngine.Response downloaded = engine.execute(request, line -> {
                 if (line.startsWith("[Merger]") || line.startsWith("[VideoRemuxer]")) {
                     update(job, new State("正在处理视频", "正在封装为 " + formatLabel + "。", -1, true));
                 } else if (line.startsWith("[download]")) {
@@ -1020,51 +1546,53 @@ public final class DownloadService extends Service {
                     if (transfer != null) update(job, new State("正在下载", "当前音频或视频流进度",
                             transfer.percent, true, null, null, false, transfer.speed, transfer.etaSeconds));
                 }
-                return Unit.INSTANCE;
             });
             job.checkCanceled();
             String author = readAuthor(authorMetadata, job.platform);
-            authorFolder = DownloadDestination.authorFolder(author);
-            job.folders = DownloadDestination.folders(job.classification, job.platform.label, job.outputMode, author);
+            String authorFolder = DownloadDestination.authorFolder(author);
+            job.folders = DownloadDestination.folders(job.classification, job.platform, job.outputMode, author);
             File mainFile;
             File audioFile = null;
             localFailure = "下载结束后未取得可保存的 " + formatLabel + " 文件。";
-            File[] files = work.listFiles(file -> nonEmptyFile(file) && (silent || job.audioOnly
-                    ? file.getName().startsWith(STREAM_PREFIX) : file.getName().toLowerCase(Locale.ROOT).endsWith(extension)));
+            File[] files = completedOutputs(authorMetadata, media);
             if (files == null || files.length != (separate ? 2 : 1)) throw new IOException();
             localFailure = "无法读取媒体轨道，请尝试其他画质或编码。";
             update(job, new State("正在检查轨道", "正在核对下载文件的画面和声音。", -1, true));
             mainFile = files[0];
+            String resumeStem = job.resume == null ? null : DownloadResumePlan.outputStem(job.resume.plan);
+            MediaTracks.Tracks tracks;
             if (silent) {
                 update(job, new State("正在分离轨道", "正在生成无声 MP4 和独立 " + audioLabel + "。", -1, true));
                 File videoSource = findTrack(files, true, job);
                 File audioSource = findTrack(files, false, job);
                 String name = videoSource.getName();
                 int stemEnd = name.lastIndexOf("].") + 1;
-                if (stemEnd <= STREAM_PREFIX.length()) throw new IOException();
-                String stem = name.substring(STREAM_PREFIX.length(), stemEnd);
+                if (resumeStem == null && stemEnd <= STREAM_PREFIX.length()) throw new IOException();
+                String stem = resumeStem == null ? name.substring(STREAM_PREFIX.length(), stemEnd) : resumeStem;
                 mainFile = new File(work, stem + ".mp4");
                 audioFile = new File(work, stem + audioExtension);
                 localFailure = "无法生成无声 MP4 或独立 " + audioLabel + "，请尝试其他画质或编码。";
-                MediaTracks.silentVideo(this, videoSource, mainFile, job::checkCanceled);
+                tracks = MediaTracks.silentVideo(this, videoSource, mainFile, job::checkCanceled);
                 update(job, new State("正在处理音频", "正在生成独立 " + audioLabel + " 文件。", -1, true),
                         MediaStep.COMPANION_AUDIO);
                 MediaTracks.audio(this, audioSource, audioFile, job.audioFormat, job::checkCanceled);
             } else {
-                MediaTracks.Tracks tracks = MediaTracks.inspect(this, mainFile, job::checkCanceled);
+                tracks = MediaTracks.inspect(this, mainFile, job::checkCanceled);
                 if (!job.audioOnly && !tracks.hasVideo) throw new MissingTracks("源素材缺少视频轨，无法输出视频。");
                 if (!tracks.hasAudio) throw new MissingTracks("源素材缺少音频轨，无法输出声音。");
                 if (job.audioOnly) {
                     update(job, new State("正在处理音频", "正在准备 " + audioLabel + " 文件。", -1, true));
                     String sourceName = mainFile.getName();
-                    String stem = sourceName.substring(STREAM_PREFIX.length(), sourceName.lastIndexOf('.'));
+                    String stem = resumeStem == null
+                            ? sourceName.substring(STREAM_PREFIX.length(), sourceName.lastIndexOf('.')) : resumeStem;
                     mainFile = new File(work, stem + audioExtension);
                     localFailure = "无法生成 " + audioLabel + " 音频。";
                     MediaTracks.audio(this, files[0], mainFile, job.audioFormat, job::checkCanceled);
                 } else if (VIDEO_AND_AUDIO.equals(job.outputMode)) {
                     update(job, new State("正在提取音频", "正在从已下载的 MP4 生成独立 " + audioLabel + "。", -1, true),
                             MediaStep.COMPANION_AUDIO);
-                    String stem = mainFile.getName().substring(0, mainFile.getName().length() - extension.length());
+                    String stem = resumeStem == null
+                            ? mainFile.getName().substring(0, mainFile.getName().length() - extension.length()) : resumeStem;
                     audioFile = new File(work, stem + audioExtension);
                     localFailure = "无法从已下载的视频提取 " + audioLabel + "。";
                     MediaTracks.audio(this, mainFile, audioFile, job.audioFormat, job::checkCanceled);
@@ -1073,55 +1601,79 @@ public final class DownloadService extends Service {
             update(job, new State("正在保存", "正在写入手机的下载目录。", -1, true));
             localFailure = job.destinationTree == null ? "文件已下载，写入手机的下载目录失败，请检查剩余空间后重试。"
                     : "无法写入自选下载目录，请在设置中重新授权或检查剩余空间。";
-            Uri[] saved = saveMedia(job, mainFile, audioFile);
+            String displayName = resumeStem == null ? mainFile.getName() : resumeStem + extension;
+            Uri[] saved = saveMedia(job, mainFile, displayName, job.mimeType(), audioFile, authorFolder, job.outputMode);
             Uri savedVideo = saved[0];
             Uri savedAudio = saved[1];
-            mainName = readDisplayName(savedVideo);
+            String mainName = readDisplayName(savedVideo);
             Uri savedDirectory = saved[2];
-            String destination = job.destinationTree == null ? "下载 / 多平台下载" : "自选目录";
-            if (!job.folders.isEmpty()) destination += " / " + String.join(" / ", job.folders);
-            String detail = "已保存到「" + destination + "」";
-            title = mainName == null || mainName.isEmpty() ? mainFile.getName() : mainName;
+            String detail = savedLocation(job);
+            String title = mainName == null || mainName.isEmpty() ? displayName : mainName;
+            String companionName = null;
             detail += "：" + title;
             if (savedAudio != null) {
                 companionName = readDisplayName(savedAudio);
                 detail += " 和 " + (companionName == null ? audioFile.getName() : companionName);
             }
             if (title.toLowerCase(Locale.ROOT).endsWith(extension)) title = title.substring(0, title.length() - extension.length());
-            if (job.subtitles != null) detail += "。" + finishSubtitles(running, job, engine, work, cookieCopy, title);
-            if (job.cover) detail += "。" + finishCover(running, job, engine, work, cookieCopy,
-                    mainName == null || mainName.isEmpty() ? mainFile.getName() : mainName);
-            synchronized (LOCK) {
-                job.extrasPending = false;
+            DownloadDestination.Saved documents = job.savedDocuments;
+            boolean recorded = DownloadHistory.record(this, job.id, title, job.platform.id, Status.COMPLETED,
+                    savedVideo, savedAudio, job.outputMode, savedDirectory, authorFolder, mainName, companionName,
+                    Collections.emptyList(), documents == null ? null : documents.identities.get(0),
+                    documents == null || savedAudio == null ? null : documents.identities.get(1));
+            if (recorded) {
+                boolean resumeRetired = true;
+                if (job.resume != null) {
+                    try {
+                        job.resume.complete();
+                    } catch (IOException ignored) {
+                        resumeRetired = false;
+                    }
+                }
+                if (documents != null && resumeRetired) documents.complete(this);
+                if (job.savedMediaStore != null && resumeRetired) job.savedMediaStore.complete();
+            } else {
+                detail += "。媒体已保存，但下载历史暂时无法写入。";
             }
-            terminal = new State("下载完成", detail, 100, false, savedVideo, savedAudio, job.audioOnly);
+            if (recorded && job.subtitles != null) detail += "。" + finishSubtitles(running, job, engine, work, cookieCopy, title);
+            if (recorded && job.cover) detail += "。" + finishCover(running, job, engine, work, cookieCopy,
+                    mainName == null || mainName.isEmpty() ? displayName : mainName);
+            if (recorded && images != null && (images.skipped > 0 || !images.files.isEmpty())) {
+                String imageDetail = saveTwitterAttachments(running, job, images, 0);
+                if (!imageDetail.isEmpty()) detail += "。" + imageDetail;
+            } else if (!recorded && images != null && !images.files.isEmpty()) {
+                detail += "。帖子图片未保存。";
+            }
+            String expired = CookieDownloadFailure.expiredCookieHint(downloaded.getErr(), job.platform, cookieCopy != null);
+            String quality = DownloadQuality.belowTarget(job.resolutionOption, tracks.width, tracks.height, Double.NaN)
+                    ? "实际下载 " + tracks.width + "×" + tracks.height + "。" : "";
+            job.resultNote = quality + (expired.isEmpty() ? job.downloadNotice : expired);
+            if (!job.resultNote.isEmpty()) detail += "。" + job.resultNote;
+            State terminal = new State("下载完成", detail, 100, false, savedVideo, savedAudio, job.audioOnly);
             terminal.savedDirectory = savedDirectory;
-            result = Status.COMPLETED;
+            return terminal;
         } catch (Exception error) {
-            boolean canceled;
-            synchronized (LOCK) {
-                job.finalizing = true;
-                canceled = job.canceled || error instanceof CancellationException || error instanceof InterruptedException;
+            if (localFailure == null || error instanceof MissingTracks || error instanceof DownloadDestination.SaveError
+                    || error instanceof InterruptedException || error instanceof CancellationException) {
+                throw error;
             }
-            terminal = canceled
-                    ? new State("已取消", job.skipped ? "当前条目已跳过。" : "当前任务已停止。", -1, false)
-                    : new State("下载失败", error instanceof MissingTracks ? error.getMessage() : localFailure != null ? localFailure
-                            : describeEngineFailure(error, job, cookieCopy != null), -1, false);
-            result = canceled ? Status.CANCELED : Status.FAILED;
-        } finally {
-            cleanWorkDirectory(work);
+            throw new MissingTracks(localFailure);
         }
+    }
 
-        DownloadHistory.record(this, job.id, title, job.platform.id, result, terminal.savedVideo, terminal.savedAudio,
-                job.outputMode, terminal.savedDirectory, authorFolder, mainName, companionName, job.attachments);
+    private Job finishJob(Batch running, Job job, State terminal, Status result) {
         synchronized (LOCK) {
             job.result = result;
+            if (result == Status.FAILED || job.skipped) job.resultNote = terminal.detail;
+            job.extrasPending = false;
             if (result == Status.COMPLETED) {
                 running.completed++;
                 running.latestVideo = terminal.savedVideo;
                 running.latestAudio = terminal.savedAudio;
                 running.latestDirectory = terminal.savedDirectory;
                 running.latestCompletedId = job.id;
+                running.latestImageOnly = terminal.imageOnly;
+                running.latestAudioOnly = terminal.audioOnly;
             } else if (result == Status.FAILED) {
                 running.failed++;
             } else if (job.skipped) {
@@ -1137,20 +1689,131 @@ public final class DownloadService extends Service {
 
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
-            boolean playableAudio = running.latestVideo != null && job.audioOnly;
+            boolean playableAudio = running.latestVideo != null && running.latestAudioOnly;
             state = running.stopped && result != Status.CANCELED && running.index < running.jobs.size()
                     ? new State("已取消", "未开始的链接已取消。", -1, false, running.latestVideo, running.latestAudio, playableAudio)
                     : new State(terminal.phase, terminal.detail, terminal.percent, false, running.latestVideo, running.latestAudio, playableAudio);
             state.savedDirectory = running.latestDirectory;
+            state.imageOnly = running.latestImageOnly;
             active = null;
+            Context context = getApplicationContext();
+            new Thread(() -> DownloadDestination.pruneUnusedGrants(context), "prune-directory-grants").start();
             return null;
         }
     }
 
+    private void prepareTwitterImages(Job job, TwitterImages images) throws InterruptedException {
+        for (int index = 0; index < images.files.size(); ) {
+            job.checkCanceled();
+            TwitterImages.Image image = images.files.get(index);
+            if (!"video/mp4".equals(image.mime) && !"image/gif".equals(image.mime)) {
+                if (job.imageQuality != TwitterImages.Quality.ORIGINAL) {
+                    update(job, new State("正在处理图片", "正在调整 Twitter/X 图片尺寸。", -1, true), MediaStep.IMAGES);
+                    try {
+                        images.files.set(index, image.resize(job.imageQuality));
+                    } catch (IOException | IllegalArgumentException failure) {
+                        images.skipped++;
+                        images.files.remove(index);
+                        continue;
+                    }
+                }
+                index++;
+                continue;
+            }
+            File gif = new File(image.source.getParentFile(), "converted-" + image.source.getName().replaceFirst("\\.mp4$", ".gif"));
+            try {
+                update(job, new State("正在生成 GIF", "正在转换 Twitter/X 动图。", -1, true), MediaStep.IMAGES);
+                MediaTracks.animatedGif(this, image.source, gif, job.gifQuality, job::checkCanceled);
+                images.files.set(index, new TwitterImages.Image(gif, image.name.replaceFirst("\\.mp4$", ".gif"), "image/gif"));
+                index++;
+            } catch (IOException failure) {
+                images.skipped++;
+                images.files.remove(index);
+            } finally {
+                image.source.delete();
+            }
+        }
+    }
+
+    private State saveTwitterImages(Batch running, Job job, TwitterImages images) throws IOException {
+        if (images.files.isEmpty()) throw new MissingTracks("未能下载图片或转换 Twitter/X GIF。");
+        update(job, new State("正在保存", "正在写入 Twitter/X 帖子图片。", -1, true), MediaStep.IMAGES);
+        TwitterImages.Image first = images.files.get(0);
+        String mode = TwitterImages.OUTPUT_MODE;
+        String authorFolder = DownloadDestination.authorFolder(images.author);
+        job.folders = DownloadDestination.folders(job.classification, job.platform, mode, images.author);
+        Uri[] saved;
+        try {
+            saved = saveMedia(job, first.source, first.name, first.mime, null, authorFolder, mode);
+        } catch (DownloadDestination.SaveError error) {
+            throw error;
+        } catch (IOException error) {
+            throw new MissingTracks("无法将 Twitter/X 图片保存到下载目录，请检查权限和剩余空间。");
+        }
+        String name = readDisplayName(saved[0]);
+        DownloadDestination.Saved documents = job.savedDocuments;
+        boolean recorded = DownloadHistory.record(this, job.id, images.title, job.platform.id, Status.COMPLETED,
+                saved[0], null, mode, saved[2], authorFolder, name == null ? first.name : name, null,
+                Collections.emptyList(), documents == null ? null : documents.identities.get(0), null);
+        String detail = savedLocation(job);
+        if (recorded) {
+            if (documents != null) documents.complete(this);
+            if (job.savedMediaStore != null) job.savedMediaStore.complete();
+            detail += "。" + saveTwitterAttachments(running, job, images, 1);
+        } else {
+            detail += "。首张图片已保存，下载历史暂时无法写入。";
+        }
+        State terminal = new State("下载完成", detail, 100, false, saved[0], null, false);
+        terminal.savedDirectory = saved[2];
+        terminal.imageOnly = true;
+        return terminal;
+    }
+
+    private String saveTwitterAttachments(Batch running, Job job, TwitterImages images, int start) {
+        int saved = start;
+        int failed = images.skipped;
+        Thread worker = Thread.currentThread();
+        synchronized (LOCK) {
+            if (start < images.files.size()) {
+                if (running.stopped) return "已停止保存其余帖子图片。";
+                job.attachmentWorker = worker;
+            }
+        }
+        try {
+            for (int index = start; index < images.files.size(); index++) {
+                synchronized (LOCK) {
+                    if (running.stopped) return "已保存 " + saved + " 个图片或 GIF，其余已停止保存。";
+                }
+                TwitterImages.Image image = images.files.get(index);
+                update(job, new State("正在保存", "正在写入 Twitter/X 帖子图片。", -1, true), MediaStep.IMAGES);
+                try {
+                    saveExtra(job, image.source, image.name, image.mime);
+                    saved++;
+                } catch (CancellationException stopped) {
+                    return "已保存 " + saved + " 个图片或 GIF，其余已停止保存。";
+                } catch (IOException | RuntimeException failure) {
+                    failed++;
+                }
+            }
+            return "已保存 " + saved + " 个图片或 GIF。" + (failed == 0 ? "" : "有 " + failed + " 个未能保存。");
+        } finally {
+            synchronized (LOCK) {
+                if (job.attachmentWorker == worker) job.attachmentWorker = null;
+            }
+            Thread.interrupted();
+        }
+    }
+
+    private static String savedLocation(Job job) {
+        String destination = job.destinationTree == null ? "下载 / 多平台下载" : "自选目录";
+        if (!job.folders.isEmpty()) destination += " / " + String.join(" / ", job.folders);
+        return "已保存到「" + destination + "」";
+    }
+
     private static String readAuthor(File metadata, Platform platform) {
         if (metadata == null || !nonEmptyFile(metadata) || metadata.length() > 64 * 1024) return null;
-        String[] fields = platform == Platform.BILIBILI
-                ? new String[] {"uploader", "channel", "creator"} : new String[] {"channel", "uploader", "creator"};
+        String[] fields = platform == Platform.YOUTUBE
+                ? new String[] {"channel", "uploader", "creator"} : new String[] {"uploader", "channel", "creator"};
         try {
             for (String line : Files.readAllLines(metadata.toPath())) {
                 JSONObject values;
@@ -1173,6 +1836,17 @@ public final class DownloadService extends Service {
         return null;
     }
 
+    private static File[] completedOutputs(File metadata, File directory) throws IOException, JSONException {
+        if (!nonEmptyFile(metadata) || metadata.length() > 64 * 1024) return new File[0];
+        List<File> files = new ArrayList<>();
+        for (String line : Files.readAllLines(metadata.toPath())) {
+            File file = new File(new JSONObject(line).getString("filepath"));
+            if (!directory.equals(file.getParentFile()) || !nonEmptyFile(file)) throw new IOException();
+            if (!files.contains(file)) files.add(file);
+        }
+        return files.toArray(new File[0]);
+    }
+
     private static final class MissingTracks extends IOException {
         MissingTracks(String message) {
             super(message);
@@ -1188,10 +1862,14 @@ public final class DownloadService extends Service {
     }
 
     private static YoutubeDLRequest singleVideoRequest(Job job) {
-        return singleVideoRequest(job.url, job.proxyUrl);
+        return singleVideoRequest(job.mediaUrl, job.proxyUrl);
     }
 
     private static YoutubeDLRequest singleVideoRequest(String url, String proxyUrl) {
+        return singleVideoRequest(url, proxyUrl, true);
+    }
+
+    private static YoutubeDLRequest singleVideoRequest(String url, String proxyUrl, boolean filter) {
         YoutubeDLRequest request = new YoutubeDLRequest(url);
         request.addOption("--ignore-config");
         // The Android wrapper drops empty option values passed separately.
@@ -1199,63 +1877,255 @@ public final class DownloadService extends Service {
         request.addOption("--no-cache-dir");
         request.addOption("--no-playlist");
         request.addOption("--no-live-from-start");
-        request.addOption("--match-filter", "live_status!=?is_live & live_status!=?is_upcoming & live_status!=?post_live");
+        if (platformForUrl(url) == Platform.TWITTER) {
+            request.addOption("--use-extractors", "^Twitter$");
+            // A post without /video/N can still return a playlist under --no-playlist.
+            request.addOption("--playlist-items", "1");
+        }
+        if (filter) request.addOption("--match-filter", VOD_FILTER);
         return request;
     }
 
-    private boolean selectOutputFormat(YoutubeDL engine, YoutubeDLRequest request, Job job, File cookieCopy) throws Exception {
-        if (job.audioOnly) {
-            request.addOption("-f", "ba[ext=m4a]/ba/b/bv*");
-            return false;
-        }
+    private boolean selectOutputFormat(DownloadEngine engine, YoutubeDLRequest request, Batch running, Job job,
+                                       File cookieCopy, boolean cookieConfigured, PowerManager.WakeLock wakeLock)
+            throws Exception {
+        boolean silent = SILENT_VIDEO_AND_AUDIO.equals(job.outputMode);
+        boolean manual = !job.audioOnly && DownloadQuality.manualTarget(job.resolutionOption);
         boolean fullHd60 = job.resolutionOption == FULL_HD_60;
         int height = fullHd60 ? 1080 : job.resolutionOption;
-        addVideoSort(request, job, height, fullHd60);
-        String limit = height > 0 ? "[height<=" + height + "]" : "";
-        if (fullHd60) limit += "[fps<=?60]";
-        if (!SILENT_VIDEO_AND_AUDIO.equals(job.outputMode)) {
-            request.addOption("--merge-output-format", "mp4");
-            request.addOption("--remux-video", "mp4");
-            if (height > 0) request.addOption("-f", "bv*" + limit + "+ba/b" + limit + "/bv" + limit);
-            return false;
-        }
-
-        // Choose whether to download two independent streams or a single combined stream before transferring media.
+        String limit = DownloadQuality.frameRateFilter(job.resolutionOption);
         String video = "bv" + limit;
         String combined = "b" + limit;
         String audio = "ba[ext=m4a]/ba";
+        String selection;
+        if (job.audioOnly) {
+            selection = audio + "/b/bv*";
+        } else if (silent) {
+            selection = video + "+(" + audio + ")/" + combined + "/" + video + "/(" + audio + ")";
+        } else {
+            selection = height > 0 ? "bv*" + limit + "+ba/" + combined + "/" + video : null;
+        }
+
+        if (!job.audioOnly) addVideoSort(request, job, height, fullHd60);
+        if (!job.audioOnly && !silent) {
+            request.addOption("--merge-output-format", "mp4");
+            request.addOption("--remux-video", "mp4");
+        }
+        boolean mayResume = InterruptedDownloads.eligibleLink(job.url)
+                || BILIBILI_SHORT_HOSTS.contains(Uri.parse(job.url).getHost().toLowerCase(Locale.ROOT));
+        if (!mayResume && !silent && !manual && cookieCopy == null) {
+            if (selection != null) request.addOption("-f", selection);
+            return false;
+        }
+
         YoutubeDLRequest probe = singleVideoRequest(job);
         if (cookieCopy != null) probe.addOption("--cookies", cookieCopy.getAbsolutePath());
-        probe.addOption("--socket-timeout", "20");
-        probe.addOption("--retries", "2");
-        addVideoSort(probe, job, height, fullHd60);
-        probe.addOption("-f", video + "+(" + audio + ")/" + combined + "/" + video + "/(" + audio + ")");
+        probe.addOption("--socket-timeout", "15");
+        probe.addOption("--retries", "1");
+        probe.addOption("--extractor-retries", "1");
+        if (!job.audioOnly) addVideoSort(probe, job, height, fullHd60);
+        if (job.resume != null) probe.addOption("-f", job.resume.plan.getString("selector").replace(',', '+'));
+        else if (selection != null) probe.addOption("-f", selection);
         probe.addOption("--skip-download");
-        probe.addOption("--dump-single-json");
-        JSONObject formats = new JSONObject(engine.execute(probe, job.id, false).getOut());
-        job.checkCanceled();
-        JSONArray streams = formats.optJSONArray("requested_formats");
-        if (streams != null && streams.length() == 2) {
-            request.addOption("-f", video + ",(" + audio + ")");
-            return true;
+        probe.addOption(job.platform == Platform.TWITTER ? "--dump-json" : "--dump-single-json");
+        if (manual && job.platform == Platform.BILIBILI) probe.addOption("--no-quiet");
+        DownloadEngine.Response response;
+        JSONObject formats;
+        try {
+            response = engine.execute(probe);
+            job.checkCanceled();
+            formats = readFormatProbe(response.getOut());
+        } catch (Exception failure) {
+            job.checkCanceled();
+            if (job.resume != null || silent || manual || cookieCopy != null || failure instanceof InterruptedException) {
+                throw failure;
+            }
+            if (selection != null) request.addOption("-f", selection);
+            return false;
         }
-        if ("none".equals(formats.optString("vcodec"))) throw new MissingTracks("源素材缺少符合当前画质的视频轨。");
-        if ("none".equals(formats.optString("acodec"))) throw new MissingTracks("源素材缺少音频轨，无法输出独立音频。");
-        request.addOption("-f", combined);
-        return false;
+        String expired = CookieDownloadFailure.expiredCookieHint(response.getErr(), job.platform, cookieCopy != null);
+        synchronized (LOCK) {
+            job.downloadNotice = expired;
+        }
+        if (job.resume != null) {
+            JSONObject saved = job.resume.plan;
+            JSONObject current = DownloadResumePlan.fromProbe(formats, job.platform == Platform.BILIBILI, silent);
+            if (current == null || !DownloadResumePlan.matches(saved, current)) {
+                throw new MissingTracks("当前视频或可用音画流与缓存不一致。请检查画质权限或重新提交链接。");
+            }
+            request.addOption("-f", saved.getString("selector"));
+            return saved.getBoolean("separate");
+        }
+        JSONArray streams = silent ? formats.optJSONArray("requested_formats") : null;
+        boolean separate = streams != null && streams.length() == 2;
+        if (silent && !separate) {
+            if ("none".equals(formats.optString("vcodec"))) {
+                throw new MissingTracks("源素材缺少符合当前画质的视频轨。");
+            }
+            if ("none".equals(formats.optString("acodec"))) {
+                throw new MissingTracks("源素材缺少音频轨，无法输出独立音频。");
+            }
+        }
+        if (silent) selection = separate ? video + ",(" + audio + ")" : combined;
+
+        if (manual) {
+            DownloadQuality.Format lower = DownloadQuality.belowTarget(formats, job.resolutionOption);
+            if (lower != null) {
+                String hint = qualityRestrictionHint(job, response.getOut(), cookieConfigured, cookieCopy != null);
+                checkQualityDecision(running, job, lower, expired + hint, wakeLock);
+            }
+            String[] ids = DownloadQuality.selectedFormatIds(formats);
+            if (ids.length != 0) {
+                // Reuse the formats that were checked so a later extraction cannot silently change the tier.
+                List<String> filters = new ArrayList<>();
+                for (String id : ids) filters.add("b*[format_id='" + id + "']");
+                selection = String.join(separate ? "," : "+", filters);
+            }
+        }
+        if (mayResume) {
+            JSONObject plan = DownloadResumePlan.fromProbe(formats, job.platform == Platform.BILIBILI, silent);
+            if (plan != null && openResumeCache(running, job, plan)) {
+                selection = plan.getString("selector");
+            }
+        }
+        if (selection != null) request.addOption("-f", selection);
+        return separate;
+    }
+
+    private boolean openResumeCache(Batch running, Job job, JSONObject plan) throws JSONException {
+        String url = DownloadResumePlan.resumeLink(plan);
+        JSONObject options = new JSONObject().put("height", job.resolutionOption).put("outputMode", job.outputMode)
+                .put("videoCodec", job.videoCodec).put("audioFormat", job.audioFormat.extension)
+                .put("subtitles", job.subtitles != null).put("subtitleSelection", job.subtitleSelection)
+                .put("cover", job.cover).put("skipQualityFallback", running.skipQualityFallback);
+        InterruptedDownloads.Lease lease = null;
+        try {
+            lease = interrupted(this).create(job.id, url, options);
+            lease.savePlan(plan);
+            job.resume = lease;
+            return true;
+        } catch (IOException unavailable) {
+            if (lease != null) lease.close();
+            return false;
+        }
+    }
+
+    private static JSONObject readFormatProbe(String output) throws MissingTracks {
+        String[] lines = output.split("\\r?\\n");
+        for (int index = lines.length - 1; index >= 0; index--) {
+            String line = lines[index].trim();
+            if (!line.startsWith("{")) continue;
+            try {
+                return new JSONObject(line);
+            } catch (JSONException ignored) {
+                break;
+            }
+        }
+        throw new MissingTracks("平台返回的画质信息无法读取，请重试。");
+    }
+
+    private void checkQualityDecision(Batch running, Job job, DownloadQuality.Format lower, String hint,
+                                             PowerManager.WakeLock wakeLock)
+            throws JSONException, InterruptedException {
+        synchronized (LOCK) {
+            job.checkCanceled();
+            if (running.jobs.size() > 1) {
+                if (!running.skipQualityFallback) return;
+                job.skipped = true;
+                job.resultNote = "可下载画质 " + lower.label() + " 低于所选 "
+                        + DownloadQuality.targetLabel(job.resolutionOption) + "，已跳过。" + hint;
+                throw new CancellationException();
+            }
+            JSONObject prompt = new JSONObject().put("height", job.resolutionOption)
+                    .put("width", lower.width).put("actualHeight", lower.height).put("detail", hint);
+            if (Double.isFinite(lower.fps) && lower.fps > 0) prompt.put("fps", lower.fps);
+            job.qualityPrompt = prompt;
+            state = new State("等待确认画质", "请确认是否使用当前可下载的画质。", -1, true);
+            notifyProgress(running, "等待确认画质 · 点此返回应用");
+            if (wakeLock.isHeld()) wakeLock.release();
+            try {
+                while (job.qualityPrompt != null && !job.canceled) LOCK.wait();
+                job.checkCanceled();
+            } finally {
+                job.qualityPrompt = null;
+            }
+        }
+        wakeLock.acquire();
+        notifyProgress(running, "正在处理下载任务");
+    }
+
+    private void notifyProgress(Batch running, String detail) {
+        try {
+            getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, notification(running, detail));
+        } catch (RuntimeException unavailable) {
+            // Download state is still available in the activity.
+        }
     }
 
     private static void addVideoSort(YoutubeDLRequest request, Job job, int height, boolean fullHd60) {
         String preferredCodec = "auto".equals(job.videoCodec) ? "h264" : job.videoCodec;
         String formatSort = "vcodec:" + preferredCodec + ",acodec:aac";
-        if (height == HIGHEST_RESOLUTION || height > 1080 || fullHd60) {
+        if (height == HIGHEST_RESOLUTION || height > 0) {
             request.addOption("--format-sort-force");
-            formatSort = (fullHd60 ? "res,fps," : "res,") + formatSort;
+            formatSort = (height > 0 ? "res:" + height + "," : "res,")
+                    + (fullHd60 ? "fps," : "") + formatSort;
         }
         request.addOption("-S", formatSort);
     }
 
-    private String finishSubtitles(Batch running, Job job, YoutubeDL engine, File work, File cookieCopy, String savedStem) {
+    private static void addAttachmentMetadata(YoutubeDLRequest request, File metadata) {
+        if (metadata == null) return;
+        request.addCommands(Arrays.asList("--print-to-file", "video:%(.{title,id,channel,uploader,creator})j",
+                metadata.getAbsolutePath().replace("%", "%%")));
+    }
+
+    private static YoutubeDLRequest coverRequest(Job job, File work, File cookieCopy, File metadata) {
+        YoutubeDLRequest request = singleVideoRequest(job);
+        if (cookieCopy != null) request.addOption("--cookies", cookieCopy.getAbsolutePath());
+        DownloadCover.configure(request, work);
+        addAttachmentMetadata(request, metadata);
+        if (job.rateLimitKiB > 0) request.addOption("--limit-rate", job.rateLimitKiB + "K");
+        return request;
+    }
+
+    private static YoutubeDLRequest subtitleRequest(Job job, File work, File cookieCopy,
+                                                    DownloadSubtitles.Request selection, String stem, File metadata) {
+        YoutubeDLRequest request = singleVideoRequest(job);
+        if (cookieCopy != null) request.addOption("--cookies", cookieCopy.getAbsolutePath());
+        request.addOption("--socket-timeout", "8");
+        request.addOption("--retries", "0");
+        request.addOption("--extractor-retries", "0");
+        request.addOption("--skip-download");
+        if (metadata != null) request.addOption("--ignore-no-formats-error");
+        addTransferProgress(request);
+        request.addOption(selection.automatic ? "--write-auto-subs" : "--write-subs");
+        request.addOption("--sub-langs", selection.languages);
+        request.addOption("--sub-format", "srt/vtt/ass/best");
+        request.addOption("--convert-subs", "srt");
+        request.addOption("-o", new File(work, stem).getAbsolutePath().replace("%", "%%") + ".%(ext)s");
+        addAttachmentMetadata(request, metadata);
+        if (job.rateLimitKiB > 0) request.addOption("--limit-rate", job.rateLimitKiB + "K");
+        return request;
+    }
+
+    private void downloadSubtitleFiles(DownloadEngine engine, YoutubeDLRequest request, Job job)
+            throws IOException, InterruptedException {
+        engine.execute(request, line -> {
+            if (!line.startsWith("[download]")) return;
+            TransferProgress transfer = TransferProgress.parse(line);
+            if (transfer != null) update(job, new State("正在下载字幕", "当前字幕文件进度",
+                    transfer.percent, true, null, null, false, transfer.speed, transfer.etaSeconds));
+        });
+    }
+
+    private static File[] subtitleFiles(File work, String stem) throws IOException {
+        File[] files = work.listFiles(file -> file.getName().startsWith(stem + ".")
+                && SUBTITLE_FILE.matcher(file.getName()).matches() && nonEmptyFile(file));
+        if (files == null) throw new IOException("无法读取字幕文件。");
+        return files;
+    }
+
+    private String finishSubtitles(Batch running, Job job, DownloadEngine engine, File work, File cookieCopy, String savedStem) {
         Thread worker = Thread.currentThread();
         ScheduledFuture<?> deadline = null;
         int savedCount = 0;
@@ -1264,7 +2134,8 @@ public final class DownloadService extends Service {
                 if (running.stopped) return "已停止下载字幕。";
                 job.attachmentWorker = worker;
                 job.mediaStepIndex = job.mediaSteps.indexOf(MediaStep.SUBTITLES);
-                state = new State("正在下载字幕", "视频已保存，正在获取字幕。", -1, true);
+                String detail = job.audioOnly ? "音频已保存，正在获取字幕。" : "视频已保存，正在获取字幕。";
+                state = new State("正在下载字幕", detail, -1, true);
             }
             deadline = REQUEST_DEADLINE.schedule(() -> {
                 synchronized (LOCK) {
@@ -1276,36 +2147,16 @@ public final class DownloadService extends Service {
             int requestIndex = 0;
             for (DownloadSubtitles.Request selection : job.subtitles.requests(job.platform)) {
                 String stem = SUBTITLE_STEM + ++requestIndex;
-                YoutubeDLRequest request = singleVideoRequest(job);
-                if (cookieCopy != null) request.addOption("--cookies", cookieCopy.getAbsolutePath());
-                request.addOption("--socket-timeout", "8");
-                request.addOption("--retries", "0");
-                request.addOption("--extractor-retries", "0");
-                request.addOption("--skip-download");
-                addTransferProgress(request);
-                request.addOption(selection.automatic ? "--write-auto-subs" : "--write-subs");
-                request.addOption("--sub-langs", selection.languages);
-                request.addOption("--sub-format", "srt/vtt/ass/best");
-                request.addOption("--convert-subs", "srt");
-                request.addOption("-o", new File(work, stem).getAbsolutePath().replace("%", "%%") + ".%(ext)s");
+                YoutubeDLRequest request = subtitleRequest(job, work, cookieCopy, selection, stem, null);
                 job.checkCanceled();
                 try {
-                    engine.execute(request, job.id, false, (progress, eta, line) -> {
-                        if (line.startsWith("[download]")) {
-                            TransferProgress transfer = TransferProgress.parse(line);
-                            if (transfer != null) update(job, new State("正在下载字幕", "当前字幕文件进度",
-                                    transfer.percent, true, null, null, false, transfer.speed, transfer.etaSeconds));
-                        }
-                        return Unit.INSTANCE;
-                    });
+                    downloadSubtitleFiles(engine, request, job);
                 } catch (Exception error) {
                     incomplete = true;
                 }
                 job.checkCanceled();
 
-                File[] subtitles = work.listFiles(file -> file.getName().startsWith(stem + ".")
-                        && SUBTITLE_FILE.matcher(file.getName()).matches() && nonEmptyFile(file));
-                if (subtitles == null) throw new IOException();
+                File[] subtitles = subtitleFiles(work, stem);
                 incomplete |= subtitles.length < selection.expectedCount;
                 for (File subtitle : subtitles) {
                     String name = savedStem + selection.suffix + subtitle.getName().substring(stem.length());
@@ -1339,7 +2190,7 @@ public final class DownloadService extends Service {
         }
     }
 
-    private String finishCover(Batch running, Job job, YoutubeDL engine, File work, File cookieCopy, String savedName) {
+    private String finishCover(Batch running, Job job, DownloadEngine engine, File work, File cookieCopy, String savedName) {
         Thread worker = Thread.currentThread();
         ScheduledFuture<?> deadline = null;
         try {
@@ -1354,11 +2205,9 @@ public final class DownloadService extends Service {
                     if (job.attachmentWorker == worker) worker.interrupt();
                 }
             }, SUBTITLE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            YoutubeDLRequest request = singleVideoRequest(job);
-            if (cookieCopy != null) request.addOption("--cookies", cookieCopy.getAbsolutePath());
-            DownloadCover.configure(request, work);
+            YoutubeDLRequest request = coverRequest(job, work, cookieCopy, null);
             job.checkCanceled();
-            engine.execute(request, job.id, false);
+            engine.execute(request);
             job.checkCanceled();
             DownloadCover.Image image = DownloadCover.find(work, savedName);
             if (image == null) return "未取得可保存的封面。";
@@ -1378,10 +2227,15 @@ public final class DownloadService extends Service {
     }
 
     private static File copyCookiesForRequest(YoutubeDLRequest request, File source, File work) throws IOException {
+        File copy = copyCookies(source, work);
+        request.addOption("--cookies", copy.getAbsolutePath());
+        return copy;
+    }
+
+    private static File copyCookies(File source, File work) throws IOException {
         // yt-dlp may save its cookie jar when the process ends.
         File copy = new File(work, source.getName());
         Files.copy(source.toPath(), copy.toPath());
-        request.addOption("--cookies", copy.getAbsolutePath());
         return copy;
     }
 
@@ -1390,9 +2244,11 @@ public final class DownloadService extends Service {
     }
 
     private static void cleanWorkDirectory(File work) {
-        File[] items = work.listFiles();
-        if (items != null) {
-            for (File item : items) item.delete();
+        if (Files.isDirectory(work.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            File[] items = work.listFiles();
+            if (items != null) {
+                for (File item : items) cleanWorkDirectory(item);
+            }
         }
         work.delete();
     }
@@ -1430,35 +2286,42 @@ public final class DownloadService extends Service {
         }
     }
 
-    private Uri[] saveMedia(Job job, File main, File audio) throws IOException {
+    private Uri[] saveMedia(Job job, File main, String name, String mime, File audio, String authorFolder,
+                            String outputMode) throws IOException {
+        int extension = name.lastIndexOf('.');
+        String title = extension > 0 ? name.substring(0, extension) : name;
+        DownloadDestination.HistoryTarget history = new DownloadDestination.HistoryTarget(job.id,
+                title, job.platform.id, outputMode, authorFolder, job.resume == null ? null : job.resume.id);
         if (job.destinationTree != null) {
             List<DownloadDestination.Output> outputs = new ArrayList<>();
-            outputs.add(new DownloadDestination.Output(main, main.getName(), job.mimeType()));
+            outputs.add(new DownloadDestination.Output(main, name, mime));
             if (audio != null) outputs.add(new DownloadDestination.Output(audio, audio.getName(), job.audioFormat.mimeType));
-            DownloadDestination.Saved saved = DownloadDestination.save(this, job.destinationTree, job.folders, outputs,
+            DownloadDestination.Saved saved = DownloadDestination.save(this, history, job.destinationTree, job.folders, outputs,
                     job::checkCanceled, () -> markFinalizing(job));
+            job.savedDocuments = saved;
             return new Uri[] {saved.files.get(0), audio == null ? null : saved.files.get(1), saved.directory};
         }
         Uri primary = null;
         Uri companion = null;
         try {
-            primary = stageOutput(job, main, main.getName(), job.mimeType());
+            primary = stageOutput(job, main, name, mime);
             if (audio != null) companion = stageOutput(job, audio, audio.getName(), job.audioFormat.mimeType);
-            synchronized (LOCK) {
-                job.checkCanceled();
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.Downloads.IS_PENDING, 0);
-                ArrayList<ContentProviderOperation> operations = new ArrayList<>();
-                operations.add(ContentProviderOperation.newUpdate(primary).withValues(values).withExpectedCount(1).build());
-                if (companion != null) {
-                    operations.add(ContentProviderOperation.newUpdate(companion).withValues(values).withExpectedCount(1).build());
-                }
-                try {
-                    getContentResolver().applyBatch(MediaStore.AUTHORITY, operations);
-                } catch (RemoteException | OperationApplicationException error) {
-                    throw new IOException("无法确认文件已保存。", error);
-                }
-                job.finalizing = true;
+            markFinalizing(job);
+            job.savedMediaStore = MediaOutputJournal.begin(this, history,
+                    new MediaOutputJournal.Output(primary, name, mime, main.length()),
+                    audio == null ? null : new MediaOutputJournal.Output(companion, audio.getName(),
+                            job.audioFormat.mimeType, audio.length()));
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Downloads.IS_PENDING, 0);
+            ArrayList<ContentProviderOperation> operations = new ArrayList<>();
+            operations.add(ContentProviderOperation.newUpdate(primary).withValues(values).withExpectedCount(1).build());
+            if (companion != null) {
+                operations.add(ContentProviderOperation.newUpdate(companion).withValues(values).withExpectedCount(1).build());
+            }
+            try {
+                getContentResolver().applyBatch(MediaStore.AUTHORITY, operations);
+            } catch (RemoteException | OperationApplicationException error) {
+                throw new IOException("无法确认文件已保存。", error);
             }
             return new Uri[] {primary, companion, null};
         } catch (IOException | RuntimeException error) {
@@ -1476,38 +2339,55 @@ public final class DownloadService extends Service {
     }
 
     private void saveExtra(Job job, File file, String name, String mimeType) throws IOException {
+        DownloadDestination.HistoryTarget history = DownloadDestination.HistoryTarget.attachment(job.id);
         Uri uri;
         Uri directory = null;
+        DownloadDestination.Saved documents = null;
+        DownloadHistory.Identity identity = null;
         if (job.destinationTree != null) {
-            DownloadDestination.Saved saved = DownloadDestination.save(this, job.destinationTree, job.folders,
+            documents = DownloadDestination.save(this, history, job.destinationTree, job.folders,
                     Collections.singletonList(new DownloadDestination.Output(file, name, mimeType)),
                     job::checkCanceled, job::checkCanceled);
-            uri = saved.files.get(0);
-            directory = saved.directory;
+            uri = documents.files.get(0);
+            directory = documents.directory;
+            identity = documents.identities.get(0);
         } else {
-            uri = stageOutput(job, file, name, mimeType);
-            try {
-                job.checkCanceled();
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.Downloads.IS_PENDING, 0);
-                if (getContentResolver().update(uri, values, null, null) != 1) throw new IOException("附件保存失败。");
-            } catch (IOException | RuntimeException error) {
-                discardOutput(uri);
-                throw error;
-            }
+            saveMediaStoreAttachment(job, history, file, name, mimeType);
+            return;
         }
         String actualName = readDisplayName(uri);
-        job.attachments.add(new DownloadHistory.Attachment(uri, directory,
-                actualName == null || actualName.isEmpty() ? name : actualName, mimeType));
+        DownloadHistory.Attachment attachment = new DownloadHistory.Attachment(uri, directory,
+                actualName == null || actualName.isEmpty() ? name : actualName, mimeType, identity);
+        if (!DownloadHistory.appendAttachment(this, job.id, attachment)) {
+            throw new IOException("附件已保存，但无法更新下载历史。");
+        }
+        if (documents != null) documents.complete(this);
+    }
+
+    private void saveMediaStoreAttachment(Job job, DownloadDestination.HistoryTarget history,
+                                          File file, String name, String mimeType) throws IOException {
+        Uri uri = stageOutput(job, file, name, mimeType);
+        try (MediaOutputJournal journal = MediaOutputJournal.begin(this, history,
+                new MediaOutputJournal.Output(uri, name, mimeType, file.length()), null)) {
+            job.checkCanceled();
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Downloads.IS_PENDING, 0);
+            if (getContentResolver().update(uri, values, null, null) != 1) throw new IOException("附件保存失败。");
+            String actualName = readDisplayName(uri);
+            DownloadHistory.Attachment attachment = new DownloadHistory.Attachment(uri, null,
+                    actualName == null || actualName.isEmpty() ? name : actualName, mimeType);
+            if (!DownloadHistory.appendAttachment(this, job.id, attachment)) {
+                throw new IOException("附件已保存，但无法更新下载历史。");
+            }
+            journal.complete();
+        } catch (IOException | RuntimeException error) {
+            discardOutput(uri);
+            throw error;
+        }
     }
 
     private void discardOutput(Uri uri) {
-        if (uri == null) return;
-        try {
-            getContentResolver().delete(uri, null, null);
-        } catch (RuntimeException ignored) {
-            // The pending file remains hidden and is eligible for expiration.
-        }
+        MediaOutputJournal.discardPending(this, uri);
     }
 
     private String readDisplayName(Uri uri) {
@@ -1532,36 +2412,38 @@ public final class DownloadService extends Service {
         }
     }
 
-    private static String describeEngineFailure(Exception error, Job job, boolean usesCookies) {
-        String diagnostic = error.getMessage();
-        if (diagnostic != null && diagnostic.toLowerCase(Locale.ROOT).contains("requested format is not available")) {
-            return job.audioOnly ? "源素材没有可用的音频或音视频流。"
-                    : "源素材缺少符合当前画质的音轨或视频轨，请尝试切换画质。";
+    private static String qualityRestrictionHint(Job job, String extractorOutput,
+                                                 boolean cookieConfigured, boolean usesCookies) {
+        int requested = job.resolutionOption == FULL_HD_60 ? 1080 : job.resolutionOption;
+        if (job.platform == Platform.BILIBILI && extractorOutput != null) {
+            Matcher restricted = BILIBILI_RESTRICTED_FORMATS.matcher(extractorOutput);
+            Pattern selected = Pattern.compile("(?i)(?<![a-z0-9])(?:" + DownloadQuality.targetLabel(job.resolutionOption)
+                    + (requested > 1080 ? "|" + requested + "p" : "") + ")(?![a-z0-9+])");
+            while (restricted.find()) {
+                if (!selected.matcher(restricted.group(1)).find()) continue;
+                return "B 站提示该档位需要相应账号权限。" + (usesCookies ? "请在浏览器确认当前账号可选择该画质。"
+                        : CookieDownloadFailure.cookieSetupHint(job.platform, cookieConfigured));
+            }
         }
-        if (!usesCookies && diagnostic != null && !diagnostic.trim().isEmpty()) return describe(error);
+        return "";
+    }
+
+    private static String describeEngineFailure(Exception error, Job job, boolean cookieConfigured, boolean usesCookies) {
+        if (COVER_ONLY.equals(job.outputMode) || SUBTITLE_ONLY.equals(job.outputMode)) {
+            String label = COVER_ONLY.equals(job.outputMode) ? "封面" : "字幕";
+            return CookieDownloadFailure.describe(error.getMessage(), job.platform, "下载" + label,
+                    cookieConfigured, usesCookies, "未能取得视频" + label + "。");
+        }
         String phase;
         synchronized (LOCK) {
             phase = state.phase;
         }
         String stage = "正在下载".equals(phase) ? "下载媒体数据"
                 : "正在处理视频".equals(phase) ? "封装视频"
-                : "正在处理音频".equals(phase) ? "整理 M4A" : "解析视频";
-        return CookieDownloadFailure.describe(diagnostic, job.platform, stage);
-    }
-
-    private static String describe(Exception error) {
-        String text = error.getMessage();
-        if (text == null || text.trim().isEmpty()) return "请检查网络并重试。";
-        String[] lines = text.split("\\r?\\n");
-        String detail = lines[0];
-        for (String line : lines) {
-            if (line.startsWith("ERROR:")) {
-                detail = line;
-                break;
-            }
-        }
-        detail = detail.replaceAll("https?://\\S+", "[链接]").trim();
-        if (detail.isEmpty()) return "请检查网络并重试。";
-        return detail.length() > 230 ? detail.substring(0, 230) + "…" : detail;
+                : "正在处理音频".equals(phase) ? "整理 " + job.audioFormat.extension.toUpperCase(Locale.ROOT) : "解析视频";
+        String unavailableFormat = job.audioOnly ? "源素材没有可用的音频或音视频流。"
+                : "源素材缺少符合当前画质的音轨或视频轨，请尝试切换画质。";
+        return CookieDownloadFailure.describe(error.getMessage(), job.platform, stage,
+                cookieConfigured, usesCookies, unavailableFormat);
     }
 }

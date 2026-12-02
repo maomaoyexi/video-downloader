@@ -42,8 +42,20 @@ jobs=${BUILD_JOBS:-$(nproc)}
 
 tar -xf "$sources/ffmpeg-7.1.1.tar.xz" -C "$work"
 patch --batch --forward --fuzz=0 -p1 -d "$work/ffmpeg-7.1.1" < "$script_dir/ffmpeg-openssl-peer-verification.patch"
+tar -xf "$sources/lame-3.100.tar.gz" -C "$work"
 unzip -q "$sources/libwebp-v1.6.0-git-source.zip" -d "$work"
 tar -xf "$sources/openssl-3.5.2.tar.gz" -C "$work"
+
+(
+    cd -- "$work/lame-3.100"
+    CC="$compiler" AR="$toolchain/llvm-ar" NM="$toolchain/llvm-nm" \
+        RANLIB="$toolchain/llvm-ranlib" STRIP="$toolchain/llvm-strip" \
+        CFLAGS="-O2 -fPIC" ./configure \
+        --host=aarch64-linux-android --prefix="$prefix" --libdir="$prefix/lib" \
+        --enable-static --disable-shared --disable-decoder --disable-frontend --disable-nasm
+    make -j "$jobs"
+    make install
+)
 
 cmake -S "$work/libwebp-v1.6.0" -B "$work/webp-build" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
@@ -79,10 +91,11 @@ cmake --install "$work/webp-build"
         --ar="$toolchain/llvm-ar" --nm="$toolchain/llvm-nm" \
         --ranlib="$toolchain/llvm-ranlib" --strip="$toolchain/llvm-strip" \
         --enable-static --disable-shared --enable-pic \
-        --extra-ldflags=-Wl,-z,max-page-size=16384 --extra-ldexeflags=-pie \
+        --extra-cflags="-I$prefix/include" \
+        --extra-ldflags="-L$prefix/lib -Wl,-z,max-page-size=16384" --extra-ldexeflags=-pie \
         --extra-libs=-lm \
         --disable-autodetect --enable-gpl --enable-version3 --enable-zlib \
-        --enable-openssl --enable-libwebp --pkg-config-flags=--static \
+        --enable-openssl --enable-libwebp --enable-libmp3lame --pkg-config-flags=--static \
         --disable-ffplay --disable-doc --disable-debug || {
             cp ffbuild/config.log "$output/"
             tail -n 65 ffbuild/config.log >&2

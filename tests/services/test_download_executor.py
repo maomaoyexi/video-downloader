@@ -1,5 +1,6 @@
 import io
 import json
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -269,6 +270,97 @@ class DownloadExecutorTests(unittest.TestCase):
             with patch("video_downloader.services.download_executor.subprocess.Popen", return_value=process):
                 result = executor.fetch_bili_playlist("https://www.bilibili.com/video/BV1")
             self.assertEqual(result["parts"][0]["title"], "P1")
+
+    def test_youtube_playlist_keeps_missing_and_unavailable_positions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "yt-dlp.exe").touch()
+            executor, _ = create_executor(root)
+            process = PlaylistProcess(stdout=json.dumps({
+                "_type": "playlist", "playlist_count": 1005, "requested_entries": [1, 3, 4],
+                "entries": [
+                    {"id": "jNQXAC9IVRw", "title": "第一集", "duration": 12, "playlist_index": 1},
+                    None,
+                    {"id": "YE7VzlLtp-4", "title": "[Private video]", "availability": "private",
+                     "playlist_index": 4},
+                ],
+            }))
+            with patch("video_downloader.services.download_executor.subprocess.Popen", return_value=process) as spawn:
+                result = executor.fetch_youtube_playlist(
+                    "https://youtu.be/jNQXAC9IVRw?list=PLsynthetic&index=3", custom_args="--write-info-json")
+            self.assertEqual(result["url"], "https://www.youtube.com/playlist?list=PLsynthetic")
+            self.assertEqual(result["total"], 1005)
+            self.assertTrue(result["truncated"])
+            self.assertEqual([(row["index"], row["available"]) for row in result["parts"]],
+                             [(1, True), (3, False), (4, False)])
+            self.assertEqual(result["parts"][0]["title"], "第一集")
+            command = spawn.call_args.args[0]
+            self.assertEqual(command[-1], result["url"])
+            self.assertNotIn("--write-info-json", command)
+            for flag in ("--ignore-config", "--flat-playlist", "--dump-single-json", "--simulate"):
+                self.assertIn(flag, command)
+
+    def test_youtube_playlist_respects_explicit_playlist_controls(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executor, _ = create_executor(Path(directory))
+            preset = "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLsynthetic"
+            with patch("video_downloader.services.download_executor.subprocess.Popen") as spawn:
+                for args in ("-I1,3", "--no-playlist", "--playlist-end=2", "--max-downloads 1"):
+                    with self.subTest(args=args):
+                        self.assertEqual(executor.fetch_youtube_playlist(preset, args), {"manual_selection": True})
+                mix = "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=RDjNQXAC9IVRw"
+                self.assertEqual(executor.fetch_youtube_playlist(mix), {"manual_selection": True})
+                self.assertIn("error", executor.fetch_youtube_playlist("https://example.com/playlist?list=PLsynthetic"))
+                spawn.assert_not_called()
+
+    def test_youtube_playlist_uses_the_selected_proxy_and_a_private_cookie_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "yt-dlp.exe").touch()
+            original = root / "custom.txt"
+            original.write_bytes(b"fixture")
+            executor, _ = create_executor(root)
+            process = PlaylistProcess(stdout='{"_type":"playlist","entries":[]}')
+            temporary = []
+
+            def spawn(command, **kwargs):
+                proxy = executor._option_value(command, "--proxy")[1]
+                self.assertEqual(proxy, "http://127.0.0.1:9700")
+                path = Path(command[command.index("--cookies") + 1])
+                temporary.append(path)
+                self.assertNotEqual(path, original)
+                self.assertEqual(path.read_bytes(), b"fixture")
+                path.write_bytes(b"changed by yt-dlp")
+                return process
+
+            with patch("video_downloader.services.download_executor.subprocess.Popen", side_effect=spawn):
+                result = executor.fetch_youtube_playlist("https://www.youtube.com/playlist?list=PLsynthetic",
+                    '--proxy=http://127.0.0.1:9700 --cookies custom.txt')
+            self.assertNotIn("error", result)
+            self.assertEqual(original.read_bytes(), b"fixture")
+            self.assertFalse(temporary[0].exists())
+
+    def test_youtube_playlist_stops_its_probe_when_application_shuts_down(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "yt-dlp.exe").touch()
+            executor, _ = create_executor(root)
+            stopping = threading.Event()
+            process = Mock()
+
+            def wait_for_probe(timeout):
+                if not stopping.is_set():
+                    stopping.set()
+                    raise subprocess.TimeoutExpired("yt-dlp", timeout)
+                return "", ""
+
+            process.communicate.side_effect = wait_for_probe
+            with patch("video_downloader.services.download_executor.subprocess.Popen", return_value=process), \
+                    patch.object(executor, "kill_process_tree") as kill:
+                result = executor.fetch_youtube_playlist(
+                    "https://www.youtube.com/playlist?list=PLsynthetic", cancel_event=stopping)
+            self.assertIn("已取消", result["error"])
+            kill.assert_called_once_with(process)
 
     def test_start_download_rejects_missing_dependency(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1020,6 +1112,33 @@ class DownloadExecutorTests(unittest.TestCase):
                 executor.kill_process_tree(process)
             process.kill.assert_called_once_with()
             process.stdout.close.assert_called_once_with()
+
+    def test_stop_leaves_a_reader_owned_pipe_for_the_reader_to_close(self):
+        with tempfile.TemporaryDirectory() as directory:
+            manager = DownloadManager()
+            executor, _ = create_executor(Path(directory), manager)
+            handle = manager.begin("single")
+            process = FakeProcess()
+            process._vd_pipe_owned_by_reader = True
+            manager.publish_process(handle, process)
+            with patch("video_downloader.services.download_executor.os.name", "posix"):
+                self.assertTrue(executor.stop_download()["stopped"])
+            executor._close_process(process)
+            process.kill.assert_called_once_with()
+            process.stdout.close.assert_not_called()
+
+    def test_failed_taskkill_uses_the_managed_process_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executor, _ = create_executor(Path(directory))
+            process = FakeProcess()
+            module = "video_downloader.services.download_executor"
+            with patch(f"{module}.os.name", "nt"), \
+                    patch(f"{module}._win_startup_info", return_value=(None, 0)), \
+                    patch(f"{module}.subprocess.run", return_value=SimpleNamespace(returncode=1)), \
+                    patch(f"{module}.terminate_download_children") as terminate:
+                self.assertTrue(executor.kill_process_tree(process))
+            terminate.assert_called_once_with(process.pid)
+            process.kill.assert_called_once_with()
 
 
 if __name__ == "__main__":

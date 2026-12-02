@@ -1648,6 +1648,18 @@
       "sha256": "db6db09227431f37159888a5f22dfcdb793556d33d8d72250c670692fdabe896",
       "size": 100648
     },
+    "dependency/FFmpeg/BUILD.txt": {
+      "sha256": "9172433fb251059a58d2ff11ba8c6132e04819136ed96e809563911ff0d13816",
+      "size": 41440
+    },
+    "dependency/FFmpeg/ffmpeg-8.1.2.tar.xz": {
+      "sha256": "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
+      "size": 11710924
+    },
+    "dependency/FFmpeg/ffmpeg-8.1.2.tar.xz.asc": {
+      "sha256": "0a0963fccd70597838073f3e31b20f4a4d8cc2b5e577472c9a5a1f22624246f8",
+      "size": 520
+    },
     "dependency/NDGR-protocol.LICENSE": {
       "sha256": "699c903616e7bfed5628ab9542a06c9b10145daa4ed596d92655b30381aebc9b",
       "size": 1088
@@ -2052,13 +2064,21 @@
       "sha256": "2ce20a800bff99afc62df197879cab8d0732058070ac87ccf3b28da1a099464f",
       "size": 20839424
     },
+    "dependency/bgutil-ytdlp-pot-provider/LICENSE": {
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809",
+      "size": 35823
+    },
+    "dependency/bgutil-ytdlp-pot-provider/corresponding-source-2.0.2.zip": {
+      "sha256": "17fce6f97837a5d8a77a980b777b7a5603849d5ba5037a99022b4b981b830414",
+      "size": 129667
+    },
     "dependency/bgutil-ytdlp-pot-provider/server/deno.json": {
-      "sha256": "02eb902dee78d03e82ff838bd39115b4caef4e6bd82b31615f539910436fc6cb",
-      "size": 67
+      "sha256": "629c1db821fafca2c544c9c64cd128a14b36914b7b9599f5f602f3aef92eaf59",
+      "size": 70
     },
     "dependency/bgutil-ytdlp-pot-provider/server/deno.lock": {
-      "sha256": "5409c00a59af36dc7edd8342ef238bf364d4c138322c84b39bd256330b731169",
-      "size": 79225
+      "sha256": "1d4c027ac2b0daad5f54f10efb6bd5b24a9e69a6d201d1fa949a289cdb5b251f",
+      "size": 83147
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/.bin/escodegen": {
       "sha256": "f023e477bf11136581cac3453342fde4a54e624b324cf87e2f3c4be931158bdc",
@@ -2169,8 +2189,8 @@
       "size": 789
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/.package-lock.json": {
-      "sha256": "faf2ac5713a2fc9b970f0827072c5b7bc257bcd9ae557c1dc0130e72b28c90e0",
-      "size": 98816
+      "sha256": "d60ff346714edce51717a25ff2ca7954dd3cabb101e2d5cf229c4101c811e821",
+      "size": 101309
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@asamuzakjp/css-color/LICENSE": {
       "sha256": "bd4539377980dd797fc6a51d90e664e52b2b2625b2158f01d4c68b5fe107eacb",
@@ -3921,8 +3941,8 @@
       "size": 4130
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/color-helpers/CHANGELOG.md": {
-      "sha256": "e1d1974b9a29aedadb23dd2a9c6cadc63014d724528013ffd5262a25ca817d28",
-      "size": 202
+      "sha256": "0d4ad9d614d77d1c6fd810ce44c6b5ea63f9161a9c2733ac4057951994ba8130",
+      "size": 256
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/color-helpers/LICENSE.md": {
       "sha256": "947e32047a166cd05f04e45938d172b412c07cbee0b9735afd14bae30e02c2f6",
@@ -3937,40 +3957,40 @@
       "size": 20835
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/color-helpers/dist/index.mjs": {
-      "sha256": "d5ca716553a0d8e870b79f7ed887021edda647db98a64421a53b10bc5e114cfe",
-      "size": 34438
+      "sha256": "1f564c04a19ab384c311748ef2dd7495cb481f23e13dfed973f4d495f8b2215c",
+      "size": 34478
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/color-helpers/package.json": {
-      "sha256": "3e1573ecc286923fd8d50ecc1e48002c68a2ec02be22e7fdf717ed84374d4d64",
+      "sha256": "d2728c35a2a2c476361c44bf50b29c6f6851ec599c5a68727cb095525435379b",
       "size": 1140
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-calc/CHANGELOG.md": {
-      "sha256": "69eddbe6544bb06213afdcc9c4eb34ed163e6f3e176a4f4ca4eabd469936e905",
-      "size": 231
+      "sha256": "e4dce593022a88043aeeeabb3bf5a774a097239c70d526189b20563d6065bdc4",
+      "size": 413
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-calc/LICENSE.md": {
       "sha256": "d00d032f517721b45c56c70c46bf904ebb71ad313df4d4db7722266b38069665",
       "size": 1111
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-calc/README.md": {
-      "sha256": "220ca4db07aeca4b453f092f3ab9e34e487bb251d75d31f1d4b55fe5c6b0627e",
-      "size": 3660
+      "sha256": "f72398d90450ffc18632ca4c30260e7309f62b24ae558c7cf0aa3558b13ba076",
+      "size": 3844
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-calc/dist/index.d.ts": {
-      "sha256": "81d9c7f78c584c333bb6a528fec3274bdaa7822e77f74eb2943ef9894d455bc4",
-      "size": 4094
+      "sha256": "08e2d86a0c1b07286f038911ec696a7031a0646f240d36419ebd9fcd2519920f",
+      "size": 4400
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-calc/dist/index.mjs": {
-      "sha256": "c00b423636d467ace82d9c52bcfac56d47db6846a9a443d2f4bf3c673b54e31a",
-      "size": 33915
+      "sha256": "8fad005699eb4a6161beca19ef6e7fc968cd31395c701bc812a1adba8189ce4f",
+      "size": 35720
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-calc/package.json": {
-      "sha256": "121c1de2323948016e0f566e025c1904cbe2465b92772de31e96c4e20954cf61",
-      "size": 1195
+      "sha256": "5bc6294ad5f35dd6d38abe4a44946f2f239f91264509ece2c5ed8e6dde243526",
+      "size": 1217
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-color-parser/CHANGELOG.md": {
-      "sha256": "093e95c922288df769a0338019cfe4e5b9cb5fdc8993d2a1b62b3309ff32abbe",
-      "size": 524
+      "sha256": "4101dd785a5f69d5ba90a5acf18d2e74cbe51f334af3b5ef38c293f437891caa",
+      "size": 646
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-color-parser/LICENSE.md": {
       "sha256": "d00d032f517721b45c56c70c46bf904ebb71ad313df4d4db7722266b38069665",
@@ -3985,16 +4005,16 @@
       "size": 6877
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-color-parser/dist/index.mjs": {
-      "sha256": "c9ca294f4421562134feac606e10f1660c8a04c727cb5ac7f9db031977956ee4",
-      "size": 53689
+      "sha256": "14cc7dafa1d4881f9d0b54f5b71397c64cd0b7a6f4392d1471c4b456a48093b4",
+      "size": 53853
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-color-parser/package.json": {
-      "sha256": "69865d945e32eb7987b3e586e5533ed59ebc6c64d33f10c4716f67743a76bffb",
+      "sha256": "8f96e38800befb48d3b9a9093812e6daf60aa3944cc9c1fa4d4a755ebd641c42",
       "size": 1323
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-parser-algorithms/CHANGELOG.md": {
-      "sha256": "de76d914561581336612c3fba538cb781ca1a5a4eb493c01ebf21a842385fe33",
-      "size": 589
+      "sha256": "ed484fc7f66a03f6804b11e71b420f92cae03fead41c4a9d30260827991672f0",
+      "size": 345
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-parser-algorithms/LICENSE.md": {
       "sha256": "d00d032f517721b45c56c70c46bf904ebb71ad313df4d4db7722266b38069665",
@@ -4009,16 +4029,16 @@
       "size": 20422
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-parser-algorithms/dist/index.mjs": {
-      "sha256": "c4657b7595c3b72f3109d97ca0616b987bf676c703b31acec50c497a02afa53a",
-      "size": 8831
+      "sha256": "8492093f07ad8cb5d5361ceadcce11243dbf63522568e97a322ea23ba86d5343",
+      "size": 9372
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-parser-algorithms/package.json": {
-      "sha256": "2222c5304427351954044cd099e4e57a4e6a1d1f6cf725215283ee5fe14105ce",
+      "sha256": "0dc6485eb3dedfd39b1e341d43f5b5768cd4cfeaba0428f95905ccf67127a26d",
       "size": 1220
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-syntax-patches-for-csstree/CHANGELOG.md": {
-      "sha256": "b20886593ee6557b2b028fd6affae0e3403dd554202f1c5f74318c583e696e0a",
-      "size": 306
+      "sha256": "5d65107b94adcbfc2749b4da0460ea307b04639a34b39152d22c3c53ee0f2138",
+      "size": 307
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-syntax-patches-for-csstree/LICENSE.md": {
       "sha256": "947e32047a166cd05f04e45938d172b412c07cbee0b9735afd14bae30e02c2f6",
@@ -4033,16 +4053,16 @@
       "size": 159
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-syntax-patches-for-csstree/dist/index.json": {
-      "sha256": "9c4760c2418ad3e9fbf878b3d58ece6d08a36afdc5cd12cb973fa9bcafd17105",
-      "size": 79358
+      "sha256": "c5c17f5066c8a553912b29d90c208c67db8e22b0c1363fa472d6f81e4b27d894",
+      "size": 81404
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-syntax-patches-for-csstree/package.json": {
-      "sha256": "db55eb8c573111c0b63d5786edb95691a353da3016087b5c8af51c5bb51fe452",
-      "size": 1193
+      "sha256": "2daafd7d5af42ec0eb1512d33edc84a2b667a132921722ad621ef56fc13a9bc7",
+      "size": 1205
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-tokenizer/CHANGELOG.md": {
-      "sha256": "cbd53344e3f7fa98a14937d95e1e9759fff484e5dbb1de1ad3fc37ab87421699",
-      "size": 341
+      "sha256": "ba225dadf647755ac8e23ba1a01ad4d0458d80f2df9fbc30c80a20e8c63c4b2f",
+      "size": 307
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-tokenizer/LICENSE.md": {
       "sha256": "d00d032f517721b45c56c70c46bf904ebb71ad313df4d4db7722266b38069665",
@@ -4053,15 +4073,15 @@
       "size": 2474
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-tokenizer/dist/index.d.ts": {
-      "sha256": "e330b2f5afe9c840ace7ff71fe48a15267cfc1d394df39f382b85dbffd2bfa68",
-      "size": 17882
+      "sha256": "b143c0603da6fed3921d6e56a0fc0c14c52844d89692d461eec1aeb9f1b27d2d",
+      "size": 17907
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-tokenizer/dist/index.mjs": {
-      "sha256": "b38417b79d3007aef6be6d5987760afa7a325eb00a1996aaa08f1c59d845db01",
-      "size": 24032
+      "sha256": "3403c0b30137675d9363966aa5585400e98a12cf81443c2c87362a2c41c5b14f",
+      "size": 18284
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@csstools/css-tokenizer/package.json": {
-      "sha256": "fbc0c8701219287ee35848728b2bf6d8dfc59c13ae1362166367961b8052813e",
+      "sha256": "0b65e9c0944ae5d0e71e97d99a847977dc9afe65fb2cf852871420cff7abdb8f",
       "size": 1089
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/@exodus/bytes/LICENSE": {
@@ -4737,8 +4757,8 @@
       "size": 703
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/CHANGELOG.md": {
-      "sha256": "0012d63016b846d4e17a6441a3bb1a1b8d594d20f3355239c787ed0de77f1e7a",
-      "size": 136554
+      "sha256": "3d9d5e3d5caf3d7b262dd1634a5026420a2b82eec484d7d2990af92592dde701",
+      "size": 141105
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/LICENSE": {
       "sha256": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
@@ -4749,48 +4769,48 @@
       "size": 21742
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/README.md": {
-      "sha256": "4db033f8e5c39cc3427078df94ebe079a37a7c6e557180e6f616638af5e3358f",
-      "size": 98401
+      "sha256": "97a6e20150ce709291165af55c6fa4eba74f56c63dceb6aa69f1e9b495e52bcf",
+      "size": 107633
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/dist/axios.js": {
-      "sha256": "c97dfeb99637f542f530e7a1629deb4368de80e7f6b6d8242187c65c7ac22eea",
-      "size": 195267
+      "sha256": "225162f7503fc512109759a876eccfb5e7e3bb077cea1f0c970c251460133f93",
+      "size": 206918
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/dist/axios.min.js": {
-      "sha256": "32a0cec83d7814c9f921fbd6fa521fa212adc2849dc91af61248b5242ba47985",
-      "size": 65099
+      "sha256": "7c433c881c3b0903317193a0dd5af714ce0f65cf77d5c7f067f18b96f0e8e2c7",
+      "size": 68211
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/dist/axios.min.js.map": {
-      "sha256": "221ab2e447d2a96fd9e5015b25e572289fd30461a4daa49651f4abb96747714f",
-      "size": 251184
+      "sha256": "15fd3ff1dae38f059a7d7be7b7cc1fa641d7833f93b62a1832eb9c5fa4f62ad1",
+      "size": 267025
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/dist/browser/axios.cjs": {
-      "sha256": "1f1dea830aaa2b45075a87500e243f3c5aa7bd10a02e41d642c80c3c88d25cdd",
-      "size": 150798
+      "sha256": "605078ec213b2159266513f07d1061adeb0530cdf2a2601d3425351896b24288",
+      "size": 161260
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/dist/esm/axios.js": {
-      "sha256": "01bea6e0e33478d8bf3d71a6c8ce3adf1b5bb57e3fd7e06231fa0d89f349ad9d",
-      "size": 151770
+      "sha256": "11944a8d03348510cbe5abc6f8e539b4b3945ef84689617560ba35856ee52db0",
+      "size": 162238
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/dist/esm/axios.min.js": {
-      "sha256": "eb65b8c2729070c4fad6e7e9fdb65cee45ea699647ca7ecab61e0eb87cea0de7",
-      "size": 48485
+      "sha256": "b93adaac69a655b30533175f25577689f9ef3cefc283101023f279d4baac2d83",
+      "size": 51375
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/dist/esm/axios.min.js.map": {
-      "sha256": "4094a73d56505261a4c617454660c4faf18a2ce2e4c8a03cadc4890702f669e2",
-      "size": 240883
+      "sha256": "7a2539e8385865a3a1fc701e329dbc79d1452239b15566d5a715e457093ee3b4",
+      "size": 256172
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/dist/node/axios.cjs": {
-      "sha256": "00abe27150264f15903e2711916426df89d21aeb3de6101d709a85c6258feb24",
-      "size": 216518
+      "sha256": "0ec7d3621177fb3e86558b6372fa0e0be54bf7340c22a06d9e41d0d428a0b70f",
+      "size": 231875
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/index.d.cts": {
-      "sha256": "fcd44d90cb3760c288d21032c857c9fafa1c359fe397e134aa455f51e7704ce6",
-      "size": 23568
+      "sha256": "fd3a90df09402e2d682a0a36f5b524f08f2e5dd3c2e82a1be0020772d30d825f",
+      "size": 23732
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/index.d.ts": {
-      "sha256": "3768eb0975f030352ec96190aaa485af41910029d9a62d9c70557c976b30a6f7",
-      "size": 23232
+      "sha256": "2368a31d44ccc59758e3b3c682fee74e820b08fad98623905a85092018c06e3b",
+      "size": 23396
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/index.js": {
       "sha256": "42286a158ea8dc6244e7e985b7c195d4f0ba25b97c9250305e604928f851378c",
@@ -4805,16 +4825,16 @@
       "size": 3505
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/adapters/fetch.js": {
-      "sha256": "96720d695365bf137888d44735f1832ddc8e64cc172c17a5393a69ffa45b05cd",
-      "size": 20367
+      "sha256": "017c61b81b549c1e8ced539306df7495f41a433b3178a03d9e0771eef1eb2c9a",
+      "size": 21827
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/adapters/http.js": {
-      "sha256": "467f9e5ceac1c08639294bb88d179eb2ebca6da276258be4419d3d199dbe1ef7",
-      "size": 50476
+      "sha256": "e4382f442f2165ded2c29ad23dedd47d98fb82419b688609638816778974a76b",
+      "size": 52315
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/adapters/xhr.js": {
-      "sha256": "a8560efd4102d00326990603ae477afcc13c7ec9faa971121e2528ca9f373f98",
-      "size": 7617
+      "sha256": "b60928779d11a7a295f3041397319da2504eb5ff09b650f5d3d22d619dd5016d",
+      "size": 9750
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/axios.js": {
       "sha256": "1ee4dce4ce982228f2980aa4573a496464a8afd5f866592a47000b3ae25cd49b",
@@ -4833,8 +4853,8 @@
       "size": 99
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/Axios.js": {
-      "sha256": "df5b81bb05f5b36183d303edb050fa28b1a0f5555d0e0371b69eb9b7ea487395",
-      "size": 8926
+      "sha256": "61c8224d3d4806f72d80644c7fa4ce7bbd0934d78d97ac91f3ab974d420aa407",
+      "size": 9039
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/AxiosError.js": {
       "sha256": "6c2860a06292ab37ce5fc172514171288f2745c671fda1705c3b0e0870fe01ae",
@@ -4845,24 +4865,28 @@
       "size": 10338
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/InterceptorManager.js": {
-      "sha256": "77ec91c0e0a5cc0e0be8bf9e8e7cff903a83731c877fa2b1ccfc885bf226cfdc",
-      "size": 1594
+      "sha256": "b86c5c166a2ec62542cdd9dc7d4c8cdec4861214c728050e7c4c78bfae263ad6",
+      "size": 4176
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/README.md": {
       "sha256": "6982a869f4da4405a7b74e182ca2eea0da2ade583edd606d182bfc49aee4cd2a",
       "size": 399
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/buildFullPath.js": {
-      "sha256": "c38fcb6e8abf387ed82c57c20df43c058d982cf92359a2cfc51ea36911ba6a6c",
-      "size": 3151
+      "sha256": "5515e006778b57d3563ce9f42067f74ff95f065a1382ab729878c1cfb14e606c",
+      "size": 2899
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/dispatchRequest.js": {
-      "sha256": "fca1cc4b1709fe2e96c77abbf2cfae27df8df936ab01a614fc10547fe09df794",
-      "size": 2652
+      "sha256": "1297f79f14a9ede1952e572ee0eb50bbbff98beda6342b6b8a37efebe25b6d0b",
+      "size": 2991
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/mergeConfig.js": {
-      "sha256": "b0bc7af143809bf71c7b484d1911e2fe16fcdac406551d08c81c40fa23d01873",
-      "size": 5761
+      "sha256": "bf25306a611a935239c4f4eaa1d88281f05dfc32806081e3bd822d559de124a5",
+      "size": 5766
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/methodList.js": {
+      "sha256": "90526c353d165537bc86a97b6a4f77d3fae97140fc43f2a9aa4cbecf40c6263a",
+      "size": 200
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/setFormDataHeaders.js": {
       "sha256": "ce505effa44997baee7ba00c827716f2249f9e86343af454dedd0b091c65939d",
@@ -4877,7 +4901,7 @@
       "size": 776
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/defaults/index.js": {
-      "sha256": "a11d9112184143680a76124d5f01957d8af1445c489c6d7f73f50d88d75c8278",
+      "sha256": "f1337a16e0fa11d1f431804f7e30ccdc4477d6807ea68bbe3b3adadda0290874",
       "size": 4977
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/defaults/transitional.js": {
@@ -4893,7 +4917,7 @@
       "size": 106
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/env/data.js": {
-      "sha256": "b45e2e963ae768274f79a7d00c43badbf1501f6a2b01c82f8bd4122410d8cb01",
+      "sha256": "7c588674e19d6f63f49a916aef3931f5f3b607f1c4c8321b79847ccd03f1c4ba",
       "size": 32
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/AxiosTransformStream.js": {
@@ -4905,12 +4929,12 @@
       "size": 1416
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/Http2Sessions.js": {
-      "sha256": "12c18fe26a9655aac9494644798cda3f6883f570eeb12e858ce4212efb3d3bbe",
-      "size": 2622
+      "sha256": "2b6485bb4fe026e2f2bd525bdea3476d6dac3e4c8a9e5e0efabbe93c534468fb",
+      "size": 2691
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/HttpStatusCode.js": {
-      "sha256": "ab58c60f7ce7f82604f9d8efe2efb9d1083d655eac3c1a7d4a4a66074691af2d",
-      "size": 1799
+      "sha256": "aa20b4179d5ac7601ea09c99453414d062d8e408ea15720e75587e315be05fb2",
+      "size": 2028
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/README.md": {
       "sha256": "b8fe226abed5bdd9fc5eed1d9b906f4eff742f838685b5ab4fd08e41fe57c193",
@@ -4961,8 +4985,8 @@
       "size": 3100
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/fromDataURI.js": {
-      "sha256": "26f960e3e07f3bf0d0253dd0c0e9b93baffd63bb7ce49b83508621c26853a6f1",
-      "size": 1905
+      "sha256": "f3973d6d4d39b4c1df8d26327c7baab1de339b9f3c4ae6e400dc34685e7f0ac9",
+      "size": 1917
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/isAbsoluteURL.js": {
       "sha256": "088d43296f0ffb12f2e85d48375c544b173ba37263ae6abc1a6106fbbc76d469",
@@ -4975,6 +4999,10 @@
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/isURLSameOrigin.js": {
       "sha256": "d4ef0a17491b801d96e545a1d1632b6050ea303b758a01725cdb2f790bcc6755",
       "size": 464
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/normalizeURLForProtocolCheck.js": {
+      "sha256": "68917c5d3c596ecef3aea0d7ef6dd76c9d0fa82b6a08d61261d575bee80cc642",
+      "size": 473
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/null.js": {
       "sha256": "b0d5bcbaccc56e47cd5514a3f6c66ad69dedc7d7a35035943971ab3a8272c0ac",
@@ -4989,24 +5017,24 @@
       "size": 153
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/progressEventReducer.js": {
-      "sha256": "94a9b487544bd20993567b7cee1f56987a05f18c0962a95bfb67ee43d13e0b48",
-      "size": 1452
+      "sha256": "80da2d48d2feeeb0a2b488249e7948b519be821319ada2edb4ceb61de7d2ddc2",
+      "size": 1449
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/readBlob.js": {
       "sha256": "0169c54ef3271a4826109a7b91141afeb62372540e8c9efdf27f99773e042941",
       "size": 323
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/resolveConfig.js": {
-      "sha256": "450ed7d028697ace4da3e02f5326213194cc9f6727180532cee7468dba9a88db",
-      "size": 3516
+      "sha256": "6bc26a99c410f80e0537a951cb2255f54ab05b2f840200e0aef7c131142479e6",
+      "size": 3578
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/sanitizeHeaderValue.js": {
       "sha256": "14d8ae78fc865b3f383dbcbdfec6eb7be8324bde55881f7e7a913f7fe0910764",
       "size": 1589
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/shouldBypassProxy.js": {
-      "sha256": "7469d0735e7894edd69b0952802863ae07cffb3d33dcc720f80fd8ff0e6b3739",
-      "size": 10446
+      "sha256": "bf3d60bb359d581ce9cea38cb4635873b039e47782afa691d638c71c9d93988a",
+      "size": 14173
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/speedometer.js": {
       "sha256": "b18c1747677bc15445d446ef5762e445222c20cc2964046c435ac471d521a9aa",
@@ -5017,12 +5045,12 @@
       "size": 566
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/throttle.js": {
-      "sha256": "190c9b9600ce96d542f71248d7a83ed4a959287bf37be8d614cd450fded7a1cb",
-      "size": 854
+      "sha256": "ab056e71c29079d7677b15111662258de7fd8e12f4392ec8808aeca8990ced07",
+      "size": 919
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/toFormData.js": {
-      "sha256": "99391de7cda9497a583f3601b4d1009e637dc706f1d13bf50ee52c18d075c459",
-      "size": 7891
+      "sha256": "b29e984206c3d841cbb7589e95bb9abecc8abda6ced19dd34a74d9d2507c42f6",
+      "size": 7732
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/toURLEncodedForm.js": {
       "sha256": "119ee561290393ffe4a2346c8ccb9d0d80f1005feafa8bade7416564d85c8326",
@@ -5077,11 +5105,11 @@
       "size": 837
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/utils.js": {
-      "sha256": "54f0820618344418f6b23a58ba0a31f03997f465763b6de77db5810ab14f000a",
-      "size": 27455
+      "sha256": "d0aa0e69efc2067599ae366a0d0ab4de8eefe3f317e2a5e4e032cd30e71a5458",
+      "size": 31018
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/package.json": {
-      "sha256": "c9afce8c65c9fadaebaac41ca90db26779efdc5e95aeca49b4e9477b61bcc4b2",
+      "sha256": "cc221510be6315b0ebf648d7e4346680e47a828fafcbb9cc141922d2d219761e",
       "size": 6681
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/base64-js/LICENSE": {
@@ -5113,16 +5141,16 @@
       "size": 1057
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/README.md": {
-      "sha256": "f4aae2b2841ec760935f0cdb0d128ecb15417a3456fa44970bbb04239b4bea0f",
-      "size": 12672
+      "sha256": "49fa14432a720264e64b6195d16983810f9d1f5b49ac64e09910969acbf82c35",
+      "size": 13047
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/Client.d.ts": {
       "sha256": "760bc653d923b25fbba68f7acfea159a6bc99891f4638623d64dafa89b232da4",
       "size": 15173
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/Client.js": {
-      "sha256": "ef68a5852de64dda48684f146ce87a0765a15b12a9661fe77c37d41985b91dfb",
-      "size": 32189
+      "sha256": "44d5a4ac81455bbe6f99dc853bbc0da12386d70c7c10b3be7005ef8186407bc1",
+      "size": 34740
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/FileInfo.d.ts": {
       "sha256": "3c26687cf2f1e3a59b0861928bedd2c16d2c873bb941d3e341e8e21229c1858b",
@@ -5133,12 +5161,12 @@
       "size": 3176
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/FtpContext.d.ts": {
-      "sha256": "7dd0ff1c303ec77ce877fe30d4f6615179796a9412dd841afbbad8b1c647ea9e",
-      "size": 6331
+      "sha256": "f8c465d58076f2674a78886d9139a5b0b47b5674bc38f446aad0b587e9e03788",
+      "size": 6484
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/FtpContext.js": {
-      "sha256": "5efc257466eb2e23e0b869e7bf4bf12226b3dbb7f1395ce92652bd56625e9ed4",
-      "size": 15396
+      "sha256": "7b6b6e215cd8404440d13458a896bd56b76dfea02cb56688485e3ffb1a861bfe",
+      "size": 16304
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/ProgressTracker.d.ts": {
       "sha256": "4f04d28728f52184d5b450184435ce41032c0794583501c0c5ea9d54095abe1a",
@@ -5164,6 +5192,14 @@
       "sha256": "acb077b15a2f5da70ec42c03c6ffef165c947074acdad2b613baefa9051c2807",
       "size": 997
     },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/TransferWatchdog.d.ts": {
+      "sha256": "b13651304538dcff7b6f5d4cb9665e9496af101e75c8c1df82c8f6180be02c88",
+      "size": 1421
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/TransferWatchdog.js": {
+      "sha256": "39cbd3e2d5c99332feccbe253860607736c5c527592d54890767eb4c58e9acdf",
+      "size": 4818
+    },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/index.d.ts": {
       "sha256": "5ca8a3d28adc5428faa0c044960ca43bc1d901f6938b6478306799c4a104d58c",
       "size": 242
@@ -5173,12 +5209,12 @@
       "size": 1406
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/netUtils.d.ts": {
-      "sha256": "4cd4ca4a69caf6f8b867711b4234b5e3acb9761eea44d48387bfde42a4a60b71",
-      "size": 867
+      "sha256": "1ca471a970c9d2541a7d9b3c94886aa6da6938e508b5adc1568e19e55e415029",
+      "size": 988
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/netUtils.js": {
-      "sha256": "ab20501046bf9ee5e127439900b24551929aad9747a536f404edb49d526613a4",
-      "size": 2451
+      "sha256": "fd6068abebfb63d15e110117ab1edacdccbf15e77fd900161e305585d4b6caf5",
+      "size": 2626
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/parseControlResponse.d.ts": {
       "sha256": "be4905600a86722c7669f74cb8132a48cd4b6b141c6712b7917f96f35e66bea6",
@@ -5201,8 +5237,8 @@
       "size": 436
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/parseListDOS.js": {
-      "sha256": "43dac80789172c57467428c4171b638b1a8fefbc060841ed282adf8bcfd26a1a",
-      "size": 1775
+      "sha256": "a902206c12ab1f8bf7360e5c143d02772e11747a4545a18d177507c5ac5a2cdf",
+      "size": 2161
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/parseListMLSD.d.ts": {
       "sha256": "76b71397c51b5b475b1b78dd9c072ba68319c9e9674c9049885ae024c4de30c8",
@@ -5217,20 +5253,20 @@
       "size": 453
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/parseListUnix.js": {
-      "sha256": "458e9908eda5a17f523acd744052210a60c1fd3aa95f2a10ab2f731931081d2a",
-      "size": 5710
+      "sha256": "6596240aaaf766b5c9aa6b14f05cbefb734d8bc4b7dc5e3ac4688f9cabf32e33",
+      "size": 6101
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/transfer.d.ts": {
-      "sha256": "6034a858d90d420d93dd10ca4e7927e2071d703fd38dfc8e58f9aff53207ea62",
+      "sha256": "97d9f0ab84a8011faf2182205c252d0ad0e8701adabe51a48196bc8e52e80ee4",
       "size": 1701
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/transfer.js": {
-      "sha256": "cb03b5962cdfd0ca21717d2c9651bb1e26315e67883aaaf4c80c5d3e45f6d76d",
-      "size": 14062
+      "sha256": "1c6a4b8905c4f00997d60de7bd34164d44ef03da351209e680d9d0e77d8bb067",
+      "size": 18050
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/package.json": {
-      "sha256": "6c2a67f2980c157130368fc34b25e94f3d63c2731025dab21e21ad26b99aa204",
-      "size": 1283
+      "sha256": "7a87f0cf046a29ce8b78de25c9b22a31190b39d49dd306231cf10799f8928419",
+      "size": 1362
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bgutils-js/LICENSE": {
       "sha256": "69bb14fee2d102583d6cccdf1e0e2ced4d2bbfd3c42b172e0a9f4e32a9c48c88",
@@ -5385,32 +5421,36 @@
       "size": 4951
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/dist/bidi.js": {
-      "sha256": "5b58433ed951be70376bee55cb9a98cdce788e00cd2fa5f881cbcb1dcad03102",
-      "size": 45563
+      "sha256": "ad50bddffcf29d37b287708dca3edf1199edd535aba416a6234c990b8f30609d",
+      "size": 47055
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/dist/bidi.min.js": {
-      "sha256": "c1a3e0eb8b715fd8cefc6efd6cfd7d106a4a771ebf15de4132efeb79b61f9a53",
-      "size": 12148
+      "sha256": "a57b12d4366fc4bd9c03452e6ea51459142f79bf496a41292453aa4260493259",
+      "size": 12193
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/dist/bidi.min.mjs": {
-      "sha256": "bf1c6f8e9a1860c8a7ea4ea438d4b366e0d053d628a24b96fa16833c409df7a9",
-      "size": 11924
+      "sha256": "4613e4f3ab710f76c5608bd8a93b502a121592e9d552beaa8d1b8367fbd20c4c",
+      "size": 11975
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/dist/bidi.mjs": {
-      "sha256": "faa1dadce0131fc131d3c6e905af3de38ef5f0000ce0991a490318cdf0dec65d",
-      "size": 43379
+      "sha256": "59599182ffb089498d0eb4272c1e535a2f6932a4b2589e356f9302fe095bff0b",
+      "size": 44792
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/package.json": {
-      "sha256": "c2579f7705ab96dcc6192ab5a317d87760d2be7c67d72976d85edb4181bec5de",
-      "size": 1068
+      "sha256": "975c91119792da92bb7bb99e822cffcae2459ae8a2cca391c3f8696502be2041",
+      "size": 1096
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/bidi.d.ts": {
+      "sha256": "8cd0a57cf53d07ddb336308f1077d1d94c9b66429f7625e1c7c0b2410b299366",
+      "size": 5982
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/brackets.js": {
-      "sha256": "643f94f2cab204e9381b5a98d3dda5d1de2edcc781b1459ffa1a81bcd66fa061",
-      "size": 785
+      "sha256": "7d8f738e5f2846dda4bc8c0b37927f1f0612b63e493b47fd6dd0e92cce011442",
+      "size": 1199
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/charTypes.js": {
-      "sha256": "4a0ebd3d04c92f3999cc1474bdfabd773fcf17f3d29e2811f8d2dce606daf1db",
-      "size": 1754
+      "sha256": "20fa32814428a127d0208d25fdce7b0deb4d2f35093902ffe3c296741dd9e331",
+      "size": 2577
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/data/bidiBrackets.data.js": {
       "sha256": "604ed2f6fa127fa157ab26ee5807983441def7534762560b80a829ca1c1e296c",
@@ -5425,16 +5465,16 @@
       "size": 669
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/embeddingLevels.js": {
-      "sha256": "7ecb1069afaec7f5bff86c29e8faf3ae71c03ed739c403da29a0e34f29211976",
-      "size": 27078
+      "sha256": "4410f80ed0db244f11b2eb98c3304bec805f4a04025c6f5c9caf6b2c491e4a66",
+      "size": 27102
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/index.js": {
       "sha256": "66ff278e0ed5bd7eb6980a2b4a651ee439006863cfa3157a331972b3f0231776",
       "size": 404
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/mirroring.js": {
-      "sha256": "84a7d5ef17856ff9a33e9110d99d83c8dbfeaccd1e42a45f019c9d748f7badbf",
-      "size": 1363
+      "sha256": "552fb2bf9f042d994ff76bdf2200fa63bef460b3381a99d0e4fc6ea735db17f0",
+      "size": 1530
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/reordering.js": {
       "sha256": "e1ca9fe5008caf4021f48c5cce5763970b72232c300219df996d2368803b8c1c",
@@ -9625,8 +9665,8 @@
       "size": 1061
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/README.md": {
-      "sha256": "40cbabc52698a2c0b46ec4576999b4e5de427823428c14a7ddc5969010f17499",
-      "size": 41972
+      "sha256": "a4fb586fdee4226399d7c4ec32643d369401a3a3e37e7c3a3d72c24e10b390dd",
+      "size": 48744
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/address-error.d.ts": {
       "sha256": "73e37789e4fd5d3eb0e432a8967453c9334947d8545ecb28cc04c18b1e019135",
@@ -9641,16 +9681,16 @@
       "size": 1113
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/common.d.ts": {
-      "sha256": "2830746e0540491742345b074c344d23c2b42c43a64384e1ebc131ba90f97076",
-      "size": 2493
+      "sha256": "2140b9cf083ad0b46cdc19db1acff9f582f0c8681c32a2a7b08b18259f786325",
+      "size": 3678
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/common.js": {
-      "sha256": "58a09ce1369f3199e69dc22435f138c4a783808f9a4e36fb583bec497d1e8a25",
-      "size": 4110
+      "sha256": "15b5caebd299350e045dfc4e83cc9f4a082eac6bd8eb3581b00036c55ca2072e",
+      "size": 6161
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/common.js.map": {
-      "sha256": "c40db4179fd9ad834ff6aaba1b24fb7a699f31d2c2ce3ca28abc81f9b52bc69b",
-      "size": 6532
+      "sha256": "42c98019b398215c29ddf88f18b7772d2309801baf6bfa628587f5567d6d7434",
+      "size": 10392
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/ip-address.d.ts": {
       "sha256": "e8de59dc8d32ba86cacf2156465f8e54a2fdd973b3e003779c83a61413b7d086",
@@ -9665,52 +9705,52 @@
       "size": 516
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/ipv4.d.ts": {
-      "sha256": "b4936041157e274d670ebf15807801ce65e7f68dee5e359efe4b18595c123705",
-      "size": 11230
+      "sha256": "49bf6f77d32ab99a82d084308f672adcaef46f7168c70f0dca7fd08d95b18c8e",
+      "size": 14147
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/ipv4.js": {
-      "sha256": "9871be333f89c77fd25c7d84cc50fda9df3589593bb23513ec009a07d672e647",
-      "size": 19751
+      "sha256": "69b33990eca8bf92704c0b47843c2869daa517ee5cb7cb170c052481bcb67c90",
+      "size": 24641
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/ipv4.js.map": {
-      "sha256": "15030c01cc721b3783f04a9c4ed0d066dc87911724abb3c123a170bccbd25ef2",
-      "size": 28442
+      "sha256": "25ab81b0b97f22f4d59324a92c234a1359bd9b287e49541a10456028a970f8da",
+      "size": 35152
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/ipv6.d.ts": {
-      "sha256": "af66dae1bab5c39a839bf36130517c5251469eda56ebf78e2977fab9606f12ab",
-      "size": 22339
+      "sha256": "311f4897892d32af454fdbd4d94105218494c11e9a87e3232a1bf13447602025",
+      "size": 26763
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/ipv6.js": {
-      "sha256": "948b8896f8a12604b9d2e3d64a6551bf76b397d4af1de6a17c1d7cc40cd6f656",
-      "size": 53734
+      "sha256": "324de282fcd22c918d9f025ba887045502655ea5163dd1a999da2227bf3f597d",
+      "size": 59938
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/ipv6.js.map": {
-      "sha256": "5ee0ede5154867304046bd944656af1f7e63906301a405e188be8c34ffcecce1",
-      "size": 84674
+      "sha256": "b90a24d514a92bde84d10ecb4770867377fd14bd747fd7162b624059c1483d5e",
+      "size": 92719
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/v4/constants.d.ts": {
-      "sha256": "da44823a7dafda0b199cf4e6da0e10ab5c39f1e4b036f554fcf583f3ad5860cb",
-      "size": 153
+      "sha256": "be45f59e39a1eb29e642f5876b7c935bf723e11f0d5d1f453bca24d40006a7ae",
+      "size": 794
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/v4/constants.js": {
-      "sha256": "1b1b9c5faf45d551c82e5321bbe06fc5eba2d89bcf0f95bbe7e5ff7937af1d48",
-      "size": 788
+      "sha256": "f8de9ffd2d22c3225856132439a631ff114fa1a0a91a2c16e7b51f924198db91",
+      "size": 2776
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/v4/constants.js.map": {
-      "sha256": "e81d22a9aba7c0039e4305ef375b2e1baea205edb4b8951f48b150ef1fb302fd",
-      "size": 945
+      "sha256": "40addf8670c6c50efa2481a992001f3ad4a9b154ef021312ef3d83f70ca9a5b2",
+      "size": 4133
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/v6/constants.d.ts": {
-      "sha256": "0820f572a027266e262856bebbaf8266d5519e143c1b0e51d10656fe04e3e894",
-      "size": 1029
+      "sha256": "1ba39cc1d3cc6857981c56ef75b455df94196080c2ff75c60f1ca04e2d2a9379",
+      "size": 1845
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/v6/constants.js": {
-      "sha256": "0e65bc3554afc387d509f4ad7157fd765deaaf25e96ef9257fe01f67702a6738",
-      "size": 2853
+      "sha256": "deaf911b262a1fc1f9943369a42563aa16a7f25ac1845010c0e5116508679db8",
+      "size": 5157
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/v6/constants.js.map": {
-      "sha256": "d42e4b64b4ba9024cb938b3b04f07f335074e35e0a4869b3141325053250f8c7",
-      "size": 4033
+      "sha256": "0ca22bdfabcf966b822c8b7439c6351341b6e79f82b64b9c8c203f708e8e672b",
+      "size": 7609
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/dist/v6/helpers.d.ts": {
       "sha256": "6f050095511244f289ccd718c8d697a9cb3e378a42a54cd24d92cfe98dcab9eb",
@@ -9737,7 +9777,7 @@
       "size": 5106
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ip-address/package.json": {
-      "sha256": "91166ee6e473fe20ec6029e6cdda2635b1e0c9bd6ec78da40a4671bf0c1eaa58",
+      "sha256": "019ef45b7c85ad49004eb7e9115e7ca73845ee3421cce141b2a8bde2ae4c92bc",
       "size": 2304
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/ipaddr.js/LICENSE": {
@@ -12592,6 +12632,54 @@
       "sha256": "fe198f342ee90150cb124e14d2927aaa710b8076546ece295985d13b76395e11",
       "size": 817
     },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/diagnostics-channel-react-native.d.ts.map": {
+      "sha256": "49cc5a03d0da4ec02a7188d4e1bf5740afdd58a4dc1c7020426175200687c233",
+      "size": 369
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/diagnostics-channel-react-native.js.map": {
+      "sha256": "89d5c2a92302da775092c32b74c1848f0ef0ea97718332af6a95d17c41d4d15c",
+      "size": 721
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/diagnostics-channel.d.ts": {
+      "sha256": "8d4e3e034e7d98b6727bf49cf917957ef70f55f7a18c2870a0a7918f72a25c16",
+      "size": 284
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/diagnostics-channel.js": {
+      "sha256": "f9bad41b60354f8d60964692f6ad76fc47359062fb9ae916e41813df8c7c58d4",
+      "size": 272
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/index.d.ts": {
+      "sha256": "af13a1f1a9080c6ef01af4e4c63bbf6bbf93c2675a94bb8a1c20f36ad660a0d2",
+      "size": 59541
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/index.d.ts.map": {
+      "sha256": "73be4bb3be98de8e0daf846eb0d5f5942d8c2522db5472cbef0c0dd1f0fd3cae",
+      "size": 15470
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/index.js": {
+      "sha256": "cceddfc98477e5fb3903979811fa744256fcf6ea291eb4c91a66e578481ca4ce",
+      "size": 63326
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/index.js.map": {
+      "sha256": "910d55bb1be3c2ab7841cbfdea78f1867ca597910129ac254a877bee91ae1fb0",
+      "size": 156565
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/perf.d.ts": {
+      "sha256": "7d8571309d2edd1403e7e80a52a8f352115a4c9b0247da2f03d6a80b8b852c1b",
+      "size": 328
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/perf.d.ts.map": {
+      "sha256": "309da63bfc61699451f321838d436f75be19501e7af922823585c870e4da7526",
+      "size": 223
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/perf.js": {
+      "sha256": "0806380d8180a201160b4b92e9f2ebf8cec2754c6df6fa171b2cb6ea44916295",
+      "size": 378
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/perf.js.map": {
+      "sha256": "aa3b20c0a1bb56ff663f0ecd42db7180ab8f17922ecb00069664a1463c94a90d",
+      "size": 820
+    },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/browser/diagnostics-channel-browser.d.ts.map": {
       "sha256": "c4731863b085a3211d1835e04826345b87cfe56bc14f9ad1ef3670358d9ccc04",
       "size": 359
@@ -12764,9 +12852,57 @@
       "sha256": "b15163201e4a5781d7aea17b15ecfcdddb640d412992a57ee92bbc5688b3fd29",
       "size": 824
     },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/diagnostics-channel-react-native.d.ts.map": {
+      "sha256": "49cc5a03d0da4ec02a7188d4e1bf5740afdd58a4dc1c7020426175200687c233",
+      "size": 369
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/diagnostics-channel-react-native.js.map": {
+      "sha256": "d4a1ccdf3fa52205af070264d6351f31dc1bd4caff604fdb0f2d80045b553ade",
+      "size": 738
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/diagnostics-channel.d.ts": {
+      "sha256": "8d4e3e034e7d98b6727bf49cf917957ef70f55f7a18c2870a0a7918f72a25c16",
+      "size": 284
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/diagnostics-channel.js": {
+      "sha256": "5103bc027b17c7454555b854ee2f76a9de78a73a92935645c8aa0d9b736c4aaa",
+      "size": 161
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/index.d.ts": {
+      "sha256": "af13a1f1a9080c6ef01af4e4c63bbf6bbf93c2675a94bb8a1c20f36ad660a0d2",
+      "size": 59541
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/index.d.ts.map": {
+      "sha256": "73be4bb3be98de8e0daf846eb0d5f5942d8c2522db5472cbef0c0dd1f0fd3cae",
+      "size": 15470
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/index.js": {
+      "sha256": "0f53151ca5dc8875260996c7779d8c150809bbac44eb18ce9d11f49460665e6a",
+      "size": 62632
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/index.js.map": {
+      "sha256": "a4ec7794172732a57205f5339a8d19c52b1afd1a486c8781c1fe9f4faf48de27",
+      "size": 156597
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/perf.d.ts": {
+      "sha256": "7d8571309d2edd1403e7e80a52a8f352115a4c9b0247da2f03d6a80b8b852c1b",
+      "size": 328
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/perf.d.ts.map": {
+      "sha256": "309da63bfc61699451f321838d436f75be19501e7af922823585c870e4da7526",
+      "size": 223
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/perf.js": {
+      "sha256": "41b40c08661446ed6c7f11f8a1f1e0cf5fe8b478bb73bf731e85bce81a373dee",
+      "size": 276
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/perf.js.map": {
+      "sha256": "25395bb6fa920eb3083c6108a90da85f0b5ca8dabe17be69283b93031b8b4d43",
+      "size": 827
+    },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/package.json": {
-      "sha256": "c1a8f6f3a568f41be739be2ac46520312d1af6918f2c9f66ae53990a7c50b3cf",
-      "size": 4362
+      "sha256": "c085d38560434a8915fd1817cd17cee316118078b07f40302b32ef4d8bc760f4",
+      "size": 5368
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/math-intrinsics/.eslintrc": {
       "sha256": "945b2b35c8d6dc3bb008e7a6391fb98f8d4103ca0dc64652b13dcbea0dd090e1",
@@ -14365,24 +14501,24 @@
       "size": 4280
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/proxy-addr/HISTORY.md": {
-      "sha256": "9bbb818f8492ddca7ba1454d43ea2b3e956cccd1d56ae4ab8b85d9560903b364",
-      "size": 2991
+      "sha256": "334e0c327b7eb9ead1e05ab99770e1466ab3b21945537af36be7b2aa90fd8c4e",
+      "size": 2480
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/proxy-addr/LICENSE": {
       "sha256": "a7996721249a136fbcfc1c201bcb5f414f38a701d4a24f28abe65e16cfcce813",
       "size": 1094
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/proxy-addr/README.md": {
-      "sha256": "409e75c7c493c60aeb91d36d4c0bbdf028b5ffc93fbe5372c1b9dbd711804e05",
+      "sha256": "1ecfed574adf9661f916ede92c5304beebdd3effed4d076f543a5e77669595b8",
       "size": 4131
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/proxy-addr/index.js": {
-      "sha256": "c586f959f09961edc6e261d9404455fce40998a221f71d44833bb4b12796c33c",
-      "size": 6000
+      "sha256": "aa7efd29bbd61cbcc1bdafde9e674db28ead077864f33bfad3cdd19bb5a3778c",
+      "size": 7340
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/proxy-addr/package.json": {
-      "sha256": "e490a79f8058cbb7c0e9fd3b9977013102b5cbd8d232259b93bb2ebf85834a51",
-      "size": 1183
+      "sha256": "b2e305ca817ae4e8b088e07f38c5df1d7ad77aa3473809e4c37a9a1c83600225",
+      "size": 1281
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/proxy-agent-negotiate/dist/index.d.ts": {
       "sha256": "3568fa0be646ebf28f9ead14e0c8fe3c7c6fb2bc846fc248f4161f02d7dbf423",
@@ -14637,31 +14773,31 @@
       "size": 413
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/.github/THREAT_MODEL.md": {
-      "sha256": "82d92a5f05d6e8f100275a0017d4fd35e293cf1b8bd725ef0df5a095ef8eba12",
-      "size": 4665
+      "sha256": "6a666b5d4079260b6f0d14ee4780116e058833ec56f2c79f22870372741f116c",
+      "size": 5817
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/.nycrc": {
       "sha256": "7e1e3a52df079fc764989d75b3aaf5228228c841978e0c9201d1f394c1fd2655",
       "size": 216
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/CHANGELOG.md": {
-      "sha256": "a25ba783e9f09b07a7e1e0c642c730883e3d5867225761ae52a055dce331818c",
-      "size": 42291
+      "sha256": "64175dd893c83c3d8656a57fdf23222b420fac264f64b0bbbbd4d2a52d006b94",
+      "size": 43391
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/LICENSE.md": {
       "sha256": "e7dc37bf662d7f786efcb46c545615e70c1daf458a38385521c63cf6607cdfe1",
       "size": 1600
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/README.md": {
-      "sha256": "804c314dd16acf5eb4a3b2028dbd602934d122c3d919a4324d5a27cb7ed51c96",
-      "size": 26906
+      "sha256": "05659085ecff60808f4b4fa169bc2f4f453e81bd7e1aa3cf27148b1c407030f0",
+      "size": 28771
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/dist/qs.js": {
-      "sha256": "0c03b0fabdac1e6514db5bdb2e9d21f17b31a9e11a1cfdeef3c433474f6de8b5",
-      "size": 53175
+      "sha256": "e5e356d2dfa7a6ffddd7250efc69bcb84b191fe23e14b50e4896f823ab7a7fd7",
+      "size": 53469
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/eslint.config.mjs": {
-      "sha256": "490948205e30c33e33989eeeec647a5ab0a46ecec64dfcbdc875b9850fdb7c0c",
+      "sha256": "7ca89b01855fcce5cdcf46d38d5b1e2a2c43d5596f74e7a185b84c01946dfa36",
       "size": 1495
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/lib/formats.js": {
@@ -14673,19 +14809,19 @@
       "size": 211
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/lib/parse.js": {
-      "sha256": "28a66634f3f61e9f501f838f6e98dbf067633b068cb17f0bded574032c8559ea",
-      "size": 16105
+      "sha256": "e78105814d5f66b4ce1d874b4d7bbb3a4c8c2b4cd7bcc8df3d761b4ab076673c",
+      "size": 16015
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/lib/stringify.js": {
-      "sha256": "5c830a072ecc7ff49859116b09fa840fa7e053317dcf5e0d2fb6e55452221286",
-      "size": 11688
+      "sha256": "96d17e8ad2c6fdf124f6a3a2a50b43412acbc67f0343b4ea782623cbf4de3253",
+      "size": 12153
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/lib/utils.js": {
-      "sha256": "50c7b4480a9c784d2c061c57472b0eaac020865d82bb0790a5f700db5f29523e",
-      "size": 12222
+      "sha256": "d1d1d5c915493d399388b8ea340a412e87c8421514c6a0d5b45dc07fcebe86ef",
+      "size": 12593
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/package.json": {
-      "sha256": "47477ed1243939a78ab502c3d1d10a3d0571c06f9c2dfa128d7c047dbb010bf4",
+      "sha256": "69d58ca5abcff9be3f6becc70940caa76d8ec1b72ef7d2d735305c16cb877dca",
       "size": 3192
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/test/empty-keys-cases.js": {
@@ -14693,16 +14829,16 @@
       "size": 7698
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/test/parse.js": {
-      "sha256": "6455f34463f64d0ac19fc167febf4efc48acd8fbc01dc32eabbb212b7a140ba8",
-      "size": 80338
+      "sha256": "98560014c592ee7275ab04caba2f41e6c63e9ffdbe7c56a124046bdf706da707",
+      "size": 88936
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/test/stringify.js": {
-      "sha256": "ad849c14f3cc4c9a54eb7ba2d419f0f8929fd28247a2aa824fad75b4ce2053cc",
-      "size": 58636
+      "sha256": "6f39992b3491fbeeaee9a457cd844b6934ebeca3a2c42f4acdc33aab508a0d16",
+      "size": 72353
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/qs/test/utils.js": {
-      "sha256": "fc6adb85d2a9058a8d9d594a5ac02721be35c4175d63ef9b32b0ba766fcdbec6",
-      "size": 24083
+      "sha256": "23c1091d0b56b5928792d56e1f9a9b3b8045a7db1ef2b03b6a865dca9c029376",
+      "size": 24907
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/quickjs-wasi/README.md": {
       "sha256": "f8db37af6ecfe7a7fba9483ff42e22409ef5dd395e60d762c9b5f3ca31229d9a",
@@ -15997,39 +16133,39 @@
       "size": 2339
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/source-map-js/lib/quick-sort.js": {
-      "sha256": "72ed4911cdc72232cac53cac995e28e865cd4302186173bba74ff6436c089915",
-      "size": 4068
+      "sha256": "1e2857cc4f6c9c36b764ce529f39b9243bed27aed809e895d7cec04c8a869266",
+      "size": 4244
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/source-map-js/lib/source-map-consumer.d.ts": {
       "sha256": "2ca1c32e3bd72c64662adf034d97df8606ba1e1399cafc75567809ecff4bca95",
       "size": 40
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/source-map-js/lib/source-map-consumer.js": {
-      "sha256": "78f7a8f6d20f51a99a9cbd8d552321b1a72de9b9fb9c39dbeb27dc84eb2eade5",
-      "size": 41580
+      "sha256": "9ad10db386da13c1f95e6a680d6298dbb306c77f57a9a3539e4595b723a7654b",
+      "size": 43611
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/source-map-js/lib/source-map-generator.d.ts": {
       "sha256": "11f9b1e28747ca9cf5f4f7d41a7f261ac98ecde6be7dc146824fa275ac1f169d",
       "size": 41
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/source-map-js/lib/source-map-generator.js": {
-      "sha256": "645482e8d23fd49cd025a0ad07c2e2beb173995138370d6a73e596e18e889bd8",
-      "size": 14933
+      "sha256": "07894c9ea1e674263e2e7694d43d4fb935e98549b93946205b9536c1420696c0",
+      "size": 15205
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/source-map-js/lib/source-node.d.ts": {
       "sha256": "e4a2e40e293158fb2ab29aadb9eaa6400c8d9be5851d45a95a76f9e2a4bb7c8b",
       "size": 33
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/source-map-js/lib/source-node.js": {
-      "sha256": "b45db8183550ca1e6259976f6ceee89f6764360c56cf206701bd2f7471144e31",
-      "size": 13808
+      "sha256": "d1a0ef136bf0e974ba956506c88e91fef5d8681bbf10c486ff9566a7d6d76f3c",
+      "size": 14180
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/source-map-js/lib/util.js": {
       "sha256": "0629f3ae2f3049cda3a2e87ea651dcf0cc71108f4681795ab989a8ac1573fc03",
       "size": 15403
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/source-map-js/package.json": {
-      "sha256": "58f8e94a461a5e461e0cb2bb2be681cbd89b9181989fd26fceb858e67711469a",
+      "sha256": "9f1ea63b1661d0f6e5fcd50b625d86cddd77de870a0019b23262360987b487f5",
       "size": 2548
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/source-map-js/source-map.d.ts": {
@@ -16977,12 +17113,12 @@
       "size": 2283
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/docs/docs/api/DiagnosticsChannel.md": {
-      "sha256": "05abea1e0a52c7210305c6cf5ce67ee770c88b6150e81b92778746529ace894c",
-      "size": 10856
+      "sha256": "770d93dfd812f62037c29059ff91753a4aab0b97d865a8009a3c7d3b278d5179",
+      "size": 11038
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/docs/docs/api/Dispatcher.md": {
-      "sha256": "c256be3b23d8b10e192eb63b0390cc05f10cd45db0f0f0c91694b4a33828359c",
-      "size": 46185
+      "sha256": "0ab6e9a16ac733bb2e2c6021d68cc6eaedda6b59155d68af734d83d6d0e3cb3d",
+      "size": 46320
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/docs/docs/api/EnvHttpProxyAgent.md": {
       "sha256": "a0eb830a46a3b42bc813462c6998cb6c568d918f1438401c11a96b94529293f2",
@@ -17173,8 +17309,8 @@
       "size": 12802
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/core/request.js": {
-      "sha256": "64a41db4ad51b780bd70174ef4de95b797aec4c724023f8fb82ae570adcebd85",
-      "size": 12828
+      "sha256": "3352c955f070baa991c4c7bd648c63732b120ebddd10cae01b2ee848cd172bbb",
+      "size": 13390
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/core/socks5-client.js": {
       "sha256": "5ee3d782919a74b4c0fc0aac0da1d39abd759f7c017f7b3d4b932ccafddd1be7",
@@ -17201,20 +17337,20 @@
       "size": 4735
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/dispatcher/balanced-pool.js": {
-      "sha256": "978f7b86cf4af168f8657cff48d0fb0d093d43715385c1f386b92d053d92af63",
-      "size": 5719
+      "sha256": "90989fe532a02854d88c5f4af9c8bbec33f24d2318d3b4534f1128e273e5463d",
+      "size": 5881
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/dispatcher/client-h1.js": {
-      "sha256": "9e257ac16377baa107d3e4fd41b1af00677cd02133547f483e069c5c7119c4ed",
-      "size": 44537
+      "sha256": "ff9200c5dcb081afc63cff840792099d06b659f1a3430871f967c70c3bc95edd",
+      "size": 45347
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/dispatcher/client-h2.js": {
-      "sha256": "7556231de2b76ffbca9e34a8af2034d4022799721ee7026c223ad84836b01da2",
-      "size": 27712
+      "sha256": "ed7f9b02ad63d3200062ae214d6f3dd0b7fd3e29271d0eee5b441a0599996ffa",
+      "size": 30100
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/dispatcher/client.js": {
-      "sha256": "923945cc690e25d8cb7f33319fc0b2f98396a3a9b42be3d7c85cb69db95cf4e3",
-      "size": 19035
+      "sha256": "07529b464fb6be9b42bd4a34d2ea0e090812b237ec3a1f047ab94df052fa428f",
+      "size": 19117
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/dispatcher/dispatcher-base.js": {
       "sha256": "b83ee0c7f9ccbf0ff06d4a127f1d7c50e337351ed605def247e049be7febbccd",
@@ -17269,8 +17405,8 @@
       "size": 1480
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/handler/cache-handler.js": {
-      "sha256": "f7478ce35f15c5b0bfc8c95ea9b3e9306d0a540bd32b60a30059121f83092673",
-      "size": 23279
+      "sha256": "328fdf6d0b5302d1f6d61aeab7700884e8a5bc1c372359c952a7bbdb2930ca65",
+      "size": 23732
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/handler/cache-revalidation-handler.js": {
       "sha256": "85a375bc55f22471cfa3d900d6f901a004a580fc68ca9aeb9c2885f330c7b01e",
@@ -17289,8 +17425,8 @@
       "size": 8969
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/handler/retry-handler.js": {
-      "sha256": "f20fba50098505550e15b24f91200dba76c85a1a21c8b4d18bda66ef96dba3bc",
-      "size": 11647
+      "sha256": "7ca077f088a84e4e4c1bb3bdc6524808b90e4aa21ec36382a03cb14080f727a8",
+      "size": 14426
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/handler/unwrap-handler.js": {
       "sha256": "618c664b488381f63ea43b8b3b1d26c3ee3a0272259941ab79410c0d6d8eaae0",
@@ -17301,12 +17437,12 @@
       "size": 2576
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/interceptor/cache.js": {
-      "sha256": "a995f88879cc1eb3d6fefac272884f9483b2d312da6b49a907027da414a6f838",
-      "size": 18500
+      "sha256": "cb7c1a724c51b1a1834a9e8fe2e6f1bd84312e55a4e7c7099b941085b2d6ff62",
+      "size": 19207
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/interceptor/decompress.js": {
-      "sha256": "16fa1f3cf8634560abf93a21597762a06a74feaa101ebf46d26e34fef31e3c37",
-      "size": 8194
+      "sha256": "e8d5ac020de639a88f5a890b6b4a7a64d44ac6941761cb1413da4201ad259c34",
+      "size": 15774
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/interceptor/deduplicate.js": {
       "sha256": "ff08e37261e35221586120cdc85ce08981064e7b1726e1089c116c70bfe20627",
@@ -17317,8 +17453,8 @@
       "size": 14181
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/interceptor/dump.js": {
-      "sha256": "bf3e5e8ea954de99bf2431bc89327bb99bc4820ddcfd72b55482e3ddd2abf12e",
-      "size": 2609
+      "sha256": "30d035bae71552ef4cd19b264728482abb9a7b5f82af47ffb9ad81e2541ea4bc",
+      "size": 2416
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/interceptor/redirect.js": {
       "sha256": "07e2ba6095945d7d374dfd6dd17450676f55cbd088400c19b9a1bf8a0010599e",
@@ -17461,8 +17597,8 @@
       "size": 9261
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/web/eventsource/eventsource-stream.js": {
-      "sha256": "2f6d67b03c4fbb4a4937f234cf859dde197f9bc31cdacb146c5b48d753c34ad4",
-      "size": 11731
+      "sha256": "fe7a94fe87999a6f1e489ca02d4069ae099800166954d32b080fe1282545e511",
+      "size": 12061
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/web/eventsource/eventsource.js": {
       "sha256": "4d9fd7d5e3b39f1c2d0332292febcae08d9a9e77cede87ed9455f8d904077ff9",
@@ -17537,8 +17673,8 @@
       "size": 29652
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/web/websocket/connection.js": {
-      "sha256": "02638ae58cbc702b6feed269d46976385de2ef8ae69da7d6289aaa8ae77e38dc",
-      "size": 14171
+      "sha256": "97657a119b4e6c47ac97c34752af8400ddb2584f3dea60b2ce51410f1b4e6def",
+      "size": 14594
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/web/websocket/constants.js": {
       "sha256": "e7b6d0550a367ba9edfb68b14bd3fbe44fd3042faf76901567b8c3ffc2ccfa84",
@@ -17553,8 +17689,8 @@
       "size": 3414
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/web/websocket/permessage-deflate.js": {
-      "sha256": "808e4fc2eb52ac7e0140cc37a0efe0ed2b13f4bd0119133c569030d3fab05f25",
-      "size": 2757
+      "sha256": "da8d8dc29515bce2ba4def5c3f811f8644eeb5d4819bc521d5811fbbdda4afb7",
+      "size": 3104
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/web/websocket/receiver.js": {
       "sha256": "9a1f6e6df954a772c5bed6c6d7b3ece04d5fc7a3208672e6f177d8f9d7bb110b",
@@ -17569,8 +17705,8 @@
       "size": 2774
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/web/websocket/stream/websocketstream.js": {
-      "sha256": "ac9c3a2b1de296925df72243ddaddc0ae30c5bbdb8de1cfab7f74156d36c009d",
-      "size": 17980
+      "sha256": "b059a716dc53fccde7443ed89567dfbcf0ffa019e41d5f71a09fe98e0e33430d",
+      "size": 17959
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/lib/web/websocket/util.js": {
       "sha256": "bb4a7bd7f2bf57e45245e41e05cc8d0bdb55feabfd16bbaff7a381863ba5907f",
@@ -17581,7 +17717,7 @@
       "size": 24351
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/package.json": {
-      "sha256": "d2fb5736b5adad6a74c3fba9345d756258e1e953a3a2a13c03fca1bd6c9f6c52",
+      "sha256": "aa69335f22e3b6b3e8dd3e6122914a197da41609b5ff37cfa765af5a855288ac",
       "size": 6333
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/scripts/strip-comments.js": {
@@ -17685,8 +17821,8 @@
       "size": 4557
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/types/interceptors.d.ts": {
-      "sha256": "4dc59f6e1dbf3d5f66660fceabe6c174d3261b37b696ae1854f0dbaf255fc753",
-      "size": 3594
+      "sha256": "1d5e86e300d9fdeb1e3e88aa4f24d780f045195fcb2dbc24b68bf49c9f816c5e",
+      "size": 3714
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/undici/types/mock-agent.d.ts": {
       "sha256": "9666f2f84b985b62400d2e5ab0adae9ff44de9b2a34803c2c5bd3c8325b17dc0",
@@ -18097,40 +18233,40 @@
       "size": 44
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/bundle/browser.js": {
-      "sha256": "a95cad47ccdfb39e5efeff8704a59632d4e56d47af38bdb75b11bb18c69c7e5e",
-      "size": 1584869
+      "sha256": "2f0006f1d5c554b27ef3756c62bf7c12d139772804b85ab147cbb16770055fba",
+      "size": 1557725
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/bundle/browser.js.map": {
-      "sha256": "5f6c5654094f8885fc140cf2fdcf6a43dffa4785dc56cf8f85e97a2ca9f2bf4b",
-      "size": 2731853
+      "sha256": "8a8c9486eb19eb66a3c54cf7d0d77ae8e04d443bcc2d80df34d2a7cfee9fc147",
+      "size": 2678482
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/bundle/cf-worker.d.ts": {
       "sha256": "11004395daa5ade0245a88d00f8d04c1eb8c0f7d1be41e446befcf64527d97d0",
       "size": 44
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/bundle/cf-worker.js": {
-      "sha256": "15fb4adc2d705d9ffa8e3620bd208aef2b8772cd935a848e370a376ae8e1fea9",
-      "size": 1540448
+      "sha256": "0125535bab0cd963dde0994bade8c1b0e719ff03edb4072a83bab8a14a2e38ae",
+      "size": 1512934
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/bundle/cf-worker.js.map": {
-      "sha256": "7bf2d19522ca1724922156d07c3b60b17d45e94f4d20b907f5c336ac5037efa1",
-      "size": 2710805
+      "sha256": "96f276fc98dded24d0190b4cd45ec21e7339cbd09f0d6741555926156f166954",
+      "size": 2657299
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/bundle/react-native.d.ts": {
       "sha256": "11004395daa5ade0245a88d00f8d04c1eb8c0f7d1be41e446befcf64527d97d0",
       "size": 44
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/bundle/react-native.js": {
-      "sha256": "0daddc0e5e17e7626ed75914c7187dab0fe277b6da0e2a6a54e427d0ecbd41f7",
-      "size": 1540908
+      "sha256": "2f489335c2fe591fc5901b60e1c7fb5ed634062cdc460f158a750884aba4032d",
+      "size": 1513394
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/bundle/react-native.js.map": {
-      "sha256": "be004532bbc95f012b46661fb189b5513ee2a9e27ef2bbe90959a6e19231ea6a",
-      "size": 2710529
+      "sha256": "4cb2fb4456ecdd46867319092e22451329139927ec064b71a79a09f1570985c1",
+      "size": 2657023
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/package.json": {
-      "sha256": "c412bc06a6a1244920651a902779b449a65757c5681cc5de02d1fb08cc32a523",
-      "size": 6054
+      "sha256": "d4740b0015b5da8908abbc001295fe080ad6121215e204b5d613fc95d78717f8",
+      "size": 5960
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/protos/generated/misc/common.d.ts": {
       "sha256": "ae188554033ea86fc0bc0c11ec9a71ca4ab6d00410ba870802de40f459fb3f2a",
@@ -18361,20 +18497,20 @@
       "size": 16511
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/Actions.d.ts": {
-      "sha256": "60aa71f28eb58a142a80e8d5388aae6f17fc6fc573bfd02a35d577c885f3f15f",
-      "size": 2067
+      "sha256": "4e0f1947c4816c0bd6397ecf80a66bb95bf07111bf5d4f93d9949a55beef2f64",
+      "size": 2174
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/Actions.js": {
       "sha256": "5e2834fb831743d7131ca24262f4a47a5e6ccf8934454f1e0e13066264ce3fc1",
       "size": 4337
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/Actions.js.map": {
-      "sha256": "1afe4ea8cc097e6844d4358c0f338879d3f1d3e22e7fa32f93761cda6cd071a5",
+      "sha256": "56f4dfb5903aa5be1ea0145d2f5e6386e0b4acf23fc01c9882657fcd494fb18c",
       "size": 3877
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/OAuth2.d.ts": {
-      "sha256": "cd9debb3ab6a512a24ddf2bc2d88d9f9c9eeaa76acb0fc27a3cced0df38548de",
-      "size": 1615
+      "sha256": "f5c9002557a6b1d519c3e2c26ad3c3b0e09ce163fd7b3d47f25aa87f33d163b0",
+      "size": 1627
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/OAuth2.js": {
       "sha256": "0c55cb450cf179731e58f04d68451daa6ac0433781b1b794d4874f89447a3852",
@@ -18397,16 +18533,16 @@
       "size": 8368
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/Session.d.ts": {
-      "sha256": "b2e087690588eca2d71c154326b7db2b0bef51ecba7635b80cbd67518ab16e8f",
-      "size": 9438
+      "sha256": "215a9947281b6c0fe84335700b188b6b83ddd089881c79c461f29d963e7f108f",
+      "size": 9162
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/Session.js": {
-      "sha256": "80ab883bbe969b4af16f23f2cb4647b865f8cb8a1a715af0483246e0fa5aee82",
-      "size": 16802
+      "sha256": "d1aeb55b7f1bd73ae2d8a0adbdd0941d1dcb904e4eecc020ec608371294a2128",
+      "size": 16661
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/Session.js.map": {
-      "sha256": "4f92a6960cb9be2a2c14c6e3740c9915420250d3fd7d7284ac05c146511860e1",
-      "size": 13635
+      "sha256": "a1c30ceee2acea1f24df0f233035b595001f0d815a0480fa57b36ca87af66814",
+      "size": 13440
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/clients/Kids.d.ts": {
       "sha256": "90aff377b682d9c6e8504afb0e34c0e1f6b456c29623ba4469c1ee0b0facc785",
@@ -18517,16 +18653,16 @@
       "size": 284
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/mixins/Feed.d.ts": {
-      "sha256": "91b58ce710b0f55cfb7d63f209decc2ede8604918c1fd6df26173d812ea1938e",
-      "size": 4136
+      "sha256": "c3787ae5fce3252a52e8b15e7fb8fad5150353c7867b080e8f43c109b8e8f761",
+      "size": 4215
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/mixins/Feed.js": {
-      "sha256": "69698fc6b652fa10e04c007a2ad41f26c405353b5e156654f313bad1260287b9",
-      "size": 7059
+      "sha256": "b909efbb0f0144ea46cbc9f2cc1d54a89b8e416da87f4b1aa793d78a0eeefd74",
+      "size": 7134
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/mixins/Feed.js.map": {
-      "sha256": "da7f50c09d68ed16e9264e2e0f79d105279408df41c059c00386f37d9835ba64",
-      "size": 5447
+      "sha256": "84008b3c01de07039724797ded3ce2a7f381d3eab1f3907c48e0e76c6a5a8b80",
+      "size": 5500
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/core/mixins/FilterableFeed.d.ts": {
       "sha256": "489f7be7300923edba321d519a26c3b16aeb83bfec68c289073ea1940e1f804e",
@@ -20185,16 +20321,16 @@
       "size": 1408
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/GridPlaylist.d.ts": {
-      "sha256": "5d38213f35bf6060e536757ab7b241fd6d96a133032d5d98d70da8ca9899137c",
-      "size": 696
+      "sha256": "18aa9642685e1f6c9dbee3cbaec72b42c6f4c24c17afc3b9ee464f298c10fd8b",
+      "size": 743
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/GridPlaylist.js": {
-      "sha256": "f12fa9c11f04179a8b8f7c9d63204b9a3ee492c897119af9733ff38331c2f2bb",
-      "size": 1430
+      "sha256": "286d5922d5ced92dadae10450fbd8094838bb4e1ded9242cf8e1b6d71ab5060a",
+      "size": 1531
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/GridPlaylist.js.map": {
-      "sha256": "97a3e9cec747eba9b601b5c1498e6d758bed9a57c66f68e65e42093a4ada9737",
-      "size": 1600
+      "sha256": "9a2f5758dbf01d6fc4ea92a10d1217e1c89535ce607bc512389254b22f6b66b9",
+      "size": 1694
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/GridShelfView.d.ts": {
       "sha256": "2e3ab2e8d9bde748c332d969a494db3c3050777834d64fc38c7280f1380d13c7",
@@ -20425,16 +20561,16 @@
       "size": 748
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/HowThisWasMadeSectionView.d.ts": {
-      "sha256": "f4ce3c6c6d428070df980bc89f46085c43e9e599633a0f4e704f620d23ab8a3e",
-      "size": 314
+      "sha256": "e1477063ed5e0334d732cb9853919ba5f878fae81c61caa77a9bb4c35a636551",
+      "size": 343
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/HowThisWasMadeSectionView.js": {
-      "sha256": "bf5e97bda535316fb1f81d0be8537ccc564e54e18da70906eae37ba8018fdbc3",
-      "size": 679
+      "sha256": "6fa4e3db708b08213614ebc372ac872c6e3b4697b1437da262b744105a13f8e5",
+      "size": 830
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/HowThisWasMadeSectionView.js.map": {
-      "sha256": "e2506a6ff1e8227f4ec38f64b89af163b24854744b10981fb40c5aef25aeda58",
-      "size": 780
+      "sha256": "a9153c4bbd259ff7ebe97d4e12c0acfb3fbc43511ce129253872cec5cd5fb3e8",
+      "size": 924
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/HypeFanCreditsSectionView.d.ts": {
       "sha256": "b18714edd060a712f9d750bdef398fc0de99ab8d23e71038159a034e54237c50",
@@ -20736,6 +20872,30 @@
       "sha256": "33b3caa3c37dc0558191da047223c9a540ef64123502fd2a78518cd391e975e5",
       "size": 623
     },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamOfflineSlate.d.ts": {
+      "sha256": "da6fca6e5918c45cb824bcc6ca1db81e78a0ab2b04db28eeee3d2a6baa3f3e75",
+      "size": 455
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamOfflineSlate.js": {
+      "sha256": "020b2e7e5858a33dbb6dd2d59406e2f677314067dd2b36230b91a3e9db08f212",
+      "size": 715
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamOfflineSlate.js.map": {
+      "sha256": "a82debcf51c948931f22d7ef001b26f1da8c03c73ae204e71f9505c26e20c63a",
+      "size": 816
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamability.d.ts": {
+      "sha256": "935a2c4129d7cf06c2ae2e88b2a9188cdb798bb1102c21824ccd30b56226ced1",
+      "size": 932
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamability.js": {
+      "sha256": "ecbcb5b4315c617dd6e0dd0086ee4603dbee4f68cf4f2fc3ffd17ff5c8b1c550",
+      "size": 1723
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamability.js.map": {
+      "sha256": "7a4ed6a352387225c0d45d774cbb71f255783456ee98e833d0dff6c6dd170a50",
+      "size": 1520
+    },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LockupMetadataView.d.ts": {
       "sha256": "ed01d012e159d119f79347baaea279911af14cdc16c43973a528179e74e5950d",
       "size": 601
@@ -20749,15 +20909,15 @@
       "size": 934
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LockupView.d.ts": {
-      "sha256": "6cc5f762af445f6c0963375c45d474a2150d4454eaac609b90f96c09b6bb7831",
-      "size": 781
+      "sha256": "45c06d57d57d247e8a24a7989e8a02ab44f33782504bfddcffe80a0ef7fc0f3f",
+      "size": 790
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LockupView.js": {
       "sha256": "6fd035c4c436be53b945c6fcfde94ef9e511943489508c64b05729b365caac97",
       "size": 950
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LockupView.js.map": {
-      "sha256": "6a5c282a35da3a77d7e3a05cf6dbff6ea1427aff0efebea3b926b7859dd4120f",
+      "sha256": "40bc2e8aadf3bbef91e601ac92639d843479196122a827146f0ff79d2c90b8fc",
       "size": 946
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/MacroMarkersInfoItem.d.ts": {
@@ -23592,6 +23752,18 @@
       "sha256": "337f054726a92d0ade5da767d88d1e3ccde0d0fb18e2eb84e552b7e690ce961e",
       "size": 461
     },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoTitleHeaderView.d.ts": {
+      "sha256": "c6928a82eaa69350e1ec0adcb924bfad9a7367e750375d161994051058549f84",
+      "size": 437
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoTitleHeaderView.js": {
+      "sha256": "730b44d8a7ae3f5af20d716e439c7da721e4b14f9c7f1a6fc9dd1f0d1d576b5c",
+      "size": 741
+    },
+    "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoTitleHeaderView.js.map": {
+      "sha256": "dca90e638b4464c84755e26d5d0a47776f4cd0e414bc8d9c3e5d6bee856a8909",
+      "size": 784
+    },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoViewCount.d.ts": {
       "sha256": "966f776df924334c5b34d4f8a194e830727cba0a7622e9fec272b754c0d9ce44",
       "size": 413
@@ -25225,11 +25397,11 @@
       "size": 966
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/misc/Format.d.ts": {
-      "sha256": "ed871b4587ae7e72c6b95fcee9864e2b4c72ba605312a4878899ff3a16381d3d",
+      "sha256": "be3f4fe329455bae3fad7bf7ea949e75d2ff9bf2c63f7dc69c1de4a82110dad5",
       "size": 2630
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/misc/Format.js": {
-      "sha256": "2e21bb4bf13fc7b894f439a97364f3b2435316f90f235a7922dceb74f6b552dc",
+      "sha256": "f92060a9ef50dd23a86ea4aa35e09f984ae821f053740e988cc42357ceac5386",
       "size": 7786
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/misc/Format.js.map": {
@@ -25289,12 +25461,12 @@
       "size": 2662
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/misc/Text.js": {
-      "sha256": "e2bc09cba4e8ee48202002cc0c332cba08c0cc4abc217af174c0c52a2f1d4900",
-      "size": 10468
+      "sha256": "bb09394ec043fe428faed40d7bf948dea8786c86dc2f3e4a13a37fd5367d7a9c",
+      "size": 10680
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/misc/Text.js.map": {
-      "sha256": "b0f15506fe16041912205358a85440771af658981d789a42d91cfdf958872926",
-      "size": 7634
+      "sha256": "cddb6359366dca51b4d25b6d8ee7813e70f85db7da0e363438515a9ecf0019c7",
+      "size": 7830
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/misc/TextRun.d.ts": {
       "sha256": "94607928fda4da8126d164df73014efb5d682d30eed50e6ceda1311711103a52",
@@ -25525,28 +25697,28 @@
       "size": 997
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/nodes.d.ts": {
-      "sha256": "8dc635eb0c3341b79e2312f35b2e07b6f0cd53e612441735bb7840271ba7a23d",
-      "size": 46730
+      "sha256": "25561d0ab50a058c156a496842b3852fb9bfc49397d23971b6d6e5cf334c54da",
+      "size": 46983
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/nodes.js": {
-      "sha256": "0659235cbcf5f5047e6819420dbaeff3ee86d9bcb5020163d7f2c474e622dc63",
-      "size": 46849
+      "sha256": "df26cdd87f85fb48e399858ee5b4025b681bcf79e0f10bf310089da79c705682",
+      "size": 47102
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/nodes.js.map": {
-      "sha256": "15cc1b59bf1f4f1b73e0dc640d3d3d5875c1f230992b46718495b4f89bcd97b2",
-      "size": 30421
+      "sha256": "d1b6cf1e21f6684ef83f632de3e672839da86a043e95b1514f1b5ae61d96ccb3",
+      "size": 30586
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/parser.d.ts": {
       "sha256": "7dbe5857342fb8df4d8691e1f52b2ebd851076c559c1cb94a48952d69f66d8f3",
       "size": 5229
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/parser.js": {
-      "sha256": "c053bcc460d392982e814b0f7693e4bf3dd74d1ddc8b73206a1bdac4339b19c8",
-      "size": 28127
+      "sha256": "901b2070583bd9000453183b656494ca867f3d7f71e2e5bd36ee18a1e7441dfe",
+      "size": 29022
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/parser.js.map": {
-      "sha256": "34a71bf1a8d56ca7fa2017aba7a48d2e7abf7218f9657422e11b75dc7cd903bc",
-      "size": 23049
+      "sha256": "c8fb7806d0766efe9d1699dd7ef27867612138fb950d2f136dcc4f538956e099",
+      "size": 23605
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/types/CommandEndpoints.d.ts": {
       "sha256": "999f1c62906f03006db377ca47e54970c1f0e7241c82f5bb2716a1f2ac29b765",
@@ -25561,8 +25733,8 @@
       "size": 146
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/types/ParsedResponse.d.ts": {
-      "sha256": "c6edd418b91588133f90a9b6de92dee215635e444b1a755f5595ff0993a5d01a",
-      "size": 7560
+      "sha256": "042f641e6288031844578e3d8aa99d4f4ee484dd9e7218a811646583d4d99eca",
+      "size": 8243
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/types/ParsedResponse.js": {
       "sha256": "fee929e3199dd165e19ae45f2e67c92d9ffac7a3edf569f50bfc0b802fcddb9a",
@@ -25573,8 +25745,8 @@
       "size": 142
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/types/RawResponse.d.ts": {
-      "sha256": "4a238b77b20ba3855ccec4636667dbdabe4475f2cd25c1ef57641318ae70d775",
-      "size": 72251
+      "sha256": "72fdc2d85d8367e1b639a40ab5cc2874b422897b594943b0b3f1da467571770e",
+      "size": 72770
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/types/RawResponse.js": {
       "sha256": "9d5fabf3e4c4149cf8797727fd1865ea670350034122fba503f9eafbef7c2d4f",
@@ -25609,16 +25781,16 @@
       "size": 803
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/youtube/Channel.d.ts": {
-      "sha256": "daff9a7d9eb08dfc345820ecabf4ac72918ea9d1949062ca80e323cdd3782446",
-      "size": 7440
+      "sha256": "7f50e0c24868c5d5017601c372578122d51f455d5746a1e65d37292985c17884",
+      "size": 7504
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/youtube/Channel.js": {
-      "sha256": "55552a144ada35701233bf2b397af83b23bbc0af6f270fc17fc20474e7cebf74",
-      "size": 18832
+      "sha256": "f1a73bb01a1cb18571eda1fc3c829e63f9631dc93ae72b508dee87809d1bd847",
+      "size": 19044
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/youtube/Channel.js.map": {
-      "sha256": "501cfdf2f5e4c7c49c6269c8dddb20ff276add3657dec3467044e218d442ba6b",
-      "size": 15660
+      "sha256": "c7bd36f93248d747508ba338f6921a680a24a64064956e3ac457013f60303674",
+      "size": 15903
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/youtube/Comments.d.ts": {
       "sha256": "21b323bff9612d593472b83d170378180dff26b10b650707578c49ee8718a040",
@@ -25705,16 +25877,16 @@
       "size": 2601
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/youtube/LiveChat.d.ts": {
-      "sha256": "7e52c6d07fc947fe87975905787036914b988e12d453df1b1e3bfed19ad61ec8",
-      "size": 4719
+      "sha256": "49fba4548be0a407d893b8212365d8135ed73026dac47eb4f01e193a86767a32",
+      "size": 4272
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/youtube/LiveChat.js": {
-      "sha256": "152480cffb376a4e708d33ce486bd21eeee844f49275b37c1e6be6c412070ac8",
-      "size": 9646
+      "sha256": "f4b8e78493b1316a32edff8b405fe58178c8c79131c7975a8491dd8f526876a4",
+      "size": 9512
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/youtube/LiveChat.js.map": {
-      "sha256": "f858c91c282645d219f2f2fbbf1c85573d41a6aff8559477e8c4717137bec983",
-      "size": 7963
+      "sha256": "2bcb20d404d5163c4cf7985c1fe3ccc141ed4b9fbd510e67ccc287eb7317e8a6",
+      "size": 7778
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/youtube/NotificationsMenu.d.ts": {
       "sha256": "d7ce468df2d9194d28e2b69a6419c1674dde233fafd26ab74e63bd012706cb4f",
@@ -26281,16 +26453,16 @@
       "size": 2148
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/utils/EventEmitterLike.d.ts": {
-      "sha256": "8941225d4189ee1f5678748fd45d23d02862be65d8ad4ea87a1a1d03f7e35950",
-      "size": 336
+      "sha256": "f0591d722fb055087749ebd45991dc8e7091c4faf3a1e99c5c0f4deb2aea3ba8",
+      "size": 524
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/utils/EventEmitterLike.js": {
-      "sha256": "06a236c1da9aafe3d3f1f908f48a224122a16e3858acad10cb811849f6788e51",
-      "size": 1346
+      "sha256": "034473d009356f640d1debf43e5d7006ccbd35bab7814dca7539efa650665b37",
+      "size": 2205
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/utils/EventEmitterLike.js.map": {
-      "sha256": "9fef1f3ce1a5d209bf7068547d4eb91c72e9c6b3053522de131bd69a3953c506",
-      "size": 1548
+      "sha256": "6042fdc7dbe5695f1f27324d957ab76cf800caf461220c9a1b83577bdbc67434",
+      "size": 2386
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/utils/FormatUtils.d.ts": {
       "sha256": "520f8b013a1712106cc75dbf5036e300a700ce7c2749777db9f1f73ef652e642",
@@ -26345,7 +26517,7 @@
       "size": 3749
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/utils/StreamingInfo.js": {
-      "sha256": "0a1c562f4feeb38ac5321c92a1245d5f0696ca49c31364cfcf027a8d275332e8",
+      "sha256": "73ce8d2c2deddfa938033706c334986f2fb9c5ffa902020fd62a0c5c71bb4bfc",
       "size": 25285
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/utils/StreamingInfo.js.map": {
@@ -26365,16 +26537,16 @@
       "size": 7764
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/utils/index.d.ts": {
-      "sha256": "beb4609853362741ba3dfa114b1f4c34fd3bda28c929173d04696002ad70e89e",
-      "size": 559
+      "sha256": "14d718fd35cd58fafc4d2c9b7092d879fe42ac237380c37fa550d29e839ba9d5",
+      "size": 568
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/utils/index.js": {
-      "sha256": "841a3829ae7423677bdb7fb6dad7ba3cc3c21845e29981ce11f3a326d32ff446",
-      "size": 592
+      "sha256": "e9ddc24c5cae84fd2b5826b1a170cb3537f8fcdf7138181ea990f3f80c8dfa1d",
+      "size": 601
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/utils/index.js.map": {
-      "sha256": "c4967d28a7d718117c2316cacfa60be1b6b0d4739ab7f3cb4eb4373ea9bfced7",
-      "size": 582
+      "sha256": "6d25ccc4a5c4b28f1b9ee732eabc523431a1f12b43e6a65cdaf3f7cd776d82b4",
+      "size": 584
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/utils/javascript/JsAnalyzer.d.ts": {
       "sha256": "ab7004d7d9ece005af62b8b68146b1d4a6b58ac20b4efa34fcfc07cc225ccc1f",
@@ -26449,52 +26621,56 @@
       "size": 888
     },
     "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/package.json": {
-      "sha256": "202614d918d4b42ed7a2361bee7ec1aa2b1bb790d1a113ca56f98ed498e6cca4",
-      "size": 5456
+      "sha256": "af27d5235d3110bb0894c217ea98d719240c817df37a87eb758678fa87840408",
+      "size": 5382
     },
     "dependency/bgutil-ytdlp-pot-provider/server/package-lock.json": {
-      "sha256": "04036af33f31dd72c9b6a2e4d2baf371d7a4ed466d432523beddad0477e91b74",
-      "size": 200971
+      "sha256": "0bc16b0f14610bb3bd71706ab2c381571db64edb3de6554ab5bb8f8b80be124e",
+      "size": 208788
     },
     "dependency/bgutil-ytdlp-pot-provider/server/package.json": {
-      "sha256": "4affe797524e314b3cbb7d192a16c251495b5c8f6aff7a1e996689911e531443",
-      "size": 1579
+      "sha256": "a7a7d69b047384c3a239246b256c608ef298393776a3bd443b4db5ba4f2c1d2f",
+      "size": 1693
     },
     "dependency/bgutil-ytdlp-pot-provider/server/src/generate_once.ts": {
-      "sha256": "c8a2a22a07d9576c73377ce79edced330fce69c86d3bb901bd81032fa43ab2cd",
-      "size": 4662
+      "sha256": "61132a71bae053e0fe0abd4e5507371fe204f6d0c76f8b606ea5c83373677620",
+      "size": 4801
     },
     "dependency/bgutil-ytdlp-pot-provider/server/src/main.ts": {
-      "sha256": "590b58102d88447e088fcfe69b71594559602c74bfb28827af0e16c48e4e0218",
-      "size": 4149
+      "sha256": "7227335a0ca88399bdd2197f29929e3161421fb0d969aad0227dd6d93d352d8f",
+      "size": 6149
     },
     "dependency/bgutil-ytdlp-pot-provider/server/src/session_manager.ts": {
-      "sha256": "464a2e1b9590c98a49a7288b7fd7249659eba575dbc506f068ee45b432f95de0",
-      "size": 21397
+      "sha256": "3c81835114dd2a7b7e5ecdecf04e5c340ed3b860408ee187fe4ee02bd6e55777",
+      "size": 22737
     },
     "dependency/bgutil-ytdlp-pot-provider/server/src/utils.ts": {
-      "sha256": "4bf43f6dbb3361b35f185b833e97a4c8249804fa675b6f37015ae7ed20efcd32",
-      "size": 653
+      "sha256": "0209701f8c527366ed5eb9ae95769522990f7873e127a9da4deb72a0c6a6eb18",
+      "size": 673
     },
     "dependency/bgutil-ytdlp-pot-provider/server/tsconfig.json": {
-      "sha256": "3709d6cc9b127b674b0ae4997c144e55812ec976ccf63a7e482581473dbaf869",
-      "size": 828
+      "sha256": "225d80a92df73ca218aa395de7828f9878816586933aad53f41393de4374f9b9",
+      "size": 856
     },
     "dependency/bgutil-ytdlp-pot-provider/server/types/commander.d.ts": {
-      "sha256": "290e470503eaabe716fa373995e076bb2465411eb92c18de62c65a7ed98b9d8e",
-      "size": 94
+      "sha256": "61029ca9c44b5deea55da5f0f67f9ea25c905df57449a727a65bb395875baa72",
+      "size": 98
     },
     "dependency/defusedxml.LICENSE": {
       "sha256": "fe17ac2fd19c91519ad0896bcb7e08bce54485cf1fdff73970ffff113968fe89",
       "size": 2454
     },
+    "dependency/deno.LICENSE": {
+      "sha256": "f62497fffecc0852960c8d3e6934b9db86d16396e9b604072e923892cae3a588",
+      "size": 1074
+    },
     "dependency/deno.exe": {
-      "sha256": "c5db43554211b07181bf92702789466d3403e450cffc09e123583f1c315063ec",
-      "size": 101070112
+      "sha256": "924397800533d3eb0ed0c889b20ad70e18b970d93acd8135bc043f425e528266",
+      "size": 98081568
     },
     "dependency/fanbox-Pillow.LICENSE": {
-      "sha256": "f1a74ff9111d22066757d13cf6cb0057952d88eec5250f085501d40f8940d311",
-      "size": 78040
+      "sha256": "7d1221709bc7adc31be2223b805b499adb3f4a34f648641397ce21f4ee0f1064",
+      "size": 78466
     },
     "dependency/fanbox-certifi.LICENSE": {
       "sha256": "efd4508e127828f464236142d1a7acc70c3c816c0c5eecbd7f8fc65649d446ab",
@@ -26513,352 +26689,352 @@
       "size": 1556
     },
     "dependency/fanbox-python/PIL/AvifImagePlugin.py": {
-      "sha256": "602c37986b198aef0b0e9bbc79466e7f8a3eee7b8f4ce5ba08503a1483e45933",
-      "size": 9323
+      "sha256": "d64fe66e4ff27d628780faadd129f664d0e713d65a6bdcf4f946bd422d87d6ad",
+      "size": 9718
     },
     "dependency/fanbox-python/PIL/BdfFontFile.py": {
-      "sha256": "99bd5634968cd1e7bced1b1f44b0f815913fa8e101cac2074fd7da59f9b9773b",
-      "size": 3409
+      "sha256": "68909057709d4a55dfbffed11595a4a3dfd074c24361b388a686d40c1867ba82",
+      "size": 3382
     },
     "dependency/fanbox-python/PIL/BlpImagePlugin.py": {
-      "sha256": "1291e85528585f2a6ac671288924a19e00fb08f842798f1e7f0487d46e659d79",
-      "size": 17066
+      "sha256": "ba361f6039637e1136020155f042002882835ad3402084c9e027d6c063de1af8",
+      "size": 17032
     },
     "dependency/fanbox-python/PIL/BmpImagePlugin.py": {
-      "sha256": "71ac1005307f5d9a2306ddae03bb9df0f0e0b32a9ad10491a813fdb8802086c0",
-      "size": 20395
+      "sha256": "cd3d30275991e278244b490db80c751342c5e555131204fb428b3875e54bc118",
+      "size": 20917
     },
     "dependency/fanbox-python/PIL/BufrStubImagePlugin.py": {
-      "sha256": "3b2a82334b9422e153315099108f4fda20377a83785d540f7c57cdb835bfc9e4",
-      "size": 1757
+      "sha256": "c8f042b828044ba702b1840d0093ed746b4f4db8d481e2576cba22a30fa18f1f",
+      "size": 1745
     },
     "dependency/fanbox-python/PIL/ContainerIO.py": {
-      "sha256": "23ac8efd814412a30a035724804133176aff224e69fc68ccf91ad63896234a56",
-      "size": 4777
+      "sha256": "bb8bb2fd765e650e4363c66a90c69ba10e92a4f44318ec075dad7bd222db8479",
+      "size": 4824
     },
     "dependency/fanbox-python/PIL/CurImagePlugin.py": {
-      "sha256": "3bf6c5b56f3662100cf3f17cb69af73b952bcca3cfca257d4b6ce357d430a9a2",
-      "size": 1866
+      "sha256": "992c71d697e796375883d1a0261b3438f88844f54bea5e5c8d6167bbf8726590",
+      "size": 2852
     },
     "dependency/fanbox-python/PIL/DcxImagePlugin.py": {
-      "sha256": "2f6d5cde0557e883e6938cee7ff96db779807917dcb8209c5e1902569b9e7765",
-      "size": 2264
+      "sha256": "0938ea04cb87adaced56786ee2239e5a4c875376838140a0c146d0790a777636",
+      "size": 2406
     },
     "dependency/fanbox-python/PIL/DdsImagePlugin.py": {
-      "sha256": "d89c73bd3b276a2684e71584f9b523363bae37a1e3842695ba8cd8ef8325f585",
-      "size": 19556
+      "sha256": "a03adf884e427d56e0f05638c11fa29cc84fe8ba72e6e3eee3de1b47d6e716ae",
+      "size": 19819
     },
     "dependency/fanbox-python/PIL/EpsImagePlugin.py": {
-      "sha256": "8e542a423b8a4b36ffbd585d355947ffebc2f4468badac08227262ce661a2083",
-      "size": 17105
+      "sha256": "678faa7c7b712bfdf9c7b6536906ced6c66ab8c7a30374d85ca33030cd9730cc",
+      "size": 17627
     },
     "dependency/fanbox-python/PIL/ExifTags.py": {
-      "sha256": "362cafb665044fbf41322a248a3313a7fabc75e596ce9c9db5371305f272f0a1",
-      "size": 10339
+      "sha256": "8a2248027fbdd9877ee789de6bf8b15e6df5eecc13b30f0f0637a46894ca0794",
+      "size": 10301
     },
     "dependency/fanbox-python/PIL/FitsImagePlugin.py": {
-      "sha256": "6cc4f109c3647977760d14221f6f79b3eb7e69ac0573dd9fb0fb3f3b2294937b",
-      "size": 4893
+      "sha256": "3b116af52aad541376f2125ef93785832dc7bb36fb67e815a85cc917d6abf317",
+      "size": 5536
     },
     "dependency/fanbox-python/PIL/FliImagePlugin.py": {
-      "sha256": "2f5bdfe108ec68c57479141399fcb5c27a89f65f61195e65bd320b5bbce7cc3f",
-      "size": 5113
+      "sha256": "62ee542fd7c0c79c567b933299c316676bdbd059697a84c004f88debc65f6c17",
+      "size": 5358
     },
     "dependency/fanbox-python/PIL/FontFile.py": {
-      "sha256": "396411a1da03f7640305e12e6a979d0e4efb53f80ef0c2254dc7cab7f44086cc",
-      "size": 4367
+      "sha256": "58bf3a4021a8667f50c6cbc7974f7a14794b5bb4c26ba9a91a6e1855a00a8b63",
+      "size": 4486
     },
     "dependency/fanbox-python/PIL/FpxImagePlugin.py": {
-      "sha256": "776ea3af362809c49c249c00db0fcbb237612b3fb4010dca11e53009177767e5",
-      "size": 7590
+      "sha256": "a85c06b977caa670404b998193d75c7bfbcecec266e9a634095fdc1350289a09",
+      "size": 7762
     },
     "dependency/fanbox-python/PIL/FtexImagePlugin.py": {
-      "sha256": "fb32afbe131373351ede8d1fe07a430bdfc32ba94a1d3e4b0017f4af9fb797ee",
-      "size": 3685
+      "sha256": "0e8d7591b3a8b44352652b0f1e0d0aa49a6b21618a87345ef29450055e26ef7e",
+      "size": 3832
     },
     "dependency/fanbox-python/PIL/GbrImagePlugin.py": {
-      "sha256": "21bff2df967334e98ca86d92b8eca3c518773b1b78d90a5c11c80b6ba0619ad0",
-      "size": 3156
+      "sha256": "8de0ccf95823b05c8e8b04ecb84539938de70f61a85c30f58323af5710367981",
+      "size": 3166
     },
     "dependency/fanbox-python/PIL/GdImageFile.py": {
-      "sha256": "e4d41054f16930c95eb4a0c29eb3f5dfc7761809ea8440a60dc6b464fc379f4c",
-      "size": 2892
+      "sha256": "dd9031c22d100698bd9e9a0be41d86f0720eb512241c83c70ee6be3c77315c2c",
+      "size": 3041
     },
     "dependency/fanbox-python/PIL/GifImagePlugin.py": {
-      "sha256": "0cf9dd837ba23b412c95765aea4422bbf6e7c2210c6eefde91eab43d4308b0d5",
-      "size": 43596
+      "sha256": "041d5e36d20d6312f93e0a1c37ede1b23b253a0d68b0931df8b68a708596068c",
+      "size": 40756
     },
     "dependency/fanbox-python/PIL/GimpGradientFile.py": {
-      "sha256": "cec216d4c915ea4a39964e072555de8121d4df250fc16d695329d1b39cf48990",
-      "size": 4137
+      "sha256": "1e40e531e47d151f2f894dbd73f5b77a70803a6833e6bcc614e82cc6ef0dfe2f",
+      "size": 4183
     },
     "dependency/fanbox-python/PIL/GimpPaletteFile.py": {
-      "sha256": "126047710f44c42e1fe3bb5a0fb4bb1ba55a324afd1e3ca7955f0d7535d5e624",
-      "size": 1935
+      "sha256": "11ed314ce1879a6d15375338a7c175cd3b44292d6e5819987c4b1ca6392b01dd",
+      "size": 1965
     },
     "dependency/fanbox-python/PIL/GribStubImagePlugin.py": {
-      "sha256": "73c88f12a40e48171616a756122b9cb9b8da5f061f6520761a365761568f0313",
-      "size": 1786
+      "sha256": "ab11a4fb573e6407003cd220b03728c181ff8e94ee35adaa3b0194b170953a4d",
+      "size": 1774
     },
     "dependency/fanbox-python/PIL/Hdf5StubImagePlugin.py": {
-      "sha256": "ac831d7fbb83b248c9ab07ba0af18bc3fb6325f875828e6f2929e67ed05d08a8",
-      "size": 1768
+      "sha256": "25535b5b9b989001957216e4483096ca67ac0b646e65457f586d79d001db49b9",
+      "size": 1756
     },
     "dependency/fanbox-python/PIL/IcnsImagePlugin.py": {
-      "sha256": "4e8092cb968527bffa9e266ccc53917c232bf3f5393babe0775447315aff27fa",
-      "size": 12798
+      "sha256": "e6ca44bcfd36458185869db3941a79e96f64f79a16f2bbdd4612a92ed3bbe0bb",
+      "size": 12885
     },
     "dependency/fanbox-python/PIL/IcoImagePlugin.py": {
-      "sha256": "0d9a018f6ccabfbe9293de8f2aaf1e97d69900cd89df050b56a3dea27a3fd33d",
-      "size": 13499
+      "sha256": "8e929e093d1f1c9925bdf0cf7bed986a94565ccf8bc14577315d4fb6284c973b",
+      "size": 14235
     },
     "dependency/fanbox-python/PIL/ImImagePlugin.py": {
-      "sha256": "5fd881490e31eeb6aec5b3889fbda3eefe9301481995da580f970073a67530d0",
-      "size": 11992
+      "sha256": "87ae476922b90329669da7a8f754e3d57480d69e0beb24641fa56a18a40395a2",
+      "size": 12233
     },
     "dependency/fanbox-python/PIL/Image.py": {
-      "sha256": "218c0bc17cb7ce1e8223dfb32c11e4818ccca141fd57b84ce65d149308dd425a",
-      "size": 157992
+      "sha256": "6646cf8a0aa91c440293112934d0e0802cd90c207a07137281a1926c3465e23f",
+      "size": 158236
     },
     "dependency/fanbox-python/PIL/ImageChops.py": {
-      "sha256": "859f043d43e5408cee82c11e755f2dae4297d230420c66fa0acce66ba65e3194",
-      "size": 8257
+      "sha256": "aa3f9d10bf3fa3323cbb36658e5553123da84dc7352821af075ba058c6f4ce72",
+      "size": 7355
     },
     "dependency/fanbox-python/PIL/ImageCms.py": {
-      "sha256": "e6b0cdf8588b1de6ca9563f690dea36ef0c417d8dc6f7b289a405a0d7f1d15bb",
-      "size": 41752
+      "sha256": "7da688dee7037961d3c346ef55a8dfec3a6d787b2c9093e9e6d34a2553a1f702",
+      "size": 41232
     },
     "dependency/fanbox-python/PIL/ImageColor.py": {
-      "sha256": "295faeec79d95abacbdf3b8100e2ea7ab23eeef15c5d3c5d2dea1a6158ec9f02",
-      "size": 9761
+      "sha256": "96100944dee28c2b8b69ef70a26fe056e58550bb4f664d0d466e2382ed2b3a19",
+      "size": 9809
     },
     "dependency/fanbox-python/PIL/ImageDraw.py": {
-      "sha256": "43b40ebe2a6b0ea983826db1a655d6efcf813713d1b76047a3cf419255020ec0",
-      "size": 37268
+      "sha256": "01294915e47335edd158415c45c492d54bcef767b4dd51a21d576d9404461000",
+      "size": 36410
     },
     "dependency/fanbox-python/PIL/ImageDraw2.py": {
-      "sha256": "1b4388cfbb0e5bf4e7af5b431ee8d3c8f54476aa216fb33838e3ade19424550c",
-      "size": 7470
+      "sha256": "9ecda8290d6bd903d610a1cfab92d73b549665e8bb19e93cf226fdff76a79f56",
+      "size": 7584
     },
     "dependency/fanbox-python/PIL/ImageEnhance.py": {
-      "sha256": "ba00d4d2c963691ff369389bb6e9a54ef7fea851f5c755ba97640ca5cdfce975",
-      "size": 3740
+      "sha256": "9c6ec5314220bc03833fb234df6143d728431daf9b79e77ea0336850000d3e7b",
+      "size": 3694
     },
     "dependency/fanbox-python/PIL/ImageFile.py": {
-      "sha256": "31dc81e04801d9ba1c62058650bab3213910717a96702241538814eab23c9e8c",
-      "size": 30806
+      "sha256": "3de270f19469348052ec2f4937fd6f4cdd487ee998c15590a13fbb2b2032399c",
+      "size": 31184
     },
     "dependency/fanbox-python/PIL/ImageFilter.py": {
-      "sha256": "9f7693d4c91b2aba863dea12baac665a5895aa19213a02d9de2c632e7f2fa8af",
-      "size": 19336
+      "sha256": "36c87a7656c2324b6b675eb82b0718e85d0a983abf35d713b8c1913d2489e0af",
+      "size": 19533
     },
     "dependency/fanbox-python/PIL/ImageFont.py": {
-      "sha256": "9259953ec8b7d24a05dc6c74b13c5c88e60c1e5894f258b57d44567e451dfbba",
-      "size": 64454
+      "sha256": "0b8494851d5cd92126e88903fafdd505f163f4f454d72a1dacba0d141a4b123a",
+      "size": 65235
     },
     "dependency/fanbox-python/PIL/ImageGrab.py": {
-      "sha256": "2984fe43cbbae3c24faf62317c1b92f27f653112c0a27febf822bbb90f4c3841",
-      "size": 8349
+      "sha256": "086bfd888d5a4d3a64d4d9a21cea42ee1e408cb115cfbef0d79c03ddd2fbd70b",
+      "size": 8325
     },
     "dependency/fanbox-python/PIL/ImageMath.py": {
-      "sha256": "c6118186f7addafedb8322d197f69dcd55a7999ef355c6d3f1dd6ad5ca491c52",
-      "size": 10683
+      "sha256": "934bf61017576ce1f7f5ff914314a9951a831c3590b683a0f8e17354ea79ff4e",
+      "size": 10652
     },
     "dependency/fanbox-python/PIL/ImageMode.py": {
-      "sha256": "50b900fa3b02806c31563af62cf48fe367439a3ea759a424f4be142a3eca7d28",
+      "sha256": "d6298e37f99ea7fdb5ed1996741d2bbc55c1c9b8c5e2e06da6aabaac90bd7049",
       "size": 2480
     },
     "dependency/fanbox-python/PIL/ImageMorph.py": {
-      "sha256": "56bd50401e6f198a4655f7d11894287781fbfc095098ede5f81961a5a61e0f22",
-      "size": 10673
+      "sha256": "93b5d16d19caecb69e8124ba690c40e829e6ffcf8acee9bc09464469b00bbe7e",
+      "size": 10702
     },
     "dependency/fanbox-python/PIL/ImageOps.py": {
-      "sha256": "d107343d3839afcb7c25281a2a4cddf9c8d8306b4c5143120645e699a266f895",
-      "size": 26313
+      "sha256": "cafa9bfb486530860c624c9399889a581b2e34b78927eb479a2fe359dd8e5819",
+      "size": 28585
     },
     "dependency/fanbox-python/PIL/ImagePalette.py": {
-      "sha256": "f4a973fbb23a253494a7695f64933a5740f270540a926e91c5fc970d3e14fe7c",
-      "size": 9498
+      "sha256": "45c408096fb30600b27d3b9b1de85f9d1d645907102188a79e930d88d5bb8814",
+      "size": 10410
     },
     "dependency/fanbox-python/PIL/ImagePath.py": {
       "sha256": "6679c9baf40db5b2918429abeb54c4984875bd5579ffdd163043cbf0ea72e65f",
       "size": 391
     },
     "dependency/fanbox-python/PIL/ImageQt.py": {
-      "sha256": "4a9c4778f81687981d8d5206342e061b9bfd577b26426fe73e224372b8671d77",
-      "size": 6903
+      "sha256": "6f270bf0f2411e2c5f4312b7e08009d93a50d4767e6e80f07f062f493bb34369",
+      "size": 7284
     },
     "dependency/fanbox-python/PIL/ImageSequence.py": {
-      "sha256": "82e64751da56af39f3664718d0e6290f3b85d2e15794212edbad283feedefdf2",
-      "size": 2341
+      "sha256": "fbe8d8911099d785df6f2c3ba7909ce60c814b0ca80e7ab26dae766ee9108f95",
+      "size": 2406
     },
     "dependency/fanbox-python/PIL/ImageShow.py": {
-      "sha256": "4ea3ba9f38f910cc29e5d1316a0de3841257747a2371c9c5c79f4b3a73106a8d",
-      "size": 10468
+      "sha256": "f2029eb1dbd9eba059ce3443b8b12b7568332aeab9e33b3ecc74c4fb703ea99e",
+      "size": 10778
     },
     "dependency/fanbox-python/PIL/ImageStat.py": {
-      "sha256": "5b4b946bc60d0babe1a3095ead2cd923013b46ef8aa76ad6baa18d2c114b672a",
-      "size": 5662
+      "sha256": "cbafd84437cb1ce3717ff7c000bc83ef3f91dae63adbcd850ed1e2d2d288a4c4",
+      "size": 5676
     },
     "dependency/fanbox-python/PIL/ImageText.py": {
-      "sha256": "186eb1ea932861427e3bfb60b196c3a1c1ef7054ae6d1ea2b057a9be31d1891d",
-      "size": 19084
+      "sha256": "cbbdbc984427708ed8afe21c53141502b57dd6838eca813816d7f8faa594aa3b",
+      "size": 19169
     },
     "dependency/fanbox-python/PIL/ImageTk.py": {
-      "sha256": "4f1d337fd913681b801af66ea342401eb35b9379fa7b0af86677569d6c592b44",
-      "size": 8398
+      "sha256": "576f31c02699504d32328522ecc1f39ae00fdff5694e59492d57c27c940e95c9",
+      "size": 8441
     },
     "dependency/fanbox-python/PIL/ImageTransform.py": {
-      "sha256": "66eea8c925c436dabbd76fa792a14ba9a7d83ef891020b209337cb586d0add5f",
-      "size": 4052
+      "sha256": "8d69d1d3ea19c71365ca94bcaba4641391d35203c263abac3dfcbcf189c422fa",
+      "size": 4102
     },
     "dependency/fanbox-python/PIL/ImageWin.py": {
-      "sha256": "6fe7ceea49f889c1e9cbece4f9783e9cedfcdb33d797e30a8d972cdef0179754",
-      "size": 8332
+      "sha256": "27fddec11b775f810e8c390093a916031f4a0a0766d037ecbb0d86b1baa8e530",
+      "size": 8345
     },
     "dependency/fanbox-python/PIL/ImtImagePlugin.py": {
-      "sha256": "afe643cf75e38ba10117c7949caea2b8211912d965a74c4b452210d3f875e141",
+      "sha256": "43d604d4388ecd41dd06336d9575fee504bf1d5e0d12954f50c861da96159d2f",
       "size": 2768
     },
     "dependency/fanbox-python/PIL/IptcImagePlugin.py": {
-      "sha256": "e05b6e7b88dd6bba546342e1dbbd8e0df84e0488893992b4410d9ed0f610c228",
-      "size": 6663
+      "sha256": "5a07318590623d9e2c26c1193960e56a2f5518e2f0f2767aa706c805d3505c43",
+      "size": 6719
     },
     "dependency/fanbox-python/PIL/Jpeg2KImagePlugin.py": {
-      "sha256": "eb6f25b2108b2316f407918356e574cbbbb55df611374ee9b0f30eb5842c2fb7",
-      "size": 14867
+      "sha256": "2e1f0aab8c845a8110ae0a71fa70ab59bc4dece7fa63bf29765f105a5220091d",
+      "size": 15306
     },
     "dependency/fanbox-python/PIL/JpegImagePlugin.py": {
-      "sha256": "049fc12cf436b101a5622456a1b83ba8b28b54cf8106d3953aed751bb0c08f3f",
-      "size": 32223
+      "sha256": "520455ec7590a7372ad0fe52d082f590adf598ef2ac3ffb3457d9c4a081769ad",
+      "size": 32951
     },
     "dependency/fanbox-python/PIL/JpegPresets.py": {
-      "sha256": "51422c2b3bf2cdd3f3b2774e0ddf747aefe5b8ca9ab86d4f261d7450eb90be68",
-      "size": 12621
+      "sha256": "38bacfb90e0ca8ca81ecedcd00ced6feb2d200417cd0f45c468dc96e10b58a73",
+      "size": 12611
     },
     "dependency/fanbox-python/PIL/McIdasImagePlugin.py": {
-      "sha256": "3fd77592be12b5ed10564c5faa2c77d6c7c60fcb169fe7959982b4c20e83bc8c",
-      "size": 1955
+      "sha256": "77159cb1e3322e6aaa8ab6c9c8b2965f694a551c6bead3ef5362ff73d698a14c",
+      "size": 1988
     },
     "dependency/fanbox-python/PIL/MicImagePlugin.py": {
-      "sha256": "b82c463389652053e37eed8a8e2fb34a73da727aa2194646aacfc3b5bdc992d2",
-      "size": 2702
+      "sha256": "85490810328a3769d2185b43f6161cba8631b08002f1add5d6946f6cbcd9178c",
+      "size": 2793
     },
     "dependency/fanbox-python/PIL/MpegImagePlugin.py": {
-      "sha256": "91e9bdce87ec06d22aeb194c25cb0590e5d370908f1080a4f657214df47da432",
-      "size": 2094
+      "sha256": "f7525282c71c17714b05673bd4353a3f2330299064ae1f173b4bd3772d51b4a9",
+      "size": 2180
     },
     "dependency/fanbox-python/PIL/MpoImagePlugin.py": {
-      "sha256": "ffc580b1881e62444336ab32d08ff2c38a72c3471a75dadfd4c5940cd2808636",
-      "size": 6987
+      "sha256": "a77a2d046108a1adc47a4399d26cdb08f6808957f8ae5cbee56c046b2f0079bb",
+      "size": 7208
     },
     "dependency/fanbox-python/PIL/MspImagePlugin.py": {
-      "sha256": "4a46ec6c294eb87aef074751d974bbf117e03cd85a009bb62c30f88888db3fa8",
-      "size": 6090
+      "sha256": "a5c3b0cfad52469b0ff1756398871d329d9e147e4474ccd50a102a63dd9cb2b8",
+      "size": 6348
     },
     "dependency/fanbox-python/PIL/PSDraw.py": {
-      "sha256": "eec05f0067c19aa9d958c4e445f2e6e28057b519415c0b984fffcd3f71ad1f0d",
-      "size": 7230
+      "sha256": "8303a61dfc2b1ce4a312385f267b877826400444ba31e7930db9c784404746f5",
+      "size": 7745
     },
     "dependency/fanbox-python/PIL/PaletteFile.py": {
-      "sha256": "41d11af7d8cb0be3cf844a86cbaff87c3b9af13cca4925339007987029455fb3",
-      "size": 1270
+      "sha256": "6428748a8e9dedfa1a275f9c46baf20e19317aaa372b1dfba8db4e4f2ff4c66c",
+      "size": 1354
     },
     "dependency/fanbox-python/PIL/PalmImagePlugin.py": {
-      "sha256": "2247aeefa9db5ba83130696a516c1b579ec12441abd775465c842f9162b9e265",
-      "size": 8965
+      "sha256": "c1cf7ce4a8cc6318334f9dd0e4b8346e72f405f56787a727a60786394b208fe8",
+      "size": 9042
     },
     "dependency/fanbox-python/PIL/PcdImagePlugin.py": {
       "sha256": "819b027170c8a845532b6cfe1962a9b53db9a455350143a0a6bdc9d3a7233c28",
       "size": 1842
     },
     "dependency/fanbox-python/PIL/PcfFontFile.py": {
-      "sha256": "0bac22e4ab8869c994b3f7041a6f0ca26c2966b0d4a5854212625ec81ea79093",
-      "size": 7498
+      "sha256": "566c39c442879ed989e35c4b04b04b170868ccf8ece9b73a3e175c32b34a5c9f",
+      "size": 7267
     },
     "dependency/fanbox-python/PIL/PcxImagePlugin.py": {
-      "sha256": "5e6f1423fe7f01006c89693b07c489add784ffccfb0d20405269cda636e79396",
-      "size": 6596
+      "sha256": "de3b85748748698e4e728738e1de606268a45c9f7d39442f5b395a94ddff5136",
+      "size": 6681
     },
     "dependency/fanbox-python/PIL/PdfImagePlugin.py": {
-      "sha256": "80932bd2c4845b3ca7ecb9cae4fe56408f7de42bbf97e5b74fc157e2356061ff",
-      "size": 9632
+      "sha256": "62c0eb2e3f64fcb2caf0fccedc58fb44b0054c00b8923ef9a64b3bfc4e5d37a1",
+      "size": 9486
     },
     "dependency/fanbox-python/PIL/PdfParser.py": {
-      "sha256": "24a393828693225c049bd9abad01d186fcd096397a5d24fe8363a78534cb7b1c",
-      "size": 39338
+      "sha256": "ea722a6d82bee2783fb8c8e73b83189ce4af553dbe0ac8e04138d85b77845a12",
+      "size": 41113
     },
     "dependency/fanbox-python/PIL/PixarImagePlugin.py": {
-      "sha256": "f919ee2521a1185f0cb14b221d9ab757307157e04d9cadf99018c97e1633c17b",
-      "size": 1830
+      "sha256": "a78958489e99b851e177ae03b450e093509f549c25608105e463bdcf4c33df4b",
+      "size": 1868
     },
     "dependency/fanbox-python/PIL/PngImagePlugin.py": {
-      "sha256": "76351c316e43adbc3b58d1ab83b8f62f6a8eef93c83fb7f6df5cb20b2f3ad6fe",
-      "size": 53289
+      "sha256": "a2e0daf92e893125153d8a012d30b9a6259e82fe36841ecda6ff1d2a809539de",
+      "size": 55767
     },
     "dependency/fanbox-python/PIL/PpmImagePlugin.py": {
-      "sha256": "5a1b4294614c00ef1565953d9850597cc8fb0db932b59f173fb9d06d5b593795",
-      "size": 12766
+      "sha256": "0e5d73b94cd0abf6e1d88f241a86453b358bace042dfa68ce35214925c2a7c87",
+      "size": 12813
     },
     "dependency/fanbox-python/PIL/PsdImagePlugin.py": {
-      "sha256": "11d0df7cb76fe2f557c9fe3edcd285716212a56453c7a40e3dc49d504786de2b",
-      "size": 9173
+      "sha256": "308f00e2cfb351e59d96a64e34e4be5a0aaa641365c7b52d83dfede1239c162b",
+      "size": 9324
     },
     "dependency/fanbox-python/PIL/QoiImagePlugin.py": {
-      "sha256": "5ca593eafe5fee5ff75a64d6c5b9a6356b0c9339798fe521e699c9c15db26c58",
-      "size": 8842
+      "sha256": "60fca52a0771bfbd3d5c3bf46e7e3c0db787f80006154e180f68ceb019711399",
+      "size": 9268
     },
     "dependency/fanbox-python/PIL/SgiImagePlugin.py": {
-      "sha256": "c35c55e3e10b6011ca2ff01a19ff68252609cc1c13a5d27eacd3ea880aca806b",
-      "size": 6620
+      "sha256": "1acf6d419b289ac80db952c8bf01bc3c13b7bfa93e6db968aa1cb0c5e6fefe81",
+      "size": 6698
     },
     "dependency/fanbox-python/PIL/SpiderImagePlugin.py": {
-      "sha256": "a7557f8b14b2b5896e194c4e1b0e37ca667d8bde6909031e5013fda981bb1392",
-      "size": 10659
+      "sha256": "7f8500ac64f2fbcf9cd884202262dfca77325cf3a354ed88bcdd7ffd9a033d6a",
+      "size": 10623
     },
     "dependency/fanbox-python/PIL/SunImagePlugin.py": {
-      "sha256": "60a604bee1b84149227acdf838ab5758a4d8499f14deacdc13fbdd4eb3ae46cc",
-      "size": 4734
+      "sha256": "cddde6e2afdf7fc37808eac728b4206924e8776dc135fca6f7ee3a841f7fb1ed",
+      "size": 4772
     },
     "dependency/fanbox-python/PIL/TarIO.py": {
-      "sha256": "2bab4b9050dc69aaf7bdbe84c986fb1b8a15101e35c7f2ccb8625e513f70e434",
-      "size": 1503
+      "sha256": "6a28227e29b71a09b083299061f98bb9b031b830f26e4aef027ac000dbcf259d",
+      "size": 1708
     },
     "dependency/fanbox-python/PIL/TgaImagePlugin.py": {
-      "sha256": "500bcc62e6b303bf4e17355ebda979b9468cae6b103c74754ec6eaac25ad2a24",
-      "size": 7873
+      "sha256": "57fc21d319c1f23a5e36e2be04d049849b8cf9890b3f956dcd59acdf91a58235",
+      "size": 8383
     },
     "dependency/fanbox-python/PIL/TiffImagePlugin.py": {
-      "sha256": "741bf673de2f1f4ea9bb40c518b6db5e8f8f40dcc8cbc1af866e2f47c50bf5fd",
-      "size": 88194
+      "sha256": "760a92047f0ad1037e0c85b242b4486bdc1c46304615d748686177c3541826f7",
+      "size": 90539
     },
     "dependency/fanbox-python/PIL/TiffTags.py": {
-      "sha256": "16c76a6c8409388ee2846ecc67f2b8614403678ce8fab6986e28550dee3653d1",
-      "size": 17772
+      "sha256": "b0fff0431110dae372f9960305f689997dc60e50c8bae5dfb1fc236f0585a202",
+      "size": 17894
     },
     "dependency/fanbox-python/PIL/WalImageFile.py": {
-      "sha256": "70b442298cac9c4d2fe59fd47745ded180de338988c45197a83231f157ae31c6",
-      "size": 5891
+      "sha256": "647699a10bc2cb53f1c39ec2bce2a2706591afe08081b6000417be880ddbaab1",
+      "size": 5981
     },
     "dependency/fanbox-python/PIL/WebPImagePlugin.py": {
-      "sha256": "9aa75b945dd4459fd5d9d8a3597b65a0cdf6f3f25afadc4c51eaefcc4548d169",
-      "size": 10171
+      "sha256": "7dcc4c8cbb725266615082da2f060be254db4ff81527b01c05e29746b3ea4d72",
+      "size": 11457
     },
     "dependency/fanbox-python/PIL/WmfImagePlugin.py": {
-      "sha256": "136d180c964920aad44327ed3a6ac9ac0b97ba60c6662c231f237620a282c9b8",
-      "size": 5390
+      "sha256": "39f197555b7be30242332561afff5f9aecd9b8d67dd61247ba4d9bb07d2c692a",
+      "size": 5711
     },
     "dependency/fanbox-python/PIL/XVThumbImagePlugin.py": {
-      "sha256": "384b448508022cb82fc7c275888f75d533338c9e624e538ea90a4b431d5bcd0e",
+      "sha256": "aee34d7d9b0b869d2222b841026937876e78fd710aa4e39022aba9d2abd473b8",
       "size": 2209
     },
     "dependency/fanbox-python/PIL/XbmImagePlugin.py": {
-      "sha256": "c1cd0da5f4f3952871f589a2d33c28d1a5598c36b8fc1ecd1221b64e008eeb94",
-      "size": 2767
+      "sha256": "7c136acba923d8a8a193e3b7d8626e0bc1d23d576a651edc6ebe8e39105038d6",
+      "size": 3849
     },
     "dependency/fanbox-python/PIL/XpmImagePlugin.py": {
-      "sha256": "c187fb43b4c6a3824bea7e68b90c7ca5b4cc9cc655b21829fb1c2800c64450a8",
-      "size": 4557
+      "sha256": "1ae86981783d2a8c6234fe1aca13346129846b127c7099e59e5ed2b4caeebf40",
+      "size": 5300
     },
     "dependency/fanbox-python/PIL/__init__.py": {
       "sha256": "3fffff8502f4b59ca61d39cce713d55ffef046954262fce1abac3e97f3803734",
@@ -26869,64 +27045,64 @@
       "size": 140
     },
     "dependency/fanbox-python/PIL/_avif.cp312-win_amd64.pyd": {
-      "sha256": "38b5ca8582752f4f25b4a68dede6653573c37697d9c8100a82e52ecde282e573",
-      "size": 7892480
+      "sha256": "3c31d65c8b3b4c91ac2838d5c843a6b2479d775b6904fe654d60b56d41772411",
+      "size": 7893504
     },
     "dependency/fanbox-python/PIL/_avif.pyi": {
       "sha256": "cc3f2f0283c2f1a1085637dc90bb45b24456e6c6a255e977fac254036a476867",
       "size": 66
     },
     "dependency/fanbox-python/PIL/_binary.py": {
-      "sha256": "ba6dc47fa221e747297ee81afcbdaef2ea9be664c7a4b51f5382563132e0b20b",
-      "size": 2664
+      "sha256": "b95d3f4e5dde3d80029f4b27aa5b93139803ab2487989971054db7543d710e56",
+      "size": 2728
     },
     "dependency/fanbox-python/PIL/_deprecate.py": {
-      "sha256": "522ac3970b3279feaeeac2ffae51379a72ad45fd666af9a7864b7fd4f03b43c0",
-      "size": 2106
+      "sha256": "dcede15593dee08f34af4e5cc29f286959faca1280e6dbbfea6901698924a680",
+      "size": 2141
     },
     "dependency/fanbox-python/PIL/_imaging.cp312-win_amd64.pyd": {
-      "sha256": "6dfd10a98bc81a1999e2b5ddb8be8c1cfb9a2c8e10258c56a52ee0d8930d3d7f",
-      "size": 2589696
+      "sha256": "7140f56d38dd6cd51512f8122386bcb914c5df2a82eb5f719c973527d9213cee",
+      "size": 2662400
     },
     "dependency/fanbox-python/PIL/_imaging.pyi": {
       "sha256": "8d2446dead5dc2204ca8ec0884bb5305edcb30ac2c8b76244dc0dfb0a577d84d",
       "size": 924
     },
     "dependency/fanbox-python/PIL/_imagingcms.cp312-win_amd64.pyd": {
-      "sha256": "46c59cf197b74954dfa01036d97938291573fa9ec339cd34f90fc7c870001cac",
-      "size": 269824
+      "sha256": "2640857cace64d69735bdcaa3987e9ad70f85168abc1a8662079c77ac44b5301",
+      "size": 275456
     },
     "dependency/fanbox-python/PIL/_imagingcms.pyi": {
       "sha256": "e7f48329eecac13f5a6f911e1bec27e85e6cbff7ecd28db5db1a0f066dc7f88a",
       "size": 4576
     },
     "dependency/fanbox-python/PIL/_imagingft.cp312-win_amd64.pyd": {
-      "sha256": "fe615fedf586c7206a74bedecddbf58623ffdf57e90ca2f8bca062aebae138c0",
-      "size": 2166272
+      "sha256": "985228f6086171978abb5d04f2f625c489fdc9d7f0a92f2077a621ff184a599e",
+      "size": 2250752
     },
     "dependency/fanbox-python/PIL/_imagingft.pyi": {
       "sha256": "535ae9c2a417d6150bbd3028f1f634fc8ad79e0f953ee09755a581523da9d73d",
       "size": 1903
     },
     "dependency/fanbox-python/PIL/_imagingmath.cp312-win_amd64.pyd": {
-      "sha256": "e1b3e6bc361fd8735df2c920c9878238dabaf797fbc13041ffaa26f635888d3a",
-      "size": 25600
+      "sha256": "01c6f9de6f0d6ed46d1df1d4a9cdf47e399306870453f26a5326368f7db0b3ad",
+      "size": 21504
     },
     "dependency/fanbox-python/PIL/_imagingmath.pyi": {
       "sha256": "cc3f2f0283c2f1a1085637dc90bb45b24456e6c6a255e977fac254036a476867",
       "size": 66
     },
     "dependency/fanbox-python/PIL/_imagingmorph.cp312-win_amd64.pyd": {
-      "sha256": "4b4c11011504a690bc1f55c50adf048fd7fee4d3d0e2ff606bdb891feb3f2db1",
-      "size": 13824
+      "sha256": "e74547cf128ee13d81d7c4ef6d5be079f230062b5a8e9ec648afdc9ce228af39",
+      "size": 12288
     },
     "dependency/fanbox-python/PIL/_imagingmorph.pyi": {
       "sha256": "cc3f2f0283c2f1a1085637dc90bb45b24456e6c6a255e977fac254036a476867",
       "size": 66
     },
     "dependency/fanbox-python/PIL/_imagingtk.cp312-win_amd64.pyd": {
-      "sha256": "b7de0c367e22ada46a61a156023cc0d30187b45946f4154e077d630f161e2f0e",
-      "size": 14848
+      "sha256": "e1c87f73e96d2269395624d03b3808300f4b0f795f5fad1ecc3d1492e5dcc7c2",
+      "size": 14336
     },
     "dependency/fanbox-python/PIL/_imagingtk.pyi": {
       "sha256": "cc3f2f0283c2f1a1085637dc90bb45b24456e6c6a255e977fac254036a476867",
@@ -26937,28 +27113,28 @@
       "size": 558
     },
     "dependency/fanbox-python/PIL/_typing.py": {
-      "sha256": "b7e3154b97ffa5174bf8cd3bd9866a957141fc3f33d4a3a5f0470ab13fddf6ce",
-      "size": 964
+      "sha256": "b2658d157a9fced3fe7deb919155779a9dfe96b6242951db1d7f39a399f555ea",
+      "size": 1001
     },
     "dependency/fanbox-python/PIL/_util.py": {
       "sha256": "78ff087e658999b13f3ea6d425be2a4ea18d2e2e334f44d369daebaa6ca483b6",
       "size": 713
     },
     "dependency/fanbox-python/PIL/_version.py": {
-      "sha256": "fd367f32370d65c5bfc97dbefbc77d6d17a9c2576f64d414c4429e07ac4c616b",
+      "sha256": "ef8061e8a3ed8b658ee877f5693d4d2f6fae25b4a44a4e83c654cd528b55e68c",
       "size": 91
     },
     "dependency/fanbox-python/PIL/_webp.cp312-win_amd64.pyd": {
-      "sha256": "6af926fd1a58f3912b6f5e290ef37768c26017988bdd2217c0daa8e1107d4f71",
-      "size": 409600
+      "sha256": "bb9c64d38a6e4857bd3358e14dbe6cf3a4593b1efcd1185fdba1ef8931550896",
+      "size": 415744
     },
     "dependency/fanbox-python/PIL/_webp.pyi": {
       "sha256": "cc3f2f0283c2f1a1085637dc90bb45b24456e6c6a255e977fac254036a476867",
       "size": 66
     },
     "dependency/fanbox-python/PIL/features.py": {
-      "sha256": "cbf7a5342ce007a46030ff4031fdc274e3f78dda0de21a38bf1a122b383a7967",
-      "size": 11118
+      "sha256": "377f0ed5a0d19df432fc38dc04160c8565863c48dfef72f676b269d44563d454",
+      "size": 11214
     },
     "dependency/fanbox-python/PIL/py.typed": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -26973,8 +27149,12 @@
       "size": 181248
     },
     "dependency/fanbox-python/bin/cffi-gen-src.exe": {
-      "sha256": "b78c6d9345fa770cbcfadb594612a71c248b8214d533e197c0f52cabb10b9cf6",
+      "sha256": "afe5fe6e75a211224d55dbbbdd0baf247fc4141ac3d587a735b3858dbcc7a546",
       "size": 124060
+    },
+    "dependency/fanbox-python/bin/curl-cffi.exe": {
+      "sha256": "ca73300fb851ad847da8e76ee949dd9259d3072278c5044f74491f9f02317539",
+      "size": 124057
     },
     "dependency/fanbox-python/certifi-2026.10.23.dist-info/INSTALLER": {
       "sha256": "ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
@@ -27041,7 +27221,7 @@
       "size": 2594
     },
     "dependency/fanbox-python/cffi-2.1.1.dist-info/RECORD": {
-      "sha256": "12d41dd77649f33e15dc94bd9be96d99abbf25eaf2a7ec7ac04cbee1fbef4edf",
+      "sha256": "1457749173c8cf8de675046857e719d01a207becd0d20cb8b0466a072529fdc8",
       "size": 2657
     },
     "dependency/fanbox-python/cffi-2.1.1.dist-info/REQUESTED": {
@@ -27160,141 +27340,197 @@
       "sha256": "c48cd5f220cc859d7eaa15f74515f80d6a36934ed6a5c271761840157023ae66",
       "size": 11154
     },
-    "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/INSTALLER": {
+    "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/DELVEWHEEL": {
+      "sha256": "834774cfd61a0d050b60a8ce59a94f318ea99417e146f4300c4b16b64455ce90",
+      "size": 446
+    },
+    "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/INSTALLER": {
       "sha256": "ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
       "size": 4
     },
-    "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/METADATA": {
-      "sha256": "c1316181b9d635c59b2c103d53231ac7da3627369cf92ba0930fc905dc840ae1",
-      "size": 13741
+    "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/METADATA": {
+      "sha256": "b624837429aad39b5e5559da8aca3c0492ea2fcc59edd892a48eabab3ee996e4",
+      "size": 19172
     },
-    "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/RECORD": {
-      "sha256": "b8bcf3c045853dc05cf58b29e7a693d3da0a9c4cd4d7643e3956f64967b6b817",
-      "size": 2190
+    "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/RECORD": {
+      "sha256": "7661ffaa18db6b5be89f234eedffa54f322e3b584e9b94878be00ddfb678fe21",
+      "size": 3495
     },
-    "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/REQUESTED": {
+    "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/REQUESTED": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "size": 0
     },
-    "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/WHEEL": {
-      "sha256": "0db37b4b787861003ecbe076d602c4aa772a26ee00b8d00803e639440e41920d",
-      "size": 99
+    "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/WHEEL": {
+      "sha256": "9c276c77f6aee9d90d02198d8387bd78b47bb9d32249bb02d79bef294bc7a245",
+      "size": 100
     },
-    "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/licenses/LICENSE": {
+    "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/entry_points.txt": {
+      "sha256": "1f34f0a14a5b88a228e6e26baa7c4f93939dc59d0f853d1d3d34aa50ff09b3bd",
+      "size": 49
+    },
+    "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/licenses/LICENSE": {
       "sha256": "47e6ce96c02170758c16164e66f920620db614523d642eba5000ba0c7aa2be6e",
       "size": 1129
     },
-    "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/top_level.txt": {
+    "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/top_level.txt": {
       "sha256": "6f9d58079d08fefbba5c06d21119aab606987226000c203f6da56867f4f92f3b",
       "size": 10
     },
+    "dependency/fanbox-python/curl_cffi.libs/libcurl-impersonate-ae864b926b0a86bfa3b18a664407a1ab.dll": {
+      "sha256": "ae864b926b0a86bfa3b18a664407a1abb71c31a30c317d938f8c88537d044e45",
+      "size": 4113920
+    },
     "dependency/fanbox-python/curl_cffi/__init__.py": {
-      "sha256": "a53e6e8a17aa0f74207831da4fe2049706a1c7bd4b53a471e7a7b32cf12879f1",
-      "size": 1785
+      "sha256": "f63c625bf8c52092fabbca26c27a25c52d41be6f9064213b836cfd63a6f6d433",
+      "size": 2701
+    },
+    "dependency/fanbox-python/curl_cffi/__main__.py": {
+      "sha256": "1a12de6355862c861bf9cb3e8e3a7ca331eba7ce7d35618f71514671fd3834f2",
+      "size": 42
     },
     "dependency/fanbox-python/curl_cffi/__version__.py": {
-      "sha256": "b92b2457bc4a413c7991ccc1bb81a67cd7f4f1b2c504f01b0c374b9299d29165",
-      "size": 237
+      "sha256": "f45f3fd2eecd4d8d24eb334b64ba3ec52cf83f747a8b421b146b695e4de454c9",
+      "size": 428
     },
     "dependency/fanbox-python/curl_cffi/_asyncio_selector.py": {
-      "sha256": "5c73647477960ec3ef2ef4a9835c292f8814dcf81855357dea8f79bca05ef34c",
-      "size": 13020
+      "sha256": "77128e0ba07c9a546edd6622d2dad2ab42fe16c595ea5fe983d4cfdf93a90c8e",
+      "size": 13043
     },
     "dependency/fanbox-python/curl_cffi/_wrapper.pyd": {
-      "sha256": "f3dfcc2e8cd07e42ce598a5779f05fcf0c80e61cbffe5b248a4ebd48a329af41",
-      "size": 3197952
+      "sha256": "1d478b6ea9d7d80cc165563ff1744b5eddda19c0015b843ca7964a6ec879ddca",
+      "size": 42496
     },
     "dependency/fanbox-python/curl_cffi/aio.py": {
-      "sha256": "2c90469dd04dc1c659aefec1f145e859d5382dad63448f7e544629dd4aa384f3",
-      "size": 12268
+      "sha256": "2e1c60be30fa60aa311fd2232523b95558e9e3e6748e8c4a2eec360686214ad1",
+      "size": 12782
+    },
+    "dependency/fanbox-python/curl_cffi/cli/__init__.py": {
+      "sha256": "ee1f20dea03250bd4fac98a05497e6e62958490c826bf5cb029d0192e282e9f0",
+      "size": 8146
+    },
+    "dependency/fanbox-python/curl_cffi/cli/doctor.py": {
+      "sha256": "c0ef1fe1bcad73b5c7660e452cf8c8c957e74da396b895e859a25bfb0941ab6a",
+      "size": 1377
+    },
+    "dependency/fanbox-python/curl_cffi/cli/output.py": {
+      "sha256": "438ef93bad8ad2f6920a92d9a164454937e642cc297a476e2ffaf5032afd40fc",
+      "size": 7676
+    },
+    "dependency/fanbox-python/curl_cffi/cli/parse.py": {
+      "sha256": "7daff236315fbcb90adce39ff72d4e378f734c1a9e3451ed0f160b9d2b9ce2cb",
+      "size": 2626
+    },
+    "dependency/fanbox-python/curl_cffi/cli/pro.py": {
+      "sha256": "968b2975fd17cf5a80384b1b335b0edce8c3f0533575f77b560b51defb04f0c0",
+      "size": 3701
+    },
+    "dependency/fanbox-python/curl_cffi/cli/request.py": {
+      "sha256": "c7a21503bdd40336b6f209c1acdb7db344c506e1286b00cd498a650b0661b4ad",
+      "size": 3698
+    },
+    "dependency/fanbox-python/curl_cffi/cli/run.py": {
+      "sha256": "5deb4766bdea60c4bc65e9643a3c9170f7babff3c652eb4c8cc45fb172d843a0",
+      "size": 7881
     },
     "dependency/fanbox-python/curl_cffi/const.py": {
-      "sha256": "b5fce79d21d36cd28ec4e09973dd0176795b7d7bf9e00e550c1f90ce09805816",
-      "size": 18639
+      "sha256": "baf78d49a8afe32279e2a40911e6a237b715c68af7b2cffc11abc9db198afe80",
+      "size": 21309
     },
     "dependency/fanbox-python/curl_cffi/curl.py": {
-      "sha256": "342be7b89f2455407b732f8995777cd0240ab40422e32a6f1929c6ad46149b22",
-      "size": 21759
+      "sha256": "7c33bd9ff9a401130799ee334e498bcb81787a6b49f6a94e9fcf48214a66eab5",
+      "size": 37395
+    },
+    "dependency/fanbox-python/curl_cffi/fingerprints.py": {
+      "sha256": "9979072354bb562baf715abf285fe52e59c280ea43b752c512aa731806bd42d6",
+      "size": 23518
     },
     "dependency/fanbox-python/curl_cffi/py.typed": {
       "sha256": "75caeca89adc61f4d7f9c90b1493136a3ea60fc6837b6bb4b64406f996319c48",
       "size": 26
     },
     "dependency/fanbox-python/curl_cffi/requests/__init__.py": {
-      "sha256": "216ea60b78779c265c453b495ca1c11c4015b3805fb797087489f662286a00c9",
-      "size": 6112
+      "sha256": "b7a165673a394334341132eaacea151d2a1012495b41582e256612ff32f5fd5d",
+      "size": 6705
+    },
+    "dependency/fanbox-python/curl_cffi/requests/cache.py": {
+      "sha256": "581c39dbad4c6543e777511d724915fa6e09dc0b88360fb30b575adfe7d46aa8",
+      "size": 16047
     },
     "dependency/fanbox-python/curl_cffi/requests/cookies.py": {
-      "sha256": "05ada8eea6b43da5d828fe70eeb80084bf9a4cb0baaced8f9902e9cd13323920",
-      "size": 12231
+      "sha256": "294d9b6b45196df37b48c00c76f4d145019a1eda2cd36eecc82b48e2af344f32",
+      "size": 14038
     },
     "dependency/fanbox-python/curl_cffi/requests/errors.py": {
       "sha256": "2a8220d6563033cc679dfc54bfc811a05877ae83c7d7a019fd1f770b2500b4e8",
       "size": 257
     },
     "dependency/fanbox-python/curl_cffi/requests/exceptions.py": {
-      "sha256": "2ec6cf487164673c3d74ea2c30e3c8df6afa1e29ce31920cb27592ec39fee91c",
-      "size": 6414
+      "sha256": "ec26c76ce94718b5a238b32c55e529cfb53980b7146c8f5a06c4b9888f06dc5d",
+      "size": 6467
     },
     "dependency/fanbox-python/curl_cffi/requests/headers.py": {
-      "sha256": "71f8715fc1f57a419c7106ef9857db03761a195dc2075e8e1c50cd252ab28ef4",
-      "size": 11843
+      "sha256": "779d926843082db940c1b36bf89e853ece9de82a0be4e4684b243ac2af267f04",
+      "size": 11896
     },
     "dependency/fanbox-python/curl_cffi/requests/impersonate.py": {
-      "sha256": "9fb146fb5e609d592606e59bfaa1b2d40b8c66907bb27c71f64efd75a9ad157e",
-      "size": 13209
+      "sha256": "765e85e1022fc513181ecd44ba88e31c408ed138b0fe3af56de410c8624bbf16",
+      "size": 12199
     },
     "dependency/fanbox-python/curl_cffi/requests/models.py": {
-      "sha256": "4bee51556a472a2b2cfcd26c03cb6e4e767bf21447af354c6f82742c3fbb1863",
-      "size": 10673
+      "sha256": "c5405858d00525f65877cc6f001c8051fe7a280b598e94d94f9c0b885c20c32f",
+      "size": 15063
     },
     "dependency/fanbox-python/curl_cffi/requests/session.py": {
-      "sha256": "06b282c42b0258574995bd40eadd04a2379ce6e8de002e30e0f14747b74fa10b",
-      "size": 43764
+      "sha256": "3130ed4862fea762bfebb0e9d045d05bb6a51c4de3174ecab27fc62916f192f2",
+      "size": 84571
+    },
+    "dependency/fanbox-python/curl_cffi/requests/streams.py": {
+      "sha256": "782daf80f85798fb7045e4459e6d42f2e6a2de89720e3022f151c3d8f331dc99",
+      "size": 7322
     },
     "dependency/fanbox-python/curl_cffi/requests/utils.py": {
-      "sha256": "976441cf78f64d579e0b3a35d4a8dd4a1aa503fb86a5e5d21a3c67a9016afa98",
-      "size": 25429
+      "sha256": "edbf3fc3639b56de2ec4506768951259adf31dbf8e9437b7fd7865365905191b",
+      "size": 40280
     },
     "dependency/fanbox-python/curl_cffi/requests/websockets.py": {
-      "sha256": "4f989acd807d1bb9c4e6a50b2509bd5ae5daa16fe073b71d80440f73b7823467",
-      "size": 29435
+      "sha256": "8e41277ca62b75e5fcaf1f811397234e2b8ccb1bfba4543b9e0469254e5065ab",
+      "size": 118611
     },
     "dependency/fanbox-python/curl_cffi/utils.py": {
-      "sha256": "a80542dfb0470dafd036fdb7829d83c875fc7e735b5ae0a30f22f948e92ecdbc",
-      "size": 323
+      "sha256": "7fcf461d1f0b3194069c8291f7e78ecb5404710b413623310dcb6c9ec9481bf9",
+      "size": 405
     },
-    "dependency/fanbox-python/pillow-12.2.0.dist-info/INSTALLER": {
+    "dependency/fanbox-python/pillow-13.0.0.dist-info/INSTALLER": {
       "sha256": "ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
       "size": 4
     },
-    "dependency/fanbox-python/pillow-12.2.0.dist-info/METADATA": {
-      "sha256": "500a4dcf2154f5291661ea4a9025898081d536c3026d506c648c31b68a7a66cc",
-      "size": 8989
+    "dependency/fanbox-python/pillow-13.0.0.dist-info/METADATA": {
+      "sha256": "140f39cb31ec9b46109828a6286f034a4848621263d6aab38d2f142083dd06c5",
+      "size": 9300
     },
-    "dependency/fanbox-python/pillow-12.2.0.dist-info/RECORD": {
-      "sha256": "012c06a71197d6ff8b62bfd1dc2773b827a92bb9412f703b8fc4847fc78cf59e",
-      "size": 9564
+    "dependency/fanbox-python/pillow-13.0.0.dist-info/RECORD": {
+      "sha256": "171770a9c0df1d2f919a1db7d56ef163c88030ad48e546e32b64eda091bef921",
+      "size": 9590
     },
-    "dependency/fanbox-python/pillow-12.2.0.dist-info/REQUESTED": {
+    "dependency/fanbox-python/pillow-13.0.0.dist-info/REQUESTED": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "size": 0
     },
-    "dependency/fanbox-python/pillow-12.2.0.dist-info/WHEEL": {
-      "sha256": "ad1e507ec59c665de6adae409920fb15dd1dcd0c59de51c2a43a3bd0891f0cae",
+    "dependency/fanbox-python/pillow-13.0.0.dist-info/WHEEL": {
+      "sha256": "547199cfb31450578b25778938b82f94e190e69e750e6c850e3b6d657fa1a30f",
       "size": 101
     },
-    "dependency/fanbox-python/pillow-12.2.0.dist-info/licenses/LICENSE": {
-      "sha256": "75bb81b58f9b39786eeb2e56a1eb829aae501042d49e1dc766ca187b6ce9656f",
-      "size": 78014
+    "dependency/fanbox-python/pillow-13.0.0.dist-info/licenses/LICENSE": {
+      "sha256": "988ffe8ab3480b0f4e9a0ab2702bffd73d9fb6b47198043fb3ba101a62fac236",
+      "size": 78481
     },
-    "dependency/fanbox-python/pillow-12.2.0.dist-info/top_level.txt": {
+    "dependency/fanbox-python/pillow-13.0.0.dist-info/sboms/pillow-13.0.0.cdx.json": {
+      "sha256": "fe1ca6e3a4f73e7018a3805a75a19377453f342d203712f37387ad6ee853fd44",
+      "size": 21892
+    },
+    "dependency/fanbox-python/pillow-13.0.0.dist-info/top_level.txt": {
       "sha256": "ae266aae4fa1c99aa1e5fd59d19c228b774a7f112c07286ef5c53d20e0c5f8d6",
       "size": 4
-    },
-    "dependency/fanbox-python/pillow-12.2.0.dist-info/zip-safe": {
-      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
-      "size": 2
     },
     "dependency/fanbox-python/pycparser-3.12.dist-info/INSTALLER": {
       "sha256": "ceebae7b8927a3227e5303cf5e0f1f7b34bb542ad7250ac03fbcde36ec2f1508",
@@ -29900,17 +30136,25 @@
       "sha256": "ad68ad2a4f01aaa99574edc1ab141e03b7a37b2237fb7ca0ed3da6171708881e",
       "size": 12307
     },
+    "dependency/fantiadl.LICENSE": {
+      "sha256": "4fdb9ee6797ea1bafb74912c4933f905183c8e4479daab514a375e8f6379ba61",
+      "size": 1066
+    },
     "dependency/fantiadl.exe": {
       "sha256": "438e523db4073d2756c248cee55366fa82f9b705b7738d21ed86a50727ddd0e6",
       "size": 10471254
     },
+    "dependency/ffmpeg.LICENSE": {
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "size": 35147
+    },
     "dependency/ffmpeg.exe": {
-      "sha256": "228d7a8556258de907fdb55f36850078ebc7680b84ec30d84ea02e99bec1d1eb",
-      "size": 101457920
+      "sha256": "1326dde4c84ff1f96fe6b8916c5bed29e163e9b5dccf995f6f3db069d143ec5e",
+      "size": 101897728
     },
     "dependency/ffprobe.exe": {
-      "sha256": "0fde260f5abd35c9cafd96f594cc76365a780c1b73a90e35b6a3409ea1db1bf0",
-      "size": 101251072
+      "sha256": "b49ccc7c6547b141ad5a2f6ec69cc04323d7133d7704d70b331b904c63eecb07",
+      "size": 101692928
     },
     "dependency/live-python/anyio-4.15.1.dist-info/METADATA": {
       "sha256": "043aecb571af7189e8a6c528f5d8e32545f1b2cdfaaf761d51e6d5b67ea3ca81",
@@ -31904,9 +32148,13 @@
       "sha256": "597d4a20568993da77bfa387f6ecc4bc4819a1d4cefd8898307977e2f7e266a0",
       "size": 1087
     },
+    "dependency/yt-dlp-THIRD_PARTY.LICENSE": {
+      "sha256": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584",
+      "size": 245018
+    },
     "dependency/yt-dlp-plugins/bgutil-ytdlp-pot-provider.zip": {
-      "sha256": "d51cf1c54e487137df749bd8778cceaa62304e6c5054c955b95f028f93ad6d57",
-      "size": 8107
+      "sha256": "a26b980bf6d8e8400d8f21445daa4d8381bf6183d20f0be309391f86b31e27ef",
+      "size": 8106
     },
     "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/extractor/_rplay_auth.py": {
       "sha256": "2f4c0a964e8cf852e2aae9f483ac86d1a28bc8ef7ecf1147d1cf656fc516f90a",
@@ -31928,6 +32176,10 @@
       "sha256": "2cf5f2852d3065bc6abd6a5a02b60be5a7540deefbd2269c47ab0ccb39c0f043",
       "size": 1059
     },
+    "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/postprocessor/interrupted_download.py": {
+      "sha256": "863060fe728d93c897c0fff75b9e65977c833a22a06361d0901b491dbc4ea7a6",
+      "size": 632
+    },
     "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/postprocessor/niconico_live_mux.py": {
       "sha256": "15211b276d64b30fdeadf381ba16f72946a753a1dadf83a9af5b595ed500f4bf",
       "size": 1841
@@ -31936,14 +32188,18 @@
       "sha256": "8f8e19b3ecdb363b2a62f8bf5781cd9fb14ba77c93898c5b74b4d2ef3b0bdfc1",
       "size": 23859
     },
+    "dependency/yt-dlp.LICENSE": {
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+      "size": 1211
+    },
     "dependency/yt-dlp.exe": {
-      "sha256": "f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d",
-      "size": 23575744,
+      "sha256": "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c",
+      "size": 23627865,
       "user_updatable": true
     }
   },
   "full_asset": {
-    "name": "video-downloader-v2.8.3-dependencies.zip",
+    "name": "video-downloader-v2.9.0-dependencies.zip",
     "sha256": null,
     "size": null
   },
@@ -31952,18 +32208,26 @@
       "description": "yt-dlp、FFmpeg 与 ffprobe，供视频下载及媒体处理共享",
       "files": [
         "dependency/BililiveRecorder.LICENSE",
+        "dependency/FFmpeg/BUILD.txt",
+        "dependency/FFmpeg/ffmpeg-8.1.2.tar.xz",
+        "dependency/FFmpeg/ffmpeg-8.1.2.tar.xz.asc",
         "dependency/NDGR-protocol.LICENSE",
         "dependency/defusedxml.LICENSE",
+        "dependency/deno.LICENSE",
         "dependency/fanbox-Pillow.LICENSE",
         "dependency/fanbox-certifi.LICENSE",
         "dependency/fanbox-cffi.LICENSE",
         "dependency/fanbox-curl_cffi.LICENSE",
         "dependency/fanbox-pycparser.LICENSE",
         "dependency/fanbox-tzdata.LICENSE",
+        "dependency/fantiadl.LICENSE",
+        "dependency/ffmpeg.LICENSE",
         "dependency/ffmpeg.exe",
         "dependency/ffprobe.exe",
         "dependency/pysubs2.LICENSE",
         "dependency/withny-dl.LICENSE",
+        "dependency/yt-dlp-THIRD_PARTY.LICENSE",
+        "dependency/yt-dlp.LICENSE",
         "dependency/yt-dlp.exe"
       ],
       "id": "core",
@@ -31977,6 +32241,8 @@
       "files": [
         "dependency/BililiveRecorder.LICENSE",
         "dependency/NDGR-protocol.LICENSE",
+        "dependency/bgutil-ytdlp-pot-provider/LICENSE",
+        "dependency/bgutil-ytdlp-pot-provider/corresponding-source-2.0.2.zip",
         "dependency/bgutil-ytdlp-pot-provider/server/deno.json",
         "dependency/bgutil-ytdlp-pot-provider/server/deno.lock",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/.bin/escodegen",
@@ -32680,6 +32946,7 @@
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/buildFullPath.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/dispatchRequest.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/mergeConfig.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/methodList.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/setFormDataHeaders.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/settle.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/core/transformData.js",
@@ -32708,6 +32975,7 @@
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/isAbsoluteURL.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/isAxiosError.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/isURLSameOrigin.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/normalizeURLForProtocolCheck.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/null.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/parseHeaders.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/axios/lib/helpers/parseProtocol.js",
@@ -32755,6 +33023,8 @@
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/StringEncoding.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/StringWriter.d.ts",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/StringWriter.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/TransferWatchdog.d.ts",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/TransferWatchdog.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/index.d.ts",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/index.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/basic-ftp/dist/netUtils.d.ts",
@@ -32815,6 +33085,7 @@
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/dist/bidi.min.mjs",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/dist/bidi.mjs",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/package.json",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/bidi.d.ts",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/brackets.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/charTypes.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/bidi-js/src/data/bidiBrackets.data.js",
@@ -34612,6 +34883,18 @@
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/perf.d.ts.map",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/perf.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/perf.js.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/diagnostics-channel-react-native.d.ts.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/diagnostics-channel-react-native.js.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/diagnostics-channel.d.ts",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/diagnostics-channel.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/index.d.ts",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/index.d.ts.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/index.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/index.js.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/perf.d.ts",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/perf.d.ts.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/perf.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/commonjs/react-native/perf.js.map",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/browser/diagnostics-channel-browser.d.ts.map",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/browser/diagnostics-channel-browser.js.map",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/browser/diagnostics-channel.d.ts",
@@ -34655,6 +34938,18 @@
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/perf.d.ts.map",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/perf.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/perf.js.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/diagnostics-channel-react-native.d.ts.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/diagnostics-channel-react-native.js.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/diagnostics-channel.d.ts",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/diagnostics-channel.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/index.d.ts",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/index.d.ts.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/index.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/index.js.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/perf.d.ts",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/perf.d.ts.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/perf.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/dist/esm/react-native/perf.js.map",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/lru-cache/package.json",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/math-intrinsics/.eslintrc",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/math-intrinsics/.github/FUNDING.yml",
@@ -36648,6 +36943,12 @@
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveChatParticipantsList.d.ts",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveChatParticipantsList.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveChatParticipantsList.js.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamOfflineSlate.d.ts",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamOfflineSlate.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamOfflineSlate.js.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamability.d.ts",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamability.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LiveStreamability.js.map",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LockupMetadataView.d.ts",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LockupMetadataView.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/LockupMetadataView.js.map",
@@ -37362,6 +37663,9 @@
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoSummaryParagraphView.d.ts",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoSummaryParagraphView.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoSummaryParagraphView.js.map",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoTitleHeaderView.d.ts",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoTitleHeaderView.js",
+        "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoTitleHeaderView.js.map",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoViewCount.d.ts",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoViewCount.js",
         "dependency/bgutil-ytdlp-pot-provider/server/node_modules/youtubei.js/dist/src/parser/classes/VideoViewCount.js.map",
@@ -38086,6 +38390,7 @@
         "dependency/bgutil-ytdlp-pot-provider/server/tsconfig.json",
         "dependency/bgutil-ytdlp-pot-provider/server/types/commander.d.ts",
         "dependency/defusedxml.LICENSE",
+        "dependency/deno.LICENSE",
         "dependency/deno.exe",
         "dependency/fanbox-Pillow.LICENSE",
         "dependency/fanbox-certifi.LICENSE",
@@ -38093,9 +38398,13 @@
         "dependency/fanbox-curl_cffi.LICENSE",
         "dependency/fanbox-pycparser.LICENSE",
         "dependency/fanbox-tzdata.LICENSE",
+        "dependency/fantiadl.LICENSE",
+        "dependency/ffmpeg.LICENSE",
         "dependency/pysubs2.LICENSE",
         "dependency/withny-dl.LICENSE",
-        "dependency/yt-dlp-plugins/bgutil-ytdlp-pot-provider.zip"
+        "dependency/yt-dlp-THIRD_PARTY.LICENSE",
+        "dependency/yt-dlp-plugins/bgutil-ytdlp-pot-provider.zip",
+        "dependency/yt-dlp.LICENSE"
       ],
       "id": "youtube",
       "installable": true,
@@ -38522,14 +38831,19 @@
         "dependency/BililiveRecorder/netstandard.dll",
         "dependency/NDGR-protocol.LICENSE",
         "dependency/defusedxml.LICENSE",
+        "dependency/deno.LICENSE",
         "dependency/fanbox-Pillow.LICENSE",
         "dependency/fanbox-certifi.LICENSE",
         "dependency/fanbox-cffi.LICENSE",
         "dependency/fanbox-curl_cffi.LICENSE",
         "dependency/fanbox-pycparser.LICENSE",
         "dependency/fanbox-tzdata.LICENSE",
+        "dependency/fantiadl.LICENSE",
+        "dependency/ffmpeg.LICENSE",
         "dependency/pysubs2.LICENSE",
-        "dependency/withny-dl.LICENSE"
+        "dependency/withny-dl.LICENSE",
+        "dependency/yt-dlp-THIRD_PARTY.LICENSE",
+        "dependency/yt-dlp.LICENSE"
       ],
       "id": "bilibili_live",
       "installable": true,
@@ -38545,15 +38859,20 @@
         "dependency/BililiveRecorder.LICENSE",
         "dependency/NDGR-protocol.LICENSE",
         "dependency/defusedxml.LICENSE",
+        "dependency/deno.LICENSE",
         "dependency/fanbox-Pillow.LICENSE",
         "dependency/fanbox-certifi.LICENSE",
         "dependency/fanbox-cffi.LICENSE",
         "dependency/fanbox-curl_cffi.LICENSE",
         "dependency/fanbox-pycparser.LICENSE",
         "dependency/fanbox-tzdata.LICENSE",
+        "dependency/fantiadl.LICENSE",
         "dependency/fantiadl.exe",
+        "dependency/ffmpeg.LICENSE",
         "dependency/pysubs2.LICENSE",
-        "dependency/withny-dl.LICENSE"
+        "dependency/withny-dl.LICENSE",
+        "dependency/yt-dlp-THIRD_PARTY.LICENSE",
+        "dependency/yt-dlp.LICENSE"
       ],
       "id": "fantia",
       "installable": true,
@@ -38669,15 +38988,20 @@
         "dependency/Withny/third-party-licenses/gopkg.in/yaml.v3@v3.0.1/NOTICE",
         "dependency/Withny/withny-dl.exe",
         "dependency/defusedxml.LICENSE",
+        "dependency/deno.LICENSE",
         "dependency/fanbox-Pillow.LICENSE",
         "dependency/fanbox-certifi.LICENSE",
         "dependency/fanbox-cffi.LICENSE",
         "dependency/fanbox-curl_cffi.LICENSE",
         "dependency/fanbox-pycparser.LICENSE",
         "dependency/fanbox-tzdata.LICENSE",
+        "dependency/fantiadl.LICENSE",
+        "dependency/ffmpeg.LICENSE",
         "dependency/pysubs2.LICENSE",
         "dependency/withny-dl-windows-amd64.exe",
-        "dependency/withny-dl.LICENSE"
+        "dependency/withny-dl.LICENSE",
+        "dependency/yt-dlp-THIRD_PARTY.LICENSE",
+        "dependency/yt-dlp.LICENSE"
       ],
       "id": "withny",
       "installable": true,
@@ -38693,15 +39017,20 @@
         "dependency/BililiveRecorder.LICENSE",
         "dependency/NDGR-protocol.LICENSE",
         "dependency/defusedxml.LICENSE",
+        "dependency/deno.LICENSE",
         "dependency/fanbox-Pillow.LICENSE",
         "dependency/fanbox-certifi.LICENSE",
         "dependency/fanbox-cffi.LICENSE",
         "dependency/fanbox-curl_cffi.LICENSE",
         "dependency/fanbox-pycparser.LICENSE",
         "dependency/fanbox-tzdata.LICENSE",
+        "dependency/fantiadl.LICENSE",
+        "dependency/ffmpeg.LICENSE",
         "dependency/nicochannel.zip",
         "dependency/pysubs2.LICENSE",
-        "dependency/withny-dl.LICENSE"
+        "dependency/withny-dl.LICENSE",
+        "dependency/yt-dlp-THIRD_PARTY.LICENSE",
+        "dependency/yt-dlp.LICENSE"
       ],
       "id": "nicochannel",
       "installable": true,
@@ -38717,17 +39046,22 @@
         "dependency/BililiveRecorder.LICENSE",
         "dependency/NDGR-protocol.LICENSE",
         "dependency/defusedxml.LICENSE",
+        "dependency/deno.LICENSE",
         "dependency/fanbox-Pillow.LICENSE",
         "dependency/fanbox-certifi.LICENSE",
         "dependency/fanbox-cffi.LICENSE",
         "dependency/fanbox-curl_cffi.LICENSE",
         "dependency/fanbox-pycparser.LICENSE",
         "dependency/fanbox-tzdata.LICENSE",
+        "dependency/fantiadl.LICENSE",
+        "dependency/ffmpeg.LICENSE",
         "dependency/pysubs2.LICENSE",
         "dependency/withny-dl.LICENSE",
+        "dependency/yt-dlp-THIRD_PARTY.LICENSE",
         "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/extractor/_rplay_auth.py",
         "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/extractor/_rplay_relay.py",
-        "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/extractor/rplay.py"
+        "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/extractor/rplay.py",
+        "dependency/yt-dlp.LICENSE"
       ],
       "id": "rplay",
       "installable": true,
@@ -38743,18 +39077,24 @@
         "dependency/BililiveRecorder.LICENSE",
         "dependency/NDGR-protocol.LICENSE",
         "dependency/defusedxml.LICENSE",
+        "dependency/deno.LICENSE",
         "dependency/fanbox-Pillow.LICENSE",
         "dependency/fanbox-certifi.LICENSE",
         "dependency/fanbox-cffi.LICENSE",
         "dependency/fanbox-curl_cffi.LICENSE",
         "dependency/fanbox-pycparser.LICENSE",
         "dependency/fanbox-tzdata.LICENSE",
+        "dependency/fantiadl.LICENSE",
+        "dependency/ffmpeg.LICENSE",
         "dependency/pysubs2.LICENSE",
         "dependency/withny-dl.LICENSE",
+        "dependency/yt-dlp-THIRD_PARTY.LICENSE",
         "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/extractor/niconico_live.py",
         "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/extractor/twitcasting.py",
+        "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/postprocessor/interrupted_download.py",
         "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/postprocessor/niconico_live_mux.py",
-        "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/postprocessor/twitcasting_parallel.py"
+        "dependency/yt-dlp-plugins/video_downloader/yt_dlp_plugins/postprocessor/twitcasting_parallel.py",
+        "dependency/yt-dlp.LICENSE"
       ],
       "id": "live_plugins",
       "installable": true,
@@ -39395,6 +39735,7 @@
         "dependency/fanbox-python/PIL/report.py",
         "dependency/fanbox-python/_cffi_backend.cp312-win_amd64.pyd",
         "dependency/fanbox-python/bin/cffi-gen-src.exe",
+        "dependency/fanbox-python/bin/curl-cffi.exe",
         "dependency/fanbox-python/certifi-2026.10.23.dist-info/INSTALLER",
         "dependency/fanbox-python/certifi-2026.10.23.dist-info/METADATA",
         "dependency/fanbox-python/certifi-2026.10.23.dist-info/RECORD",
@@ -39441,22 +39782,35 @@
         "dependency/fanbox-python/cffi/vengine_cpy.py",
         "dependency/fanbox-python/cffi/vengine_gen.py",
         "dependency/fanbox-python/cffi/verifier.py",
-        "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/INSTALLER",
-        "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/METADATA",
-        "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/RECORD",
-        "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/REQUESTED",
-        "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/WHEEL",
-        "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/licenses/LICENSE",
-        "dependency/fanbox-python/curl_cffi-0.13.0.dist-info/top_level.txt",
+        "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/DELVEWHEEL",
+        "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/INSTALLER",
+        "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/METADATA",
+        "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/RECORD",
+        "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/REQUESTED",
+        "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/WHEEL",
+        "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/entry_points.txt",
+        "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/licenses/LICENSE",
+        "dependency/fanbox-python/curl_cffi-0.17.0.dist-info/top_level.txt",
+        "dependency/fanbox-python/curl_cffi.libs/libcurl-impersonate-ae864b926b0a86bfa3b18a664407a1ab.dll",
         "dependency/fanbox-python/curl_cffi/__init__.py",
+        "dependency/fanbox-python/curl_cffi/__main__.py",
         "dependency/fanbox-python/curl_cffi/__version__.py",
         "dependency/fanbox-python/curl_cffi/_asyncio_selector.py",
         "dependency/fanbox-python/curl_cffi/_wrapper.pyd",
         "dependency/fanbox-python/curl_cffi/aio.py",
+        "dependency/fanbox-python/curl_cffi/cli/__init__.py",
+        "dependency/fanbox-python/curl_cffi/cli/doctor.py",
+        "dependency/fanbox-python/curl_cffi/cli/output.py",
+        "dependency/fanbox-python/curl_cffi/cli/parse.py",
+        "dependency/fanbox-python/curl_cffi/cli/pro.py",
+        "dependency/fanbox-python/curl_cffi/cli/request.py",
+        "dependency/fanbox-python/curl_cffi/cli/run.py",
         "dependency/fanbox-python/curl_cffi/const.py",
         "dependency/fanbox-python/curl_cffi/curl.py",
+        "dependency/fanbox-python/curl_cffi/fingerprints.py",
         "dependency/fanbox-python/curl_cffi/py.typed",
         "dependency/fanbox-python/curl_cffi/requests/__init__.py",
+        "dependency/fanbox-python/curl_cffi/requests/cache.py",
         "dependency/fanbox-python/curl_cffi/requests/cookies.py",
         "dependency/fanbox-python/curl_cffi/requests/errors.py",
         "dependency/fanbox-python/curl_cffi/requests/exceptions.py",
@@ -39464,17 +39818,18 @@
         "dependency/fanbox-python/curl_cffi/requests/impersonate.py",
         "dependency/fanbox-python/curl_cffi/requests/models.py",
         "dependency/fanbox-python/curl_cffi/requests/session.py",
+        "dependency/fanbox-python/curl_cffi/requests/streams.py",
         "dependency/fanbox-python/curl_cffi/requests/utils.py",
         "dependency/fanbox-python/curl_cffi/requests/websockets.py",
         "dependency/fanbox-python/curl_cffi/utils.py",
-        "dependency/fanbox-python/pillow-12.2.0.dist-info/INSTALLER",
-        "dependency/fanbox-python/pillow-12.2.0.dist-info/METADATA",
-        "dependency/fanbox-python/pillow-12.2.0.dist-info/RECORD",
-        "dependency/fanbox-python/pillow-12.2.0.dist-info/REQUESTED",
-        "dependency/fanbox-python/pillow-12.2.0.dist-info/WHEEL",
-        "dependency/fanbox-python/pillow-12.2.0.dist-info/licenses/LICENSE",
-        "dependency/fanbox-python/pillow-12.2.0.dist-info/top_level.txt",
-        "dependency/fanbox-python/pillow-12.2.0.dist-info/zip-safe",
+        "dependency/fanbox-python/pillow-13.0.0.dist-info/INSTALLER",
+        "dependency/fanbox-python/pillow-13.0.0.dist-info/METADATA",
+        "dependency/fanbox-python/pillow-13.0.0.dist-info/RECORD",
+        "dependency/fanbox-python/pillow-13.0.0.dist-info/REQUESTED",
+        "dependency/fanbox-python/pillow-13.0.0.dist-info/WHEEL",
+        "dependency/fanbox-python/pillow-13.0.0.dist-info/licenses/LICENSE",
+        "dependency/fanbox-python/pillow-13.0.0.dist-info/sboms/pillow-13.0.0.cdx.json",
+        "dependency/fanbox-python/pillow-13.0.0.dist-info/top_level.txt",
         "dependency/fanbox-python/pycparser-3.12.dist-info/INSTALLER",
         "dependency/fanbox-python/pycparser-3.12.dist-info/METADATA",
         "dependency/fanbox-python/pycparser-3.12.dist-info/RECORD",
@@ -40134,8 +40489,8 @@
       "source_only": true
     }
   ],
-  "release_tag": "v2.8.3",
-  "revision": "aced93059ff31a0a601105f559e5368e8f4a677147245dac906c0f1134eefcf7",
+  "release_tag": "v2.9.0",
+  "revision": "6beba5cb9397ab2cb74c5ac5cab6407d8d5154839dff9637acd81987cc131529",
   "schema_version": 1,
-  "version": "2.8.3"
+  "version": "2.9.0"
 }

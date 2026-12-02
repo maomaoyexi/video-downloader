@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "多平台视频下载工具 Cookie 配对（试用）",
+  "description": "在手机本机将已授权的网站 Cookie 交给已配对的下载工具试用版。",
+  "version": "1.0.0",
+  "incognito": "not_allowed",
+  "permissions": ["storage", "cookies"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "optional_host_permissions": ["https://*.bilibili.com/*", "https://*.youtube.com/*", "https://x.com/*"],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Cookie 配对（试用）",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/cookie-bridge/v1/"],
+      "js": ["protocol.js", "bridge-page.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

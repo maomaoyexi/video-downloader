@@ -6,8 +6,18 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <queries>
         <package android:name="bin.mt.plus" />
+        <package android:name="org.mozilla.firefox" />
+        <package android:name="org.mozilla.firefox_beta" />
+        <package android:name="org.mozilla.fenix" />
+        <package android:name="com.android.browser" />
+        <package android:name="com.mi.globalbrowser" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_BROWSER" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="content" android:mimeType="vnd.android.document/directory" />
@@ -16,12 +26,17 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="content" android:mimeType="resource/folder" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+        </intent>
     </queries>
     <application android:label="@string/app_label" android:icon="@drawable/icon"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:allowBackup="false" android:extractNativeLibs="true"
         android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true"
+            android:enableOnBackInvokedCallback="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -30,5 +45,9 @@
         </activity>
         <service android:name=".DownloadService" android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <service android:name=".AppUpdateDownload" android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <provider android:name=".AppUpdateFileProvider" android:authorities="${applicationId}.app-updates"
+            android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>

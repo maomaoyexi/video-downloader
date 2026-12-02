@@ -6,7 +6,7 @@ import { Window } from "happy-dom";
 const html = await readFile(new URL("../app/src/main/assets/index.html", import.meta.url), "utf8");
 const initialDefaults = {
     height: 0, subtitles: false, rateLimitKiB: 0, videoContainer: "mp4", videoCodec: "auto", fragments: 1,
-    outputMode: "video", audioFormat: "m4a", cover: false,
+    outputMode: "video", audioFormat: "m4a", cover: false, gifQuality: "standard", imageQuality: "original",
 };
 
 function presetBridge(initialPresets = [], savedDefaults = initialDefaults) {
@@ -18,14 +18,16 @@ function presetBridge(initialPresets = [], savedDefaults = initialDefaults) {
     const bridge = {
         snapshot: () => JSON.stringify({ phase: "等待添加任务", detail: "", percent: -1, busy: false }),
         downloadDefaults: () => JSON.stringify(defaults),
-        saveDownloadDefaults(height, subtitles, rateLimitKiB, videoContainer, videoCodec, fragments, outputMode, audioFormat, cover) {
-            defaults = { height, subtitles, rateLimitKiB, videoContainer, videoCodec, fragments, outputMode, audioFormat, cover };
+        saveDownloadDefaults(height, subtitles, rateLimitKiB, videoContainer, videoCodec, fragments, outputMode, audioFormat, cover, gifQuality, imageQuality) {
+            defaults = { height, subtitles, rateLimitKiB, videoContainer, videoCodec, fragments, outputMode, audioFormat, cover,
+                gifQuality, imageQuality };
             defaultWrites.push(defaults);
             return "";
         },
         downloadPresets: () => JSON.stringify([...named.values()]),
-        saveDownloadPreset(name, height, subtitles, rateLimitKiB, videoContainer, videoCodec, fragments, outputMode, audioFormat, cover) {
-            const preset = { name, height, subtitles, rateLimitKiB, videoContainer, videoCodec, fragments, outputMode, audioFormat, cover };
+        saveDownloadPreset(name, height, subtitles, rateLimitKiB, videoContainer, videoCodec, fragments, outputMode, audioFormat, cover, gifQuality, imageQuality) {
+            const preset = { name, height, subtitles, rateLimitKiB, videoContainer, videoCodec, fragments, outputMode, audioFormat,
+                cover, gifQuality, imageQuality };
             presetWrites.push(preset);
             named.set(name, preset);
             return "";
@@ -56,6 +58,7 @@ function openPage(context, bridge) {
     window.document.close();
     const element = id => window.document.getElementById(id);
     return {
+        window,
         element,
         show: id => !element(id).closest("[hidden], [inert]"),
         click: id => element(id).click(),
@@ -84,6 +87,14 @@ test("设置顶栏可保存命名预设，重新打开后可加载并记住", co
     element("videoCodecPicker").querySelector('[data-video-codec="av1"]').click();
     click("downloadSubtitles");
     click("downloadCover");
+    click("twitterOptionsSummary");
+    assert.equal(element("twitterOptionsPicker").closest("[hidden], details:not([open])")?.id, undefined);
+    assert.equal(element("gifQualityPicker").hidden, false);
+    assert.equal(element("imageQualityPicker").hidden, false);
+    click("gifQualitySummary");
+    element("gifQualityPicker").querySelector('[data-gif-quality="high"]').click();
+    click("imageQualitySummary");
+    element("imageQualityPicker").querySelector('[data-image-quality="standard"]').click();
     click("openSettings");
     const heading = element("settingsHeading").closest(".settings-heading");
     assert.ok(heading?.contains(element("openDownloadPresets")));
@@ -103,7 +114,7 @@ test("设置顶栏可保存命名预设，重新打开后可加载并记住", co
     click("saveDownloadPreset");
     const configuration = {
         height: 720, subtitles: true, rateLimitKiB: 1600, videoContainer: "mp4", videoCodec: "av1", fragments: 6,
-        outputMode: "video-and-audio", audioFormat: "opus", cover: true,
+        outputMode: "video-and-audio", audioFormat: "opus", cover: true, gifQuality: "high", imageQuality: "standard",
     };
     assert.deepEqual(presetWrites, [{ name: "常用配置", ...configuration }]);
     assert.deepEqual(named.get("常用配置"), { name: "常用配置", ...configuration });
@@ -131,8 +142,11 @@ test("设置顶栏可保存命名预设，重新打开后可加载并记住", co
     assert.equal(reopened.element("moreOptionsValue").textContent, "Opus · AV1 · 字幕 · 封面");
     assert.equal(reopened.element("outputModeValue").textContent, "视频 + 音频");
     assert.equal(reopened.element("audioFormatValue").textContent, "Opus");
-    assert.equal(reopened.element("downloadCover").checked, true);
-    assert.equal(reopened.element("downloadSubtitles").checked, true);
+    assert.equal(reopened.element("gifQualityValue").textContent, "高清");
+    assert.equal(reopened.element("imageQualityValue").textContent, "标准");
+    assert.match(reopened.element("twitterOptionsValue").textContent, /高清.*标准/);
+    assert.equal(reopened.element("coverOptionValue").textContent, "随任务下载");
+    assert.equal(reopened.element("subtitleOptionValue").textContent, "随任务下载");
     assert.equal(reopened.element("rateLimit").value, "1600");
     assert.equal(reopened.element("fragments").value, "6");
     assert.equal(reopened.element("videoCodecValue").textContent, "AV1");
@@ -142,7 +156,10 @@ test("设置顶栏可保存命名预设，重新打开后可加载并记住", co
     assert.equal(restarted.element("moreOptionsValue").textContent, "Opus · AV1 · 字幕 · 封面");
     assert.equal(restarted.element("outputModeValue").textContent, "视频 + 音频");
     assert.equal(restarted.element("audioFormatValue").textContent, "Opus");
-    assert.equal(restarted.element("downloadCover").checked, true);
+    assert.equal(restarted.element("gifQualityValue").textContent, "高清");
+    assert.equal(restarted.element("imageQualityValue").textContent, "标准");
+    assert.match(restarted.element("twitterOptionsValue").textContent, /高清.*标准/);
+    assert.equal(restarted.element("coverOptionValue").textContent, "随任务下载");
     assert.equal(restarted.element("videoCodecValue").textContent, "AV1");
 });
 
@@ -208,7 +225,7 @@ test("读取旧视频配置时保留画质和编码，并可恢复内置默认�
     assert.deepEqual(defaultWrites, [initialDefaults]);
     assert.equal(element("resolutionValue").textContent, "自动");
     assert.equal(element("outputModeValue").textContent, "带声音的视频");
-    assert.equal(element("downloadSubtitles").checked, false);
+    assert.equal(element("subtitleOptionValue").textContent, "关闭");
     assert.equal(element("videoCodecValue").textContent, "自动");
     assert.equal(element("rateLimit").value, "0");
     assert.equal(element("fragments").value, "1");
@@ -235,17 +252,21 @@ test("旧版仅音频预设加载为自动画质和独立音频模式", context 
     const { element, click } = openPage(context, bridge);
     assert.equal(element("outputModeValue").textContent, "只输出音频");
     assert.equal(element("qualityChoices").hidden, true);
-    assert.equal(element("subtitleOption").hidden, true);
+    assert.equal(element("subtitleOption").hidden, false);
+    assert.equal(element("subtitleOptionValue").textContent, "随任务下载");
     assert.equal(element("audioFormatValue").textContent, "M4A");
-    assert.equal(element("downloadCover").checked, false);
+    assert.equal(element("gifQualityValue").textContent, "标准");
+    assert.equal(element("imageQualityValue").textContent, "原图");
+    assert.equal(element("coverOptionValue").textContent, "关闭");
     assert.deepEqual(defaultWrites, []);
 
     click("openSettings");
     click("openDownloadPresets");
     element("downloadPresetList").querySelectorAll(".preset-load")[1].click();
     assert.deepEqual(defaultWrites, [{
-        height: 0, subtitles: false, rateLimitKiB: 1000, videoContainer: "mp4",
+        height: 0, subtitles: true, rateLimitKiB: 1000, videoContainer: "mp4",
         videoCodec: "vp9", fragments: 3, outputMode: "audio", audioFormat: "m4a", cover: false,
+        gifQuality: "standard", imageQuality: "original",
     }]);
     assert.equal(element("outputModeValue").textContent, "只输出音频");
     assert.equal(element("qualityChoices").querySelector('[aria-pressed="true"]').dataset.height, "0");

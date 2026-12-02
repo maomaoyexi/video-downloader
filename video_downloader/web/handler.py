@@ -1,5 +1,6 @@
 import json
 import queue
+import re
 import secrets
 import sys
 import threading
@@ -17,8 +18,8 @@ from video_downloader.web.rendering import read_error_manual
 DEPENDENCY_GUARDED_PATHS = frozenset({
     "/api/start", "/api/start-urls", "/api/start-withny-archive", "/api/start-withny-live",
     "/api/batch-txt", "/api/download-subtitles", "/api/download-covers",
-    "/api/live/inspect", "/api/bili-playlist",
-    "/api/update-ytdlp", "/api/do-update", "/api/clean-temp",
+    "/api/live/inspect", "/api/bili-playlist", "/api/youtube-playlist",
+    "/api/update-ytdlp", "/api/do-update", "/api/clean-temp", "/api/interrupted-downloads",
     "/api/wav2mp3", "/api/audio-convert", "/api/audio-loudnorm", "/api/audio-volume",
     "/api/exit", "/api/dependencies/check", "/api/dependencies/update", "/api/dependencies/cancel",
 })
@@ -85,6 +86,9 @@ class HttpHandlerDependencies:
     fanbox: object = None
     dependency_manager: object = None
     maintenance_lock: object = None
+    list_interrupted_downloads: object = None
+    manage_interrupted_download: object = None
+    fetch_youtube_playlist: object = None
 
 
 def create_handler(dependencies):
@@ -199,6 +203,12 @@ def create_handler(dependencies):
                 self._json(report if report is not None else {"error": "报告不存在或仍在生成"}, status=200 if report is not None else 404)
             elif path == "/api/tasks":
                 self._json({"tasks": dependencies.list_tasks()})
+            elif path == "/api/interrupted-downloads":
+                if set(parse_qs(parsed.query, keep_blank_values=True)) - {"token"}:
+                    self._json({"error": "未完成下载列表不接受其他查询参数"}, status=400)
+                    return
+                list_downloads = dependencies.list_interrupted_downloads
+                self._json({"items": list_downloads() if list_downloads else []})
             elif path.startswith('/api/fanbox/'):
                 self._fanbox_get(path,parse_qs(parsed.query))
             elif path == "/api/network-test":
@@ -356,8 +366,9 @@ def create_handler(dependencies):
                 path == '/api/fanbox/action' and data.get('action') in ('pause', 'cancel'))
             tool_write = path == '/api/tool' and data.get('action') in ('update-ytdlp', 'clean-temp')
             guarded = module is not None and (path in DEPENDENCY_GUARDED_PATHS or fanbox_write or tool_write)
-            selecting_withny_file = path in ("/api/start-withny-archive", "/api/start-withny-live")
-            with maintenance_lock if guarded else nullcontext():
+            releases_gate = path in ("/api/start-withny-archive", "/api/start-withny-live",
+                                     "/api/youtube-playlist")
+            with maintenance_lock if guarded or path == "/api/interrupted-downloads" else nullcontext():
                 if guarded and not path.startswith('/api/dependencies/'):
                     state = module.snapshot()
                     installing = state.get('running') and state.get('action') == 'install'
@@ -365,10 +376,10 @@ def create_handler(dependencies):
                         self._json({"error": "依赖正在安装或等待恢复，请先取消、等待完成或修复依赖后再启动其他操作",
                                     "code": "dependency_maintenance"}, status=409)
                         return
-                if not selecting_withny_file:
+                if not releases_gate:
                     self._dispatch_post(path, data)
                     return
-            # 原生文件选择可能持续很久，选完后由容器重新检查维护状态再提交。
+            # 由容器重新检查维护状态，避免网络预览或文件选择长时间独占门禁。
             self._dispatch_post(path, data)
 
         def _dependency_post(self, path, data):
@@ -466,6 +477,23 @@ def create_handler(dependencies):
                 self._json(dependencies.cancel_task(task_id))
             elif path == "/api/tasks/clear":
                 self._json(dependencies.clear_tasks())
+            elif path == "/api/interrupted-downloads":
+                if data.keys() != {"id", "action"}:
+                    self._json({"error": "未完成下载操作只接受任务 id 和 action"}, status=400)
+                    return
+                download_id, action = data["id"], data["action"]
+                if not isinstance(download_id, str) or not re.fullmatch(r"[0-9a-f]{32}", download_id):
+                    self._json({"error": "无效的未完成下载任务 id"}, status=400)
+                    return
+                if action not in ("resume", "delete"):
+                    self._json({"error": "不支持的未完成下载操作"}, status=400)
+                    return
+                manage_download = dependencies.manage_interrupted_download
+                if manage_download is None:
+                    self._json({"error": "未完成下载管理暂不可用"}, status=503)
+                    return
+                result = manage_download(download_id, action)
+                self._json(result, status=409 if "error" in result else 200)
             elif path == "/api/live/inspect":
                 url = self._field(data, "url", str, "")
                 if url is None:
@@ -535,7 +563,12 @@ def create_handler(dependencies):
                 custom_args = self._custom_args(data)
                 if custom_args is None:
                     return
-                self._json(dependencies.start_urls_download(urls, custom_args=custom_args or None))
+                live_mode = data.get("live_mode")
+                if live_mode is not None and not isinstance(live_mode, str):
+                    self._json({"error": "字段 live_mode 类型错误"}, status=400)
+                    return
+                live_options = {"live_mode": live_mode} if live_mode else {}
+                self._json(dependencies.start_urls_download(urls, custom_args=custom_args or None, **live_options))
             elif path == "/api/download-subtitles":
                 urls = self._field(data, "urls", list, [])
                 if urls is None:
@@ -572,6 +605,21 @@ def create_handler(dependencies):
                 if url is None:
                     return
                 self._json(dependencies.fetch_bili_playlist(url))
+            elif path == "/api/youtube-playlist":
+                url = self._field(data, "url", str, "")
+                if url is None:
+                    return
+                if not url.strip():
+                    self._json({"error": "缺少 YouTube 播放列表链接"}, status=400)
+                    return
+                custom_args = self._custom_args(data)
+                if custom_args is None:
+                    return
+                fetch = dependencies.fetch_youtube_playlist
+                if fetch is None:
+                    self._json({"error": "YouTube 播放列表预览暂不可用"}, status=503)
+                    return
+                self._json(fetch(url, custom_args=custom_args or None))
             elif path == "/api/stop":
                 self._json(dependencies.stop_download())
             elif path == "/api/save-preset":

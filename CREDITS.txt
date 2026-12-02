@@ -29,7 +29,11 @@ https://github.com/ZheYi101
 - ErgouTree（@ergou10086）：v2.7.0 PR #18 的全部新增功能，包括 Rplay 点播、直播、Twitch 转播、Firefox 授权，以及 FANBOX 扫描、预览、内容归档、筛选、命名、粉丝卡、流量记录和相关 WebUI／命令行功能
 - 猫猫葉汐A_spy（@maomaoyexi）：v2.7.0 单任务执行器停止路由修复与回归测试、版本整合、打包及文档整理
 
-v2.8.3 本版贡献
+v2.9.0 版本贡献
+maomaoyexi（@maomaoyexi）：Windows 下载恢复、未完成缓存管理、YouTube 播放列表勾选、任务收尾改进与版本维护。
+ErgouTree（@ergou10086）：PR #19，yt-dlp 更新遇 GitHub API 限流时回退到官方稳定标签，保留代理设置。
+
+v2.8.3 版本贡献
 maomaoyexi（@maomaoyexi）：YouTube 直播回放与预检修复、代理设置提示、回归测试、文档与版本维护。
 
 v2.8.2 版本贡献
@@ -84,6 +88,7 @@ v2.7.1 的全部更新由 maomaoyexi 完成。
 - PR #17（2026-10-28），ErgouTree（@ergou10086）：将原有集中在 download_executor.py 的直播核心重构为独立的 video_downloader/live/ 框架，补充会话、追播校验、弹幕、多任务、网络检测及工具等改进，随 v2.7.0 发布；猫猫葉汐A_spy 的原始多平台直播功能与后续修复贡献继续保留。
   https://github.com/maomaoyexi/video-downloader/pull/17
 - PR #18（2026-11-01），ErgouTree（@ergou10086）：在既有直播框架上接入 Rplay 点播、直播、Twitch 转播与 Firefox 授权，新增 FANBOX 扫描、预览、归档和相关界面/CLI，随 v2.7.0 发布。
+- PR #19（2026-11-26），ErgouTree（@ergou10086）：GitHub API 限流时回退到官方 yt-dlp 稳定标签，并在回退时沿用代理设置，随 v2.9.0 发布。
   https://github.com/maomaoyexi/video-downloader/pull/18
 
 上游 PR 的原作者来源

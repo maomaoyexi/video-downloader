@@ -1,6 +1,6 @@
 YT-DLP 多平台视频下载工具 常见问题答疑合集
-适配版本：v2.8.3 WebUI（正式版，Windows EXE／源码运行版） | 覆盖平台：YouTube / Bilibili / Twitch / Niconico / NicoChannel / Fantia / TwitCasting / Twitter/X / Rplay / FANBOX
-界面方式：浏览器WebUI（双击 video-downloader-v2.8.3-GUI.exe；源码版运行 视频下载工具v2.8.3-GUI.py）
+适配版本：v2.9.0 WebUI（正式版，Windows EXE／源码运行版） | 覆盖平台：YouTube / Bilibili / Twitch / Niconico / NicoChannel / Fantia / TwitCasting / Twitter/X / Rplay / FANBOX
+界面方式：浏览器WebUI（双击 video-downloader-v2.9.0-GUI.exe；源码版运行 视频下载工具v2.9.0-GUI.py）
 直播录制模式：在「设置 → 直播设置」选择自动、追开播、从当前时刻或蹲开播；默认自动，按平台能力核验后执行。
 =====================================
 一、启动与运行类
@@ -25,7 +25,7 @@ YT-DLP 多平台视频下载工具 常见问题答疑合集
 1、确认dependency/yt-dlp.exe、dependency/ffmpeg.exe、dependency/ffprobe.exe存在
 2、检查杀毒软件是否隔离了程序文件，添加信任即可
 3、确认video_downloader文件夹与Python主程序同目录
-4、在命令行中运行「python 视频下载工具v2.8.3-GUI.py」查看具体报错信息
+4、在命令行中运行「python 视频下载工具v2.9.0-GUI.py」查看具体报错信息
 5、源码版同时需要 resource/ 和对应依赖；在项目根目录运行以下命令准备锁定版本的 Python 运行库：
    python scripts/install_live_dependencies.py
    python -m video_downloader.platforms.fanbox.runtime --install
@@ -288,13 +288,13 @@ Cookie模式：大多数平台使用 cookies.txt；Rplay 使用独立 Firefox �
 代理：根据网络环境正确配置
 下载限速：推荐 5–10 MB/s。高速或大批量下载可能导致 IP 或账号被限制或封禁，相关后果由使用者自行承担
 WAV转MP3：320kbps，保留源文件（确认质量后再手动删除）
-运行方式：完整保留 dependency 目录及其子目录；源码版先按问题3准备运行库，再运行「python 视频下载工具v2.8.3-GUI.py」
+运行方式：完整保留 dependency 目录及其子目录；源码版先按问题3准备运行库，再运行「python 视频下载工具v2.9.0-GUI.py」
 关闭方式：使用左侧底部「退出工具」按钮彻底关闭
 =====================================
 九、平台使用与版本升级
 =====================================
 问题41：正式版需要下载哪些文件？
-答：只需 video-downloader-v2.8.3-GUI.exe 和 video-downloader-v2.8.3-dependencies.zip。EXE 无需安装 Python，把完整 dependency 文件夹解压到 EXE 同目录即可。依赖包已含 NicoChannel 插件，不需另下 nicochannel.zip。升级前退出旧程序，保留设置、Cookie、密码表和 download/。
+答：只需 video-downloader-v2.9.0-GUI.exe 和 video-downloader-v2.9.0-dependencies.zip。EXE 无需安装 Python，把完整 dependency 文件夹解压到 EXE 同目录即可。依赖包已含 NicoChannel 插件，不需另下 nicochannel.zip。升级前退出旧程序，保留设置、Cookie、密码表和 download/。
 
 问题42：Rplay 已经有 cookies.txt，为什么仍提示登录？
 答：Rplay 使用独立 Firefox 登录来源，不能以普通 cookies.txt 替代。请先在 Firefox 登录，再在设置中选择 Rplay 登录来源与配置。账号仍须拥有目标内容权限；DRM、未知加密和未接入授权协议不在支持范围内。
@@ -364,3 +364,15 @@ v2.8.2 保存的预览任务暂停后可继续预览，用户选择并确认后�
 答：4294967295 按 32 位有符号整数解释为 -1，不是 HTTP 429，也不能单独证明 B站限流、Cookie 失效或临时目录故障。
 若前文明确出现「[PYI-...:ERROR] Could not create temporary directory」，表示该进程的启动器无法创建解包用临时目录。先检查 TEMP/TMP 可写性、相关磁盘空间及实际拦截记录，完整步骤见《错误码》第四节。
 重试恢复只说明当前已恢复，具体触发原因仍未确认，不能因此认定程序已修复或该用户操作错误；持续失败再保留首条错误与发生时间排查。不要把它与问题27中的 v2.8.0 EXE SSL 漏包问题混为一谈。
+
+=====================================
+十三、列表选择与未完成下载
+=====================================
+问题57：只想下载 YouTube 播放列表里的几项，怎么选？
+答：单独粘贴普通播放列表链接，点击「开始下载」，在弹窗勾选视频后确认。最多显示前 1000 项，标记不可用的条目无法选择。动态 Mix、频道及多行链接沿用原提交方式。使用外部 yt-dlp 配置或已经通过参数指定列表范围、顺序或数量时，沿用原提交方式。
+
+问题58：程序关闭后，之前未下完的视频在哪里？
+答：打开「下载任务 → 未完成下载」。受支持的 YouTube、Bilibili 点播可选择继续下载、稍后处理或删除缓存。站点改用其他格式或不支持续传时，可能从头下载。若显示原进程仍在写入，等它退出后刷新。
+
+问题59：未完成缓存超过上限，会直接删掉最近下载的吗？
+答：默认关闭自动清理。填写上限后只在下次启动清理，优先处理更旧的缓存，最新一条可处理的缓存仍会保留。正在写入的缓存和已完成的视频不会被清理。

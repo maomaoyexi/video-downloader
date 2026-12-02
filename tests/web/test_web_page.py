@@ -109,7 +109,7 @@ class WebPageTests(unittest.TestCase):
         html = (root / "resource/templates/index.html").read_text(encoding="utf-8")
         author = re.search(r'id="aboutReleaseAuthor">(.*?)</p>', html, re.S)
         self.assertIsNotNone(author)
-        self.assertEqual(re.sub(r"<[^>]+>", "", author.group(1)), "本版功能与维护：maomaoyexi。")
+        self.assertEqual(re.sub(r"<[^>]+>", "", author.group(1)), "本版贡献：maomaoyexi、ErgouTree（PR #19）。")
         self.assertIn('id="creditV271"', html)
         credits = (root / "CREDITS.txt").read_text(encoding="utf-8")
         self.assertIn("v2.7.0 PR #18 的全部新增功能", credits)

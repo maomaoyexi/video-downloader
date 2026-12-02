@@ -8,12 +8,21 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 const {chromium}=await import(process.env.FANBOX_PLAYWRIGHT_MODULE||pathToFileURL('temp/fanbox-ui-qa/node_modules/playwright/index.mjs').href);
 const root=process.cwd(),data=JSON.parse(execFileSync('python',['-c','import json;from video_downloader.core.constants import DEFAULT_CONFIG,VERSION;from video_downloader.platforms.fanbox.options import normalize_options;print(json.dumps(dict(config=DEFAULT_CONFIG,version=VERSION,options=normalize_options())))'],{encoding:'utf8'}));
-const artifactDir=path.resolve(process.env.FANBOX_QA_ARTIFACT_DIR||path.join(root,'..','debug','验证记录'));
+let artifactDir=process.env.FANBOX_QA_ARTIFACT_DIR;
+if(!artifactDir){
+  const artifactRoot=path.resolve(root,'..','debug','验证记录');
+  fs.mkdirSync(artifactRoot,{recursive:true});
+  artifactDir=fs.mkdtempSync(path.join(artifactRoot,'WebUI-'));
+}
+artifactDir=path.resolve(artifactDir);
 fs.mkdirSync(artifactDir,{recursive:true});
 let config=structuredClone(data.config),options=data.options,created=[],jobs=[];
 let downloadState={running:false,phase:'idle',generation:0};
 let updateStatus={checking:false,update_available:false,error:null};
 const eventClients=new Set(),dependencyRequests=[];
+const interruptedActions=[];
+let interruptedDownloads=[];
+let rejectInterruptedResume=false;
 function configuredFanboxOptions(){
   const value=structuredClone(options),saved=JSON.parse(config.FANBOX_OPTIONS||'{}');
   const merge=(target,source)=>Object.entries(source).forEach(([key,item])=>{
@@ -55,6 +64,19 @@ const server=http.createServer(async(req,res)=>{
     if(name==='/api/fanbox/history')result={runs:[job]};
     if(name==='/api/history')result={history:[{platform:'Fanbox',url:job.source,title:'sample',time:'2026-10-31'}]};
     if(name==='/api/tasks')result={tasks:[],version:0};
+    if(name==='/api/interrupted-downloads'){
+      if(req.method==='POST'){
+        const action=JSON.parse(body);interruptedActions.push(action);
+        if(rejectInterruptedResume&&action.action==='resume'){
+          rejectInterruptedResume=false;
+          res.writeHead(409,{'Content-Type':'application/json'});
+          res.end(JSON.stringify({error:'任务队列忙，请稍后重试'}));
+          return;
+        }
+        interruptedDownloads=interruptedDownloads.filter(item=>item.id!==action.id);
+        result={ok:true};
+      }else result={items:interruptedDownloads};
+    }
     if(name.startsWith('/api/dependencies')){
       dependencyRequests.push({path:url.pathname,summary:url.searchParams.get('summary'),body});
       result=name==='/api/dependencies'?{available:true,running:false,phase:'completed',action:'check',
@@ -100,6 +122,133 @@ async function settleLiveLayout(){
     await document.fonts.ready;
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   });
+}
+async function verifyInterruptedDownloads(){
+  const panel=page.locator('#interruptedDownloadsPanel');
+  assert.equal(await panel.isVisible(),false);
+  interruptedDownloads=[{
+    id:'resume-sample',title:'待恢复示例',url:'https://example.com/'+ 'long-path'.repeat(35),
+    bytes:15*1024**3,updated_at:1793376000,available:true
+  },{
+    id:'delete-sample',title:'只能清理的缓存',bytes:128*1024**2,updated_at:1793376001,
+    available:true,can_resume:false,reason:'原下载格式暂不可用'
+  }];
+  for(const client of eventClients)client.write('data: '+JSON.stringify({type:'interrupted_downloads'})+'\n\n');
+  await panel.waitFor({state:'visible'});
+  assert.match(await panel.textContent(),/15 GiB/);
+  assert.match(await panel.textContent(),/原下载格式暂不可用/);
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>{document.documentElement.dataset.theme=value;},theme);
+    await page.setViewportSize({width:375,height:850});
+    await settleLiveLayout();
+    const layout=await panel.evaluate(el=>({scroll:el.scrollWidth,width:el.clientWidth}));
+    assert.ok(layout.scroll<=layout.width+1,`${theme}/375px: ${JSON.stringify(layout)}`);
+    await panel.screenshot({path:path.join(artifactDir,`未完成下载-${theme}-窄屏.png`),animations:'disabled'});
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  await panel.screenshot({path:path.join(artifactDir,'未完成下载-桌面.png'),animations:'disabled'});
+  await panel.getByRole('button',{name:'稍后处理'}).press('Enter');
+  await panel.waitFor({state:'hidden'});
+  assert.deepEqual(interruptedActions,[]);
+  const entry=page.getByRole('button',{name:/查看未完成下载/});
+  assert.equal(await entry.evaluate(el=>el===document.activeElement),true);
+  await entry.press('Space');
+  const resume=panel.getByRole('listitem').filter({hasText:'待恢复示例'});
+  const remove=panel.getByRole('listitem').filter({hasText:'只能清理的缓存'});
+  rejectInterruptedResume=true;
+  await resume.getByRole('button',{name:'继续下载'}).click();
+  const message=panel.getByRole('status');
+  await message.filter({hasText:'任务队列忙，请稍后重试'}).waitFor({state:'visible'});
+  interruptedDownloads[0]={...interruptedDownloads[0],reason:'后台已重新检测缓存'};
+  for(const client of eventClients)client.write('data: '+JSON.stringify({type:'interrupted_downloads'})+'\n\n');
+  await resume.getByText('后台已重新检测缓存').waitFor({state:'visible'});
+  assert.match(await message.textContent(),/任务队列忙，请稍后重试/);
+  await panel.getByRole('button',{name:'刷新',exact:true}).click();
+  await message.waitFor({state:'hidden'});
+  await resume.getByRole('button',{name:'继续下载'}).click();
+  await resume.waitFor({state:'hidden'});
+  assert.equal(await remove.getByRole('button',{name:'继续下载'}).isDisabled(),true);
+  page.once('dialog',dialog=>dialog.dismiss());
+  await remove.getByRole('button',{name:'删除缓存'}).click();
+  const resumed={id:'resume-sample',action:'resume'};
+  assert.deepEqual(interruptedActions,[resumed,resumed]);
+  page.once('dialog',dialog=>dialog.accept());
+  await remove.getByRole('button',{name:'删除缓存'}).click();
+  await panel.waitFor({state:'hidden'});
+  assert.deepEqual(interruptedActions,[resumed,resumed,{id:'delete-sample',action:'delete'}]);
+  console.log('通过：未完成下载面板 SSE、键盘操作、明暗主题、失败反馈及重试、继续下载与删除确认');
+}
+async function verifyYouTubePlaylistSelection(){
+  const source='https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLsynthetic';
+  const resolvedUrl='https://www.youtube.com/playlist?list=PLsynthetic';
+  const playlists=[];
+  const starts=[];
+  const previewRoute='**/api/youtube-playlist';
+  const startRoute='**/api/start-urls';
+  const previewResult={url:resolvedUrl,total:1001,truncated:true,parts:[
+    {index:1,id:'jNQXAC9IVRw',title:'公开示例 <span>仅文本</span>',duration:22,available:true},
+    {index:2,title:'私有视频示例',available:false},
+    ...Array.from({length:17},(_,index)=>({index:index+3,id:'aaaaaaaaaaa',title:'第二个公开视频示例 '.repeat(8),duration:180,available:true})),
+  ]};
+  await page.route(previewRoute,async route=>{
+    playlists.push(route.request().postDataJSON());
+    await route.fulfill({json:previewResult});
+  });
+  await page.route(startRoute,async route=>{
+    starts.push(route.request().postDataJSON());
+    await route.fulfill({json:starts.length===1?{error:'合成队列繁忙'}:{ok:true,task:{id:'playlist-synthetic'}}});
+  });
+  const input=page.locator('#urlInput');
+  const button=page.locator('#btnStart');
+  const modal=page.getByRole('dialog',{name:'选择 YouTube 播放列表视频'});
+  const confirm=modal.locator('#btnPartConfirm');
+  try {
+    await input.fill(source);
+    await button.click();
+    await modal.waitFor({state:'visible'});
+    await modal.getByText('私有视频示例').waitFor({state:'visible'});
+    assert.equal(await modal.locator('input[value="2"]').isDisabled(),true);
+    assert.equal(await modal.locator('input[value="2"]').isChecked(),false);
+    await modal.screenshot({path:path.join(artifactDir,'YouTube播放列表-桌面.png'),animations:'disabled'});
+    await page.keyboard.press('Escape');
+    await modal.waitFor({state:'hidden'});
+    assert.equal(await button.evaluate(el=>el===document.activeElement),true);
+    assert.deepEqual(starts,[]);
+
+    const originalTheme=await page.locator('html').getAttribute('data-theme');
+    await page.setViewportSize({width:375,height:850});
+    await input.press('Enter');
+    await modal.getByText('私有视频示例').waitFor({state:'visible'});
+    for(const theme of ['light','dark']){
+      await page.evaluate(value=>{ document.documentElement.dataset.theme=value; },theme);
+      await settleLiveLayout();
+      const dimensions=await modal.evaluate(el=>{
+        const list=el.querySelector('#partList');
+        const box=el.getBoundingClientRect();
+        return {fits:box.right<=innerWidth&&box.left>=0&&el.scrollWidth<=el.clientWidth+1,listScrolls:list.scrollHeight>list.clientHeight};
+      });
+      assert.deepEqual(dimensions,{fits:true,listScrolls:true});
+      await modal.screenshot({path:path.join(artifactDir,`YouTube播放列表-${theme}-窄屏.png`),animations:'disabled'});
+    }
+    await page.evaluate(value=>{ document.documentElement.dataset.theme=value; },originalTheme);
+    await page.setViewportSize({width:1440,height:1000});
+    await modal.getByRole('button',{name:'取消全选'}).click();
+    assert.equal(await confirm.isDisabled(),true);
+    await modal.locator('input[value="1"]').check();
+    await confirm.click();
+    await page.getByText('合成队列繁忙').waitFor({state:'visible'});
+    assert.equal(await modal.locator('input:checked').count(),1);
+    await confirm.click();
+    await modal.waitFor({state:'hidden'});
+    assert.deepEqual(playlists,[{url:source},{url:source}]);
+    const submitted={urls:['https://www.youtube.com/watch?v=jNQXAC9IVRw'],live_mode:'auto'};
+    assert.deepEqual(starts,[submitted,submitted]);
+    await input.fill('');
+  } finally {
+    await page.unroute(previewRoute);
+    await page.unroute(startRoute);
+  }
+  console.log('通过：YouTube 播放列表键盘取消、明暗窄屏、不可用条目、按所选视频提交及失败重试');
 }
 async function verifySharedDownloadState(){
   await page.evaluate(()=>selectPlatform('Withny'));
@@ -160,14 +309,23 @@ async function verifyAboutReleaseNotes(){
   await page.locator('.ni[data-page="about"]').click();
   const title=page.locator('#aboutReleaseTitle'),details=page.locator('#aboutReleaseDetails');
   assert.equal(await title.textContent(),data.version.split(' ')[0]+' 本版更新');
-  assert.equal(await page.locator('#aboutReleaseAuthor').textContent(),'本版功能与维护：maomaoyexi。');
+  assert.equal(await page.locator('#aboutReleaseAuthor').textContent(),'本版贡献：maomaoyexi、ErgouTree（PR #19）。');
+  assert.equal(await page.getByRole('link',{name:'ErgouTree',exact:true}).getAttribute('href'),'https://github.com/ergou10086');
   assert.ok((await page.locator('#creditV271').textContent()).includes('@maomaoyexi'));
-  assert.equal(await page.locator('#aboutReleaseNotes .about-release-summary>li').count(),3);
+  assert.deepEqual(await page.locator('#aboutReleaseNotes .about-release-summary>li').allTextContents(),[
+    '未完成下载支持在重启后恢复或删除缓存。',
+    '可设置未完成缓存的清理阈值，保留最新一条可处理的缓存。',
+    'YouTube 普通播放列表支持弹窗勾选视频。',
+  ]);
   assert.equal(await details.evaluate(el=>el.open),false,'详细更新默认收起');
   await details.locator('summary').click();
-  assert.equal(await details.locator('ol>li').count(),3,'本版三项修复与维护应完整显示');
-  const releaseText=await details.textContent();
-  for(const text of ['普通视频提交','继续蹲开播','代理客户端实际设置'])assert.ok(releaseText.includes(text),`本版详情缺少：${text}`);
+  const releaseItems=await details.locator('ol>li').allTextContents();
+  assert.equal(releaseItems.length,4,'本版功能和修复详情应完整显示');
+  assert.match(releaseItems[0],/继续下载/);
+  assert.match(releaseItems[1],/未完成缓存上限/);
+  assert.match(releaseItems[2],/播放列表/);
+  assert.match(releaseItems[3],/子进程回收/);
+  assert.match(releaseItems[3],/GitHub API 限流/);
   assert.equal(await details.locator('.about-release-body').isVisible(),true);
   await details.locator('summary').focus();await page.keyboard.press('Space');
   assert.equal(await details.evaluate(el=>el.open),false);
@@ -187,7 +345,7 @@ async function verifyAboutReleaseNotes(){
   await page.evaluate(()=>document.documentElement.dataset.theme='light');
   await page.locator('.ni[data-page="download"]').click();
   await page.locator('.pad').evaluate(el=>el.scrollTo({top:0,behavior:'instant'}));
-  console.log('通过：关于页当前版本更新摘要、六项修复详情、默认折叠/键盘操作、明暗主题和窄屏均正确');
+  console.log('通过：关于页当前版本的更新摘要、详情、贡献署名、默认折叠/键盘操作、明暗主题和窄屏');
 }
 async function verifySilentUpdateRefresh(){
   updateStatus={checking:false,update_available:false,downloading:false,update_done:false,
@@ -437,6 +595,8 @@ async function verifyHelpGuide(){
 try{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('[data-fanbox-option="fan_cards.scope"]').waitFor({state:'attached'});
+  await verifyYouTubePlaylistSelection();
+  await verifyInterruptedDownloads();
   await verifySharedDownloadState();
   await verifySilentUpdateRefresh();
   await verifyDependencySummaryEntry();
@@ -809,6 +969,14 @@ try{
   assert.equal(await page.locator('#s_task_download_parallel').isDisabled(),true);
   await switchOn('sw_task_mixed',true);
   for(const [id,value] of [['s_task_parallel','4'],['s_task_live_parallel','3'],['s_task_download_parallel','2'],['s_task_download_speed','1.5']])await page.locator('#'+id).fill(value);
+  const cacheLimit=page.getByRole('spinbutton',{name:'未完成缓存上限'});
+  assert.equal(await cacheLimit.inputValue(),'0');
+  await cacheLimit.fill('2.5');
+  await page.getByRole('button',{name:'保存设置',exact:true}).click();
+  await page.getByText('设置保存失败: 未完成缓存上限需填写 0–10240 GiB 的整数').waitFor({state:'visible'});
+  assert.equal(config.INTERRUPTED_CACHE_LIMIT_GIB,0);
+  await cacheLimit.fill('48');
+  await cacheLimit.press('Tab');
   await page.locator('#s_task_order').selectOption('download_first');
   await page.locator('#s_ytdlp_default_args').fill('--sleep-requests 1');
   assert.equal(await page.locator('#sw_log').count(),0,'失效日志开关不再作为可编辑设置');
@@ -823,13 +991,16 @@ try{
     .every(node=>node.parentElement.matches('.sel')&&node.parentElement.querySelectorAll(':scope>.cv').length===1));
   await page.locator('#fanboxSettingsFields [data-fanbox-option="naming.images"]').fill('images/{title}.jpg');
   await page.locator('#fanboxSettingsFields [data-fanbox-option="naming.images"]').press('Tab');
-  await page.evaluate(()=>saveSettingsNoAlert());
+  const saving=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/save-config' && response.request().method()==='POST');
+  await page.getByRole('button',{name:'保存设置',exact:true}).click();
+  await saving;
   const otherSaved={RESOLUTION:'1080',CODEC:'h264',AUDIO_QUALITY:'192',OUTPUT_FORMAT:'mkv',AUDIO_MODE:'2',AUDIO_FORMAT:'mp3',
     HWACCEL:'h264_nvenc',THREADS:12,SPEED_LIMIT:3,PROXY_ENABLED:1,PROXY_TYPE:'socks5',PROXY_ADDR:'127.0.0.9',PROXY_PORT:'1088',
     USE_COOKIES:1,COOKIE_MODE:2,BROWSER_NAME:'firefox',BROWSER_PROFILE:'synthetic-profile',RPLAY_FIREFOX_PROFILE:'synthetic-rplay',
     DOWNLOAD_SUBTITLES:1,SUBTITLE_TYPE:'manual',SUBTITLE_LANGS:'ja.*,en.*',WIN_FILENAMES:0,STRICT_FILENAME:1,
     BILI_MULTIP_POLICY:'select',YOUTUBE_PO_TOKEN_ENABLED:1,TASK_MAX_PARALLEL:4,TASK_LIVE_PARALLEL:3,TASK_DOWNLOAD_PARALLEL:2,
     TASK_DOWNLOAD_SPEED_LIMIT:1.5,TASK_ORDER:'download_first',TASK_MIXED_PARALLEL:1,YTDLP_DEFAULT_ARGS:'--sleep-requests 1',
+    INTERRUPTED_CACHE_LIMIT_GIB:48,
     FANBOX_ANONYMOUS:1,FANBOX_COOKIE_FILE:'fixture-cookies.txt'};
   for(const [key,value] of Object.entries(otherSaved))assert.equal(config[key],value,`${key}应提交真实保存入口`);
   assert.equal(config.ENABLE_LOG,otherOriginalConfig.ENABLE_LOG,'保存现行设置应保留旧版日志兼容值');
@@ -848,6 +1019,7 @@ try{
   assert.equal(await page.locator('#row_browser').isVisible(),true);
   assert.equal(await page.locator('#row_subtitle_custom').isVisible(),true);
   config=otherOriginalConfig;await reloadSettings();
+  assert.equal(await cacheLimit.inputValue(),'0');
   assert.equal(await page.locator('#row_subtitle_custom').isVisible(),false,'恢复默认后自定义字幕行继续隐藏');
   assert.equal(await page.locator('#presetSaveRow').isVisible(),false,'预设另存行不能被紧凑布局强行显示');
 

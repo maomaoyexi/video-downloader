@@ -1,0 +1,31 @@
+{
+  "manifest_version": 2,
+  "name": "多平台视频下载工具 · 安卓 Cookie 配对",
+  "description": "将你授权的 B 站、YouTube 或 Twitter/X 登录 Cookie 加密回填到同一台安卓设备上的多平台视频下载工具。",
+  "version": "1.0.0",
+  "incognito": "not_allowed",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "cookie-bridge-prototype@video-downloader.local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {"required": ["authenticationInfo"]}
+    },
+    "gecko_android": {"strict_min_version": "142.0"}
+  },
+  "permissions": ["storage", "cookies", "http://127.0.0.1/*"],
+  "optional_permissions": ["https://*.bilibili.com/*", "https://*.youtube.com/*", "https://x.com/*"],
+  "background": {
+    "scripts": ["protocol.js", "background.js"]
+  },
+  "browser_action": {
+    "default_title": "安卓 Cookie 配对",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/cookie-bridge/v1/"],
+      "js": ["protocol.js", "bridge-page.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

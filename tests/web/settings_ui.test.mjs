@@ -119,3 +119,60 @@ test('loading another config still replaces previous platform mode choices',asyn
     assert.equal(JSON.parse(w.collectCfg().LIVE_PLATFORM_MODES).YouTube,'catch_up');
   }finally{await w.happyDOM.abort();}
 });
+
+test('未完成缓存上限兼容旧配置，保存后可重新读取和关闭', async () => {
+  const w = await page();
+  try {
+    let persisted = structuredClone(config);
+    delete persisted.INTERRUPTED_CACHE_LIMIT_GIB;
+    const writes = [];
+    w.fetch = async (path, options) => {
+      if(path === '/api/config') return new w.Response(JSON.stringify({version:'测试', config:persisted}));
+      assert.equal(path, '/api/save-config');
+      assert.equal(options.method, 'POST');
+      const changed = JSON.parse(options.body);
+      writes.push(changed.INTERRUPTED_CACHE_LIMIT_GIB);
+      persisted = {...persisted, ...changed};
+      return new w.Response('{"ok":true}');
+    };
+    await w.loadConfig();
+    const limit = w.document.getElementById('s_interrupted_cache_limit_gib');
+    assert.equal(limit.value, '0');
+    limit.value = '24';
+    await w.saveSettings();
+    assert.deepEqual(writes, [24]);
+    limit.value = '1';
+    await w.loadConfig();
+    assert.equal(limit.value, '24');
+    limit.value = '0';
+    await w.saveSettings();
+    assert.deepEqual(writes, [24, 0]);
+  } finally {
+    await w.happyDOM.abort();
+  }
+});
+
+test('未完成缓存上限拒绝空值、小数和越界值，合法上限可保存', async () => {
+  const w = await page();
+  try {
+    const writes = [];
+    w.fetch = async (path, options) => {
+      assert.equal(path, '/api/save-config');
+      writes.push(JSON.parse(options.body).INTERRUPTED_CACHE_LIMIT_GIB);
+      return new w.Response('{"ok":true}');
+    };
+    const limit = w.document.getElementById('s_interrupted_cache_limit_gib');
+    for(const value of ['', '2.5', '-1', '10241']) {
+      limit.value = value;
+      await w.saveSettings();
+      assert.match(w.document.querySelector('.toast:last-child').textContent, /未完成缓存上限需填写 0–10240 GiB 的整数/);
+      assert.equal(limit.value, value);
+    }
+    assert.deepEqual(writes, []);
+    limit.value = '10240';
+    await w.saveSettings();
+    assert.deepEqual(writes, [10240]);
+  } finally {
+    await w.happyDOM.abort();
+  }
+});

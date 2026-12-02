@@ -19,6 +19,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -56,7 +58,7 @@ final class FanboxArchive {
 
     private FanboxArchive() {}
 
-    static String inspect(Context context, String value) {
+    static String inspect(String value, Proxy proxy) {
         synchronized (LOCK) {
             if (active != null) return "请等待上一次 FANBOX 操作结束。";
             post = null;
@@ -69,7 +71,7 @@ final class FanboxArchive {
                 detail = "请输入 FANBOX 单篇投稿的完整链接。";
                 return detail;
             }
-            Request request = new Request(PREVIEW_TIMEOUT_MS);
+            Request request = new Request(PREVIEW_TIMEOUT_MS, proxy);
             active = request;
             status = "loading";
             detail = "正在读取公开投稿。";
@@ -78,12 +80,12 @@ final class FanboxArchive {
         return "";
     }
 
-    static String archive(Context context) {
+    static String archive(Context context, Proxy proxy) {
         synchronized (LOCK) {
             if (active != null) return "请等待上一次 FANBOX 操作结束。";
             if (post == null || !"ready".equals(status)) return "请先预览要归档的公开投稿。";
             Post selected = post;
-            Request request = new Request(ARCHIVE_TIMEOUT_MS);
+            Request request = new Request(ARCHIVE_TIMEOUT_MS, proxy);
             active = request;
             status = "saving";
             detail = "正在生成 ZIP 归档。";
@@ -255,7 +257,8 @@ final class FanboxArchive {
     private static HttpURLConnection connect(Request request, URI uri, boolean api) throws IOException {
         for (int redirects = 0; redirects <= 3; redirects++) {
             int timeout = request.timeout();
-            HttpURLConnection connection = (HttpURLConnection) uri.toURL().openConnection();
+            HttpURLConnection connection = (HttpURLConnection) (request.proxy == null
+                    ? uri.toURL().openConnection() : uri.toURL().openConnection(request.proxy));
             request.connection = connection;
             boolean opened = false;
             try {
@@ -298,6 +301,13 @@ final class FanboxArchive {
             }
         }
         throw new ArchiveError("投稿文件重定向次数过多。");
+    }
+
+    static Proxy manualProxy(boolean enabled, String scheme, String address, String port) {
+        if (!enabled) return null;
+        URI proxy = URI.create(DownloadService.normalizeProxy(scheme, address, port));
+        Proxy.Type type = "socks5".equals(proxy.getScheme()) ? Proxy.Type.SOCKS : Proxy.Type.HTTP;
+        return new Proxy(type, InetSocketAddress.createUnresolved(proxy.getHost(), proxy.getPort()));
     }
 
     private static void closeConnection(Request request, HttpURLConnection connection) {
@@ -507,10 +517,12 @@ final class FanboxArchive {
 
     private static final class Request {
         final long deadline;
+        final Proxy proxy;
         volatile boolean canceled;
         volatile HttpURLConnection connection;
 
-        Request(int timeout) {
+        Request(int timeout, Proxy proxy) {
+            this.proxy = proxy;
             deadline = SystemClock.elapsedRealtime() + timeout;
         }
 

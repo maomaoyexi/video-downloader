@@ -195,6 +195,7 @@ function init() {
   connectSSE();
   loadLiveWatch();
   loadTasks();
+  window.InterruptedDownloadsUI?.init();
   loadNetworkStatus();
   initSettingsToc();
   initSettingsControls();
@@ -377,6 +378,7 @@ function applyConfig(s) {
   setSwitch('sw_task_mixed', s.TASK_MIXED_PARALLEL === undefined ? 1 : s.TASK_MIXED_PARALLEL);
   if(s.TASK_DOWNLOAD_PARALLEL !== undefined) $('s_task_download_parallel').value = s.TASK_DOWNLOAD_PARALLEL;
   if(s.TASK_DOWNLOAD_SPEED_LIMIT !== undefined) $('s_task_download_speed').value = s.TASK_DOWNLOAD_SPEED_LIMIT;
+  $('s_interrupted_cache_limit_gib').value = s.INTERRUPTED_CACHE_LIMIT_GIB ?? 0;
   onTaskMixedChange();
   if(s.TASK_ORDER !== undefined) $('s_task_order').value = s.TASK_ORDER;
   setSwitch('sw_meta', s.EMBED_META);
@@ -738,6 +740,10 @@ function initSettingsToc() {
 
 /** 从设置表单中收集当前全部配置项。 */
 function collectCfg() {
+  const cacheLimit = $('s_interrupted_cache_limit_gib');
+  if(!cacheLimit.validity.valid || !Number.isInteger(cacheLimit.valueAsNumber)) {
+    throw new Error('未完成缓存上限需填写 0–10240 GiB 的整数');
+  }
   return {
     PLATFORM: currentPlatform === 'Withny' ? lastUrlPlatform : currentPlatform,
     ...(window.FanboxUI?window.FanboxUI.configValues():{}),
@@ -779,6 +785,7 @@ function collectCfg() {
     TASK_LIVE_PARALLEL: Math.max(2, Math.min(5, parseInt($('s_task_live_parallel').value) || 2)),
     TASK_DOWNLOAD_PARALLEL: Math.max(1, Math.min(5, parseInt($('s_task_download_parallel').value) || 1)),
     TASK_DOWNLOAD_SPEED_LIMIT: Math.max(0, Math.min(100000, parseFloat($('s_task_download_speed').value) || 0)),
+    INTERRUPTED_CACHE_LIMIT_GIB: cacheLimit.valueAsNumber,
     TASK_ORDER: $('s_task_order').value,
     EMBED_META: isOn('sw_meta')?1:0,
     DOWNLOAD_THUMB: isOn('sw_thumb')?1:0,
@@ -954,6 +961,7 @@ function autoGrowUrlInput() {
 async function startDl() {
   try { await requireLoadedConfig(); }
   catch(e) { showToast(e.message, 'error'); return; }
+  if($('partSelectorOverlay').classList.contains('show') || partSelectionSubmitting || biliPlaylistLoading) return;
   if(currentPlatform === 'Withny') {
     await startWithnyArchive();
     return;
@@ -985,10 +993,21 @@ async function startDl() {
   const isNicoChannelLiveUrl = isNicoChannelLive(url);
   if(isNicoChannelLiveUrl && currentPlatform !== 'NicoChannel') selectPlatform('NicoChannel');
   if(isBiliUrl && currentPlatform !== 'Bilibili') selectPlatform('Bilibili');
-  // 先保存设置
-  try { await saveSettingsNoAlert(); } catch(e) { showToast('设置保存失败: ' + e.message, 'error'); return; }
+  if(isYouTubePlaylistUrl(url)) {
+    await selectYouTubePlaylist(url, taskArgs);
+    return;
+  }
   // Bilibili 多P选择策略（基于 URL 检测，而非平台按钮状态）
-  if(isBiliUrl && $('s_bili_policy').value === 'select' && !isBilibiliLive(url) && !isNicoChannelLiveUrl) {
+  const previewBiliParts = isBiliUrl && $('s_bili_policy').value === 'select' && !isBilibiliLive(url) && !isNicoChannelLiveUrl;
+  biliPlaylistLoading = previewBiliParts;
+  try {
+    await saveSettingsNoAlert();
+  } catch(e) {
+    biliPlaylistLoading = false;
+    showToast('设置保存失败: ' + e.message, 'error');
+    return;
+  }
+  if(previewBiliParts) {
     try {
       setStatus('正在获取分P列表…', 'live');
       const pl = await api('/api/bili-playlist', {method:'POST', body:JSON.stringify({url})});
@@ -1004,9 +1023,75 @@ async function startDl() {
     } catch(e) {
       addLog({time: nowTime(), msg: '[分P检测] 获取列表失败，将下载全部: ' + e.message, level: 'warn'});
       setStatus('就绪', 'idle');
+    } finally {
+      biliPlaylistLoading = false;
     }
   }
   doStartDl(url, undefined, undefined, taskArgs);
+}
+
+function isYouTubePlaylistUrl(url) {
+  try {
+    const parsed = new URL(url);
+    const authority = url.match(/^https?:\/\/([^/?#]+)/i)?.[1];
+    if(authority?.toLowerCase() !== parsed.hostname || url.length > 4096) return false;
+    const lists = parsed.searchParams.getAll('list');
+    if(lists.length !== 1 || !/^[A-Za-z0-9_-]{2,100}$/.test(lists[0])) return false;
+    if(['youtu.be', 'www.youtu.be'].includes(parsed.hostname)) return /^\/[A-Za-z0-9_-]{11}\/?$/.test(parsed.pathname);
+    return ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(parsed.hostname)
+      && /^\/(playlist|watch)\/*$/.test(parsed.pathname);
+  } catch(e) { return false; }
+}
+
+async function selectYouTubePlaylist(url, taskArgs) {
+  const preview = new AbortController();
+  youtubePlaylistPreview = preview;
+  $('partList').replaceChildren();
+  $('partControls').hidden = true;
+  $('btnPartConfirm').textContent = '下载所选视频';
+  $('btnPartConfirm').disabled = true;
+  setPartSelectorMessage('正在读取 YouTube 播放列表…');
+  openPartSelector(true);
+  let result;
+  try {
+    await saveSettingsNoAlert();
+    if(preview.signal.aborted) return;
+    const data = {url};
+    if(taskArgs) data.custom_args = taskArgs;
+    result = await api('/api/youtube-playlist', {method:'POST', body:JSON.stringify(data), signal:preview.signal});
+    if(preview.signal.aborted) return;
+    if(result?.error) throw new Error(result.error);
+    if(!result?.manual_selection && (!Array.isArray(result?.parts) || !result.parts.length)) {
+      throw new Error('未找到可选择的视频');
+    }
+  } catch(error) {
+    if(!preview.signal.aborted) {
+      closePartSelector();
+      showToast(`读取 YouTube 播放列表失败：${error.message}`, 'error');
+    }
+    return;
+  }
+  youtubePlaylistPreview = null;
+  if(result.manual_selection) {
+    closePartSelector();
+    partSelectionSubmitting = true;
+    try { await doStartDl(url, undefined, undefined, taskArgs); }
+    catch(error) { showToast(`启动下载失败：${error.message}`, 'error'); }
+    finally { partSelectionSubmitting = false; }
+    return;
+  }
+  const parts = result.parts.map(part => ({
+    ...part, available:part.available !== false && typeof part.id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(part.id),
+  }));
+  const videos = new Map(parts.filter(part => part.available).map(part => [String(part.index), part.id]));
+  pendingPartCallback = indices => {
+    const ids = new Set(indices.split(',').map(index => videos.get(index)).filter(Boolean));
+    const urls = [...ids].map(id => `https://www.youtube.com/watch?v=${id}`);
+    return doStartUrls(urls, taskArgs, {live_mode:'auto'});
+  };
+  const note = videos.size === 0 ? '列表中暂时没有可下载的视频。'
+    : result.truncated ? `只显示已读取的 ${parts.length} 项（列表共 ${result.total} 项）。` : '';
+  showPartSelector(parts, {youtube:true, note});
 }
 
 function nowTime(){ return new Date().toTimeString().slice(0,8); }
@@ -1142,16 +1227,18 @@ async function doStartDl(url, biliParts, tcPassword, customArgs) {
   // before this response arrives. Do not overwrite that newer state here.
 }
 
-async function doStartUrls(urls, customArgs) {
+async function doStartUrls(urls, customArgs, {live_mode}={}) {
   const body = {urls};
   if(customArgs) body.custom_args = customArgs;
+  if(live_mode) body.live_mode = live_mode;
   const r = await api('/api/start-urls', {method:'POST', body:JSON.stringify(body)});
-  if(r.error) { showToast(r.error, 'error'); return; }
+  if(r.error) { showToast(r.error, 'error'); return false; }
   if(r.task) {
     showToast('已加入任务队列', 'success');
     loadTasks();
   }
   clearStartedTaskArgs(customArgs || '');
+  return true;
 }
 
 async function startBatch() {
@@ -1945,11 +2032,13 @@ function applyDownloadState(state) {
 }
 
 function connectSSE() {
-  if(evtSource) evtSource.close();
+  const reconnecting = evtSource !== null;
+  if(reconnecting) evtSource.close();
   evtSource = new EventSource('/api/events?token=' + encodeURIComponent(SESSION_TOKEN));
   evtSource.onopen = () => {
     setConn(true);
     sseRetryDelay = 1000;     // 连接成功，重置退避时间
+    if(reconnecting) window.InterruptedDownloadsUI?.refresh();
   };
   evtSource.onmessage = (e) => {
     const evt = JSON.parse(e.data);
@@ -2002,6 +2091,8 @@ function connectSSE() {
     } else if(evt.type === 'task_snapshot') {
       taskSnapshotVersion++;
       renderTasks(evt.data && evt.data.tasks ? evt.data.tasks : []);
+    } else if(evt.type === 'interrupted_downloads') {
+      window.InterruptedDownloadsUI?.refresh();
     } else if(evt.type === 'network_test') {
       networkEventVersion++;
       renderNetworkTest(evt.data);
@@ -2413,12 +2504,37 @@ async function doUpdateNow() {
   }
 }
 
-// ========== Bilibili 分P 选择 ==========
+// ========== Bilibili 分P与 YouTube 播放列表选择 ==========
 let pendingPartCallback = null;
+let biliPlaylistLoading = false;
+let youtubePlaylistPreview = null;
+let partSelectorIsYoutube = false;
+let partSelectionSubmitting = false;
+let partSelectorPreviousFocus = null;
 let pendingTcUrl = null;
 let pendingTcTaskId = '';
 
-function showPartSelector(parts) {
+function openPartSelector(youtube) {
+  partSelectorIsYoutube = youtube;
+  $('partSelectorTitle').textContent = youtube ? '选择 YouTube 播放列表视频' : '选择要下载的分P';
+  const overlay = $('partSelectorOverlay');
+  if(overlay.classList.contains('show')) return;
+  partSelectorPreviousFocus = document.activeElement;
+  overlay.classList.add('show');
+  $('partSelectorClose').focus();
+}
+
+function setPartSelectorMessage(message) {
+  const status = $('partSelectorMessage');
+  status.textContent = message;
+  status.hidden = !message;
+}
+
+function showPartSelector(parts, {youtube=false, note=''}={}) {
+  openPartSelector(youtube);
+  setPartSelectorMessage(note);
+  $('partControls').hidden = youtube && !parts.some(part => part.available);
+  $('btnPartDeselect').textContent = youtube ? '取消全选' : '反选';
   const list = $('partList');
   list.replaceChildren(...parts.map(p => {
     const label = document.createElement('label');
@@ -2426,49 +2542,94 @@ function showPartSelector(parts) {
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.value = String(p.index ?? '');
-    checkbox.checked = true;
+    checkbox.disabled = youtube && p.available === false;
+    checkbox.checked = !checkbox.disabled;
     checkbox.addEventListener('change', updatePartCount);
     const index = document.createElement('span');
     index.className = 'pi';
-    index.textContent = `P${p.index ?? ''}`;
+    index.textContent = `${youtube ? '#' : 'P'}${p.index ?? ''}`;
     const title = document.createElement('span');
     title.className = 'pt';
     title.title = String(p.title ?? '');
     title.textContent = String(p.title ?? '');
     const duration = document.createElement('span');
     duration.className = 'pdur';
-    duration.textContent = fmtDuration(p.duration);
+    duration.textContent = checkbox.disabled ? '不可用' : fmtDuration(p.duration);
     label.append(checkbox, index, title, duration);
     return label;
   }));
+  list.scrollTop = 0;
   updatePartCount();
-  $('partSelectorOverlay').classList.add('show');
 }
 
 function closePartSelector() {
+  if(partSelectionSubmitting) return;
+  youtubePlaylistPreview?.abort();
+  youtubePlaylistPreview = null;
   $('partSelectorOverlay').classList.remove('show');
   pendingPartCallback = null;
+  if(partSelectorPreviousFocus?.isConnected) partSelectorPreviousFocus.focus({preventScroll:true});
+  partSelectorPreviousFocus = null;
 }
 
 function toggleAllParts(selectAll) {
-  document.querySelectorAll('#partList input[type="checkbox"]').forEach(cb => { cb.checked = selectAll; });
+  document.querySelectorAll('#partList input[type="checkbox"]:not(:disabled)').forEach(cb => { cb.checked = selectAll; });
   updatePartCount();
 }
 
 function updatePartCount() {
   const cbs = document.querySelectorAll('#partList input[type="checkbox"]');
-  const checked = document.querySelectorAll('#partList input[type="checkbox"]:checked').length;
+  const checked = document.querySelectorAll('#partList input[type="checkbox"]:checked:not(:disabled)').length;
   $('partCount').textContent = `已选 ${checked} / ${cbs.length}`;
-  $('btnPartConfirm').textContent = `下载选中 ${checked} 个分P`;
+  $('btnPartConfirm').textContent = partSelectionSubmitting ? '正在提交…'
+    : `下载选中 ${checked} ${partSelectorIsYoutube ? '个视频' : '个分P'}`;
+  $('btnPartConfirm').disabled = partSelectionSubmitting || (partSelectorIsYoutube && !checked);
 }
 
-function confirmPartSelection() {
-  const checked = document.querySelectorAll('#partList input[type="checkbox"]:checked');
-  if(checked.length === 0) { showToast('请至少选择一个分P', 'error'); return; }
+async function confirmPartSelection() {
+  const callback = pendingPartCallback;
+  if(!callback || partSelectionSubmitting) return;
+  const checked = document.querySelectorAll('#partList input[type="checkbox"]:checked:not(:disabled)');
+  if(checked.length === 0) { showToast(partSelectorIsYoutube ? '请至少选择一个视频' : '请至少选择一个分P', 'error'); return; }
   const indices = Array.from(checked).map(cb => cb.value).join(',');
-  const cb = pendingPartCallback;  // closePartSelector 会清除 pendingPartCallback
-  closePartSelector();
-  if(cb) cb(indices);
+  if(!partSelectorIsYoutube) {
+    closePartSelector();
+    return callback(indices);
+  }
+  partSelectionSubmitting = true;
+  $('partSelectorOverlay').focus();
+  $('partControls').inert = true;
+  $('partList').inert = true;
+  $('partSelectorClose').disabled = $('btnPartCancel').disabled = true;
+  updatePartCount();
+  let started = false;
+  try { started = await callback(indices); }
+  catch(error) { showToast(`启动下载失败：${error.message}`, 'error'); }
+  finally {
+    partSelectionSubmitting = false;
+    $('partControls').inert = false;
+    $('partList').inert = false;
+    $('partSelectorClose').disabled = $('btnPartCancel').disabled = false;
+    updatePartCount();
+  }
+  if(started) closePartSelector();
+  else $('btnPartConfirm').focus();
+}
+
+function onPartSelectorKeydown(event) {
+  if(event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    closePartSelector();
+  } else if(event.key === 'Tab') {
+    const focusable = [...event.currentTarget.querySelectorAll('button:not(:disabled), input:not(:disabled)')]
+      .filter(element => !element.closest('[hidden], [inert]'));
+    if(!focusable.length || (event.shiftKey && document.activeElement === focusable[0])
+        || (!event.shiftKey && document.activeElement === focusable.at(-1))) {
+      event.preventDefault();
+      (event.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
+    }
+  }
 }
 
 // ========== 下载归档确认 ==========

@@ -100,6 +100,29 @@ def _append_cookie_options(cmd, cfg, cookie_file):
             cmd += ["--cookies-from-browser", browser_spec]
 
 
+def build_youtube_playlist_probe(url, config, executable, cookie_file, user_args, limit):
+    cmd = [str(executable), "--ignore-config", "--no-plugin-dirs", "--no-cache-dir", "--flat-playlist",
+           "--dump-single-json", "--simulate", "--encoding", "utf-8",
+           "--socket-timeout", "10", "--extractor-retries", "1",
+           "--playlist-items", f"1:{limit + 1}"]
+    _append_proxy_option(cmd, config)
+    _append_cookie_options(cmd, config, cookie_file)
+    value_options = {"--proxy", "--cookies", "--cookies-from-browser"}
+    switches = {"--no-cookies", "--no-cookies-from-browser"}
+    options = iter(user_args)
+    for arg in options:
+        name, separator, value = arg.partition("=")
+        if name in value_options:
+            if not separator:
+                value = next(options, None)
+            if value is None:
+                raise ValueError(f"yt-dlp 参数 {name} 缺少对应的值")
+            cmd.extend((name, value))
+        elif arg in switches:
+            cmd.append(arg)
+    return [*cmd, url]
+
+
 def _append_shared_options(cmd, cfg, cookie_file, platform_name, nicochannel_auth_token,
                            po_token_base_url=None):
     """追加视频、字幕与封面子命令共用的网络、Cookie、命名和平台鉴权参数。

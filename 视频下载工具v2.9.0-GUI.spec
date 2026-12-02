@@ -1,13 +1,13 @@
 from pathlib import Path
 import ssl
 import sys
-from PyInstaller.utils.hooks import collect_submodules, collect_data_files, collect_all
+from PyInstaller.utils.hooks import collect_submodules, collect_data_files, collect_all, collect_delvewheel_libs_directory
 
 
 project_root = Path(SPECPATH)
 sys.path.insert(0, str(project_root / "dependency" / "live-python"))
 sys.path.insert(0, str(project_root / "dependency" / "fanbox-python"))
-entry_script = project_root / "视频下载工具v2.8.3-GUI.py"
+entry_script = project_root / "视频下载工具v2.9.0-GUI.py"
 resource_root = project_root / "resource"
 plugin_root = resource_root / "yt-dlp-plugins"
 packaging_deps = project_root / "build" / "packaging-deps"
@@ -34,6 +34,9 @@ ssl_policy = Path(ssl.__file__).with_name("codex-rejected-cas.pem")
 if ssl_policy.is_file():
     datas.append((str(ssl_policy), "."))
 fanbox_datas, fanbox_binaries, fanbox_hidden = collect_all("curl_cffi")
+fanbox_datas, fanbox_binaries = collect_delvewheel_libs_directory(
+    "curl_cffi", datas=fanbox_datas, binaries=fanbox_binaries,
+)
 timezone_datas, _, timezone_hidden = collect_all("tzdata")
 pillow_datas, pillow_binaries, pillow_hidden = collect_all("PIL")
 datas += fanbox_datas + timezone_datas + pillow_datas
@@ -66,7 +69,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="视频下载工具v2.8.3-GUI",
+    name="视频下载工具v2.9.0-GUI",
     icon=str(resource_root / "icons" / "app-icon.ico"),
     debug=False,
     bootloader_ignore_signals=False,

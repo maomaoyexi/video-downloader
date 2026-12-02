@@ -16,7 +16,7 @@ ROOT_FILES = frozenset({
     "nicochannel.zip", "withny-dl-windows-amd64.exe",
 })
 ROOT_DIRS = frozenset({
-    "BililiveRecorder", "Withny", "live-python", "fanbox-python",
+    "BililiveRecorder", "FFmpeg", "Withny", "live-python", "fanbox-python",
     "yt-dlp-plugins", "bgutil-ytdlp-pot-provider",
 })
 PRIVATE_NAMES = frozenset({

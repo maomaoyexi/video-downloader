@@ -161,6 +161,7 @@ class StorageService:
         with self._preset_lock:
             presets = self.load_presets()
             presets[name] = self._app_state.config_snapshot()
+            presets[name].pop("INTERRUPTED_CACHE_LIMIT_GIB", None)
             try:
                 self._write_presets(presets)
                 self._log(f"[预设] 已保存: {name}", "success")
@@ -177,7 +178,10 @@ class StorageService:
             try:
                 with self._app_state.config_lock:
                     previous = self._app_state.config_snapshot()
-                    validated, errors = self._validate_config(self._migrate_task_limits(presets[name]), previous)
+                    values = self._migrate_task_limits(presets[name])
+                    # 缓存管理属于全局设置，切换下载预设不能改变自动清理上限。
+                    values.pop("INTERRUPTED_CACHE_LIMIT_GIB", None)
+                    validated, errors = self._validate_config(values, previous)
                     if errors:
                         return {"error": f"预设包含无效设置: {', '.join(errors)}"}
                     self._app_state.replace_config(validated)

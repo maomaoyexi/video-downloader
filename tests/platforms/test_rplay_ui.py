@@ -65,7 +65,13 @@ const fs=require('fs'),vm=require('vm'),elements=new Map();
 function element(id){
   if(!elements.has(id)){
     const flags=new Set();
-    elements.set(id,{value:'',style:{},dataset:{},classList:{add:x=>flags.add(x),remove:x=>flags.delete(x),contains:x=>flags.has(x)},getAttribute(){return ''},setAttribute(){}});
+    elements.set(id,{
+      value:'',style:{},dataset:{},
+      classList:{add:x=>flags.add(x),remove:x=>flags.delete(x),contains:x=>flags.has(x)},
+      validity:{valid:true},
+      get valueAsNumber(){return this.value===''?NaN:Number(this.value);},
+      getAttribute(){return '';},setAttribute(){},
+    });
   }
   return elements.get(id);
 }

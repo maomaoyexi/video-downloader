@@ -30,6 +30,9 @@
 | [Jackson-Databind-2.11.1-LICENSE.txt](Jackson-Databind-2.11.1-LICENSE.txt) | META-INF/LICENSE | [上游](https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.11.1/jackson-databind-2.11.1.jar) |
 | [Jackson-Databind-2.11.1-NOTICE.txt](Jackson-Databind-2.11.1-NOTICE.txt) | META-INF/NOTICE | [上游](https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.11.1/jackson-databind-2.11.1.jar) |
 | [Kotlin-2.2.10-LICENSE.txt](Kotlin-2.2.10-LICENSE.txt) | — | [上游](https://github.com/JetBrains/kotlin/blob/v2.2.10/license/LICENSE.txt) |
+| [LAME-3.100-COPYING.txt](LAME-3.100-COPYING.txt) | lame-3.100/COPYING | [对应源码包](https://deb.debian.org/debian/pool/main/l/lame/lame_3.100.orig.tar.gz) |
+| [LAME-3.100-LICENSE.txt](LAME-3.100-LICENSE.txt) | lame-3.100/LICENSE | [对应源码包](https://deb.debian.org/debian/pool/main/l/lame/lame_3.100.orig.tar.gz) |
+| [LAME-3.100-README.txt](LAME-3.100-README.txt) | lame-3.100/README | [对应源码包](https://deb.debian.org/debian/pool/main/l/lame/lame_3.100.orig.tar.gz) |
 | [libffi-3.4.6-LICENSE.txt](libffi-3.4.6-LICENSE.txt) | libffi-3.4.6/LICENSE | [上游](https://github.com/libffi/libffi/releases/tag/v3.4.6) |
 | [meriyah-6.1.4-LICENSE.md](meriyah-6.1.4-LICENSE.md) | — | [上游](https://registry.npmjs.org/meriyah/-/meriyah-6.1.4.tgz#package/LICENSE.md) |
 | [Mozilla-Public-License-2.0.txt](Mozilla-Public-License-2.0.txt) | — | [上游](https://www.mozilla.org/en-US/MPL/2.0/) |

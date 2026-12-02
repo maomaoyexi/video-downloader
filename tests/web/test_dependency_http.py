@@ -26,10 +26,11 @@ class DependencyHttpTests(unittest.TestCase):
         self.tool = Mock(return_value={"ok": True})
         self.inspect = Mock(return_value={"ok": True})
         self.playlist = Mock(return_value={"ok": True})
+        self.youtube_playlist = Mock(return_value={"parts": [], "total": 0})
         self.dependencies = replace(make_dependencies(threading.Event()), dependency_manager=self.module,
                                     maintenance_lock=threading.RLock(), start_download=self.start,
                                     handle_tool_action=self.tool, inspect_live_url=self.inspect,
-                                    fetch_bili_playlist=self.playlist)
+                                    fetch_bili_playlist=self.playlist, fetch_youtube_playlist=self.youtube_playlist)
         self.service = HttpService(lambda: create_handler(self.dependencies), port=0)
         self.url = self.service.start()
 
@@ -133,11 +134,12 @@ class DependencyHttpTests(unittest.TestCase):
     def test_dependency_probes_wait_for_install_or_recovery(self):
         for state in ({"running": True, "action": "install"}, {"running": False, "recovery_required": True}):
             self.state.update(state)
-            for path in ("/api/live/inspect", "/api/bili-playlist"):
+            for path in ("/api/live/inspect", "/api/bili-playlist", "/api/youtube-playlist"):
                 with self.subTest(state=state, path=path):
                     self.assertEqual(self.request(path, {"url": "https://example.com/video"})[0], 409)
         self.dependencies.inspect_live_url.assert_not_called()
         self.dependencies.fetch_bili_playlist.assert_not_called()
+        self.youtube_playlist.assert_not_called()
 
     def test_install_admission_and_task_start_share_one_guard(self):
         entered, release, started = threading.Event(), threading.Event(), threading.Event()

@@ -265,6 +265,29 @@ class HttpServiceTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["live_mode"], "live_edge")
 
+    def test_start_urls_accepts_optional_live_mode_and_rejects_non_string(self):
+        start = Mock(return_value={"ok": True})
+        self.service.stop()
+        self.dependencies = replace(self.dependencies, start_urls_download=start)
+        self.service = HttpService(lambda: create_handler(self.dependencies), port=0)
+        self.url = self.service.start()
+        path = "/api/start-urls"
+        urls = ["https://www.youtube.com/watch?v=jNQXAC9IVRw"]
+
+        with self.assertRaises(HTTPError) as error:
+            self.request(path, method="POST", payload={"urls": urls, "live_mode": False})
+        self.assertEqual(error.exception.code, 400)
+        start.assert_not_called()
+
+        self.assertEqual(self.request(path, method="POST", payload={"urls": urls})[0], 200)
+        start.assert_called_once_with(urls, custom_args=None)
+        start.reset_mock()
+
+        self.assertEqual(self.request(path, method="POST", payload={
+            "urls": urls, "custom_args": "--retries 3", "live_mode": "auto",
+        })[0], 200)
+        start.assert_called_once_with(urls, custom_args="--retries 3", live_mode="auto")
+
     def test_live_watch_routes(self):
         status, body, _ = self.request("/api/live/watch-jobs")
         self.assertEqual(status, 200)
@@ -282,6 +305,136 @@ class HttpServiceTests(unittest.TestCase):
         self.assertEqual(json.loads(body)["id"], "t1")
         status, body, _ = self.request("/api/tasks/clear", method="POST", payload={})
         self.assertEqual(status, 200)
+
+    def test_interrupted_downloads_list_requires_session_and_returns_cached_tasks(self):
+        item = {
+            "id": "a" * 32,
+            "title": "未完成的测试视频",
+            "url": "https://example.com/video",
+            "bytes": 3072,
+            "updated_at": 1234567890,
+            "available": True,
+            "reason": "",
+            "can_resume": True,
+        }
+        list_downloads = Mock(return_value=[item])
+        self.service.stop()
+        self.dependencies = replace(self.dependencies, list_interrupted_downloads=list_downloads)
+        self.service = HttpService(lambda: create_handler(self.dependencies), port=0)
+        self.url = self.service.start()
+
+        with self.assertRaises(HTTPError) as error:
+            self.request("/api/interrupted-downloads", token=False)
+        self.assertEqual(error.exception.code, 403)
+        with self.assertRaises(HTTPError) as error:
+            self.request("/api/interrupted-downloads?path=elsewhere")
+        self.assertEqual(error.exception.code, 400)
+        status, body, headers = self.request("/api/interrupted-downloads")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"items": [item]})
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        list_downloads.assert_called_once_with()
+
+    def test_interrupted_download_actions_require_session_and_only_accept_task_id(self):
+        download_id = "b" * 32
+        manage_download = Mock(return_value={"ok": True})
+        self.service.stop()
+        self.dependencies = replace(self.dependencies, manage_interrupted_download=manage_download)
+        self.service = HttpService(lambda: create_handler(self.dependencies), port=0)
+        self.url = self.service.start()
+        path = "/api/interrupted-downloads"
+
+        with self.assertRaises(HTTPError) as error:
+            self.request(path, method="POST", payload={"id": download_id, "action": "delete"}, token=False)
+        self.assertEqual(error.exception.code, 403)
+        for payload in (
+            {"id": "../other", "action": "delete"},
+            {"id": "B" * 32, "action": "resume"},
+            {"id": download_id + "\n", "action": "resume"},
+            {"id": download_id, "action": ["delete"]},
+            {"id": download_id, "action": "delete", "path": "elsewhere"},
+            {"id": download_id},
+        ):
+            with self.subTest(payload=payload):
+                with self.assertRaises(HTTPError) as error:
+                    self.request(path, method="POST", payload=payload)
+                self.assertEqual(error.exception.code, 400)
+        manage_download.assert_not_called()
+
+        for action in ("resume", "delete"):
+            with self.subTest(action=action):
+                status, body, _ = self.request(path, method="POST", payload={"id": download_id, "action": action})
+                self.assertEqual(status, 200)
+                self.assertEqual(json.loads(body), {"ok": True})
+                manage_download.assert_called_once_with(download_id, action)
+                manage_download.reset_mock()
+
+    def test_interrupted_download_actions_wait_for_dependency_maintenance(self):
+        module = Mock()
+        module.snapshot.return_value = {"running": True, "action": "install"}
+        manage_download = Mock(return_value={"error": "原下载进程仍在运行"})
+        self.service.stop()
+        self.dependencies = replace(self.dependencies, dependency_manager=module,
+                                    manage_interrupted_download=manage_download)
+        self.service = HttpService(lambda: create_handler(self.dependencies), port=0)
+        self.url = self.service.start()
+        path = "/api/interrupted-downloads"
+        payload = {"id": "c" * 32, "action": "resume"}
+
+        with self.assertRaises(HTTPError) as error:
+            self.request(path, method="POST", payload=payload)
+        self.assertEqual(error.exception.code, 409)
+        self.assertEqual(json.loads(error.exception.read())["code"], "dependency_maintenance")
+        manage_download.assert_not_called()
+
+        module.snapshot.return_value = {"running": False}
+        with self.assertRaises(HTTPError) as error:
+            self.request(path, method="POST", payload=payload)
+        self.assertEqual(error.exception.code, 409)
+        self.assertEqual(json.loads(error.exception.read()), {"error": "原下载进程仍在运行"})
+
+    def test_youtube_playlist_preview_requires_session_and_returns_parts(self):
+        preview = {
+            "parts": [{"index": 1, "title": "第一个视频", "duration": 42},
+                      {"index": 3, "title": "私享视频", "duration": 0, "available": False}],
+            "total": 3,
+        }
+        fetch = Mock(return_value=preview)
+        self.service.stop()
+        self.dependencies = replace(self.dependencies, fetch_youtube_playlist=fetch)
+        self.service = HttpService(lambda: create_handler(self.dependencies), port=0)
+        self.url = self.service.start()
+        path = "/api/youtube-playlist"
+        url = "https://www.youtube.com/playlist?list=PLexample"
+
+        with self.assertRaises(HTTPError) as error:
+            self.request(path, method="POST", payload={"url": url}, token=False)
+        self.assertEqual(error.exception.code, 403)
+        for payload in (
+            {}, {"url": " "}, {"url": [url]},
+            {"url": url, "custom_args": []},
+            {"url": url, "custom_args": "x" * 4001},
+        ):
+            with self.subTest(payload=payload):
+                with self.assertRaises(HTTPError) as error:
+                    self.request(path, method="POST", payload=payload)
+                self.assertEqual(error.exception.code, 400)
+        fetch.assert_not_called()
+
+        status, body, headers = self.request(path, method="POST", payload={"url": url})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), preview)
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        fetch.assert_called_once_with(url, custom_args=None)
+
+        fetch.reset_mock(return_value=True)
+        fetch.return_value = {"manual_selection": True}
+        status, body, _ = self.request(path, method="POST", payload={
+            "url": url, "custom_args": "  --playlist-items 3  ",
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"manual_selection": True})
+        fetch.assert_called_once_with(url, custom_args="--playlist-items 3")
 
     def test_task_prompt_routing(self):
         status, body, _ = self.request(
