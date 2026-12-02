@@ -100,6 +100,20 @@ def _append_cookie_options(cmd, cfg, cookie_file):
             cmd += ["--cookies-from-browser", browser_spec]
 
 
+def _ffmpeg_location(paths: AppPaths, exe_suffix: str) -> str:
+    """返回传给 yt-dlp 的 ``--ffmpeg-location``。
+
+    必须指向 ffmpeg 可执行文件本身，而不是它所在的目录。yt-dlp 以目录定位时
+    会把目录和程序名直接拼成 ``<dir>/ffmpeg``（不带扩展名，靠系统补全），
+    一旦该目录下存在同名子目录（例如随包附带的 ``dependency/FFmpeg/`` 源码与
+    许可证目录，NTFS 大小写不敏感），无扩展名的路径就会解析到目录，进程启动
+    失败（Windows 报 ERROR_ACCESS_DENIED），yt-dlp 随后判定 ffmpeg 不可用，
+    下载时合并音视频直接失败。传文件路径时 yt-dlp 按文件名推导 ffprobe（把
+    ``ffmpeg`` 换成 ``ffprobe``），因此不再受同目录名影响。
+    """
+    return str(paths.executable("ffmpeg", exe_suffix))
+
+
 def build_youtube_playlist_probe(url, config, executable, cookie_file, user_args, limit):
     cmd = [str(executable), "--ignore-config", "--no-plugin-dirs", "--no-cache-dir", "--flat-playlist",
            "--dump-single-json", "--simulate", "--encoding", "utf-8",
@@ -335,7 +349,7 @@ def build_ytdlp_cmd(url, config, tool_dir, exe_suffix="", *, is_live=False, live
             "--convert-thumbnails", "jpg",
             # 未登录或无可用视频流时封面仍能取到，不应因缺少格式而整体失败。
             "--ignore-no-formats-error",
-            "--ffmpeg-location", str(paths.executable("ffmpeg", exe_suffix).parent),
+            "--ffmpeg-location", _ffmpeg_location(paths, exe_suffix),
         ]
         _append_shared_options(
             cmd, cfg, cookie_file, platform_name, nicochannel_auth_token, po_token_base_url
@@ -419,7 +433,7 @@ def build_ytdlp_cmd(url, config, tool_dir, exe_suffix="", *, is_live=False, live
             cmd += ["--embed-thumbnail"]
     if cfg["HWACCEL"] != "cpu":
         cmd += ["--postprocessor-args", f"Merger+ffmpeg_o:-c:v {cfg['HWACCEL']}"]
-    cmd += ["--ffmpeg-location", str(paths.executable("ffmpeg", exe_suffix).parent)]
+    cmd += ["--ffmpeg-location", _ffmpeg_location(paths, exe_suffix)]
     # 首次下载即规划 VOD 清单，避免先让 hlsnative 失败再重复整轮鉴权。
     # 普通单初始化段仍用原生并发下载；多初始化段并发缓存后由 FFmpeg 本地封装。
     if platform_name == "TwitCasting" and (not is_live or use_ffmpeg_for_hls):
