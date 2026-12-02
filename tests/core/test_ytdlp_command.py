@@ -100,7 +100,7 @@ class YtdlpCommandTests(unittest.TestCase):
                 ".exe",
             )
         self.assertEqual(cmd[0], str(dependency / "yt-dlp.exe"))
-        self.assertEqual(cmd[cmd.index("--ffmpeg-location") + 1], str(dependency))
+        self.assertEqual(cmd[cmd.index("--ffmpeg-location") + 1], str(dependency / "ffmpeg.exe"))
         self.assertTrue(cmd[cmd.index("-o") + 1].startswith(str(root / "download" / "YouTube")))
         self.assertEqual(
             cmd[cmd.index("--download-archive") + 1],
@@ -153,7 +153,31 @@ class YtdlpCommandTests(unittest.TestCase):
                 ".exe",
             )
         self.assertEqual(cmd[0], str(root / "yt-dlp.exe"))
-        self.assertEqual(cmd[cmd.index("--ffmpeg-location") + 1], str(root))
+        self.assertEqual(cmd[cmd.index("--ffmpeg-location") + 1], str(root / "ffmpeg.exe"))
+
+    def test_ffmpeg_location_names_the_executable_so_a_same_named_folder_cannot_shadow_it(self):
+        # 随包附带的 dependency/FFmpeg/ 源码目录与 ffmpeg.exe 同名，NTFS 大小写
+        # 不敏感：若把目录交给 yt-dlp，它拼出的无扩展名 ``<dir>/ffmpeg`` 会解析到
+        # 该目录，进程无法启动，yt-dlp 便报 ffmpeg not found。必须传可执行文件。
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            dependency = root / "dependency"
+            dependency.mkdir()
+            (dependency / "ffmpeg.exe").touch()
+            (dependency / "ffprobe.exe").touch()
+            (dependency / "FFmpeg").mkdir()
+            for kwargs in ({}, {"thumbnail_only": True}):
+                with self.subTest(**kwargs):
+                    cmd = build_ytdlp_cmd(
+                        "https://youtube.com/watch?v=abc",
+                        DEFAULT_CONFIG,
+                        root,
+                        ".exe",
+                        **kwargs,
+                    )
+                    location = cmd[cmd.index("--ffmpeg-location") + 1]
+                    self.assertEqual(location, str(dependency / "ffmpeg.exe"))
+                    self.assertTrue(location.endswith("ffmpeg.exe"))
 
     def test_partially_migrated_plugins_load_from_both_roots(self):
         with tempfile.TemporaryDirectory() as directory:
