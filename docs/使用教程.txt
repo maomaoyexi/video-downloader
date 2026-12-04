@@ -1,19 +1,19 @@
 YT-DLP 多平台视频下载工具 完整使用教程
-适配版本：v2.9.0 WebUI（正式 Windows EXE／源码运行版）。
+适配版本：v2.9.1 WebUI（正式 Windows EXE／源码运行版）。
 支持平台：YouTube / Bilibili / Twitch / Niconico / NicoChannel / Fantia / TwitCasting / Twitter / Rplay / FANBOX
 特殊功能：Withny 已授权历史存档 HAR 保存与直播监控；FANBOX 扫描、预览和内容归档
 界面方式：浏览器WebUI（运行 Windows EXE 或 Python 主程序后自动打开浏览器）
 =====================================
 一、安装与依赖说明
 =====================================
-v2.9.0 Windows 绿色版使用以下两个配套文件；可下载版本以 GitHub Releases 实际发布内容为准：
-  1. video-downloader-v2.9.0-GUI.exe
-  2. video-downloader-v2.9.0-dependencies.zip
+v2.9.1 Windows 绿色版使用以下两个配套文件；可下载版本以 GitHub Releases 实际发布内容为准：
+  1. video-downloader-v2.9.1-GUI.exe
+  2. video-downloader-v2.9.1-dependencies.zip
 
 安装步骤（Windows EXE 绿色版）：
   1. 新建单独文件夹，将 EXE 放入其中，无需安装 Python
   2. 将依赖包中的 dependency 文件夹完整解压到 EXE 同一目录
-  3. 双击 video-downloader-v2.9.0-GUI.exe，浏览器自动打开 WebUI
+  3. 双击 video-downloader-v2.9.1-GUI.exe，浏览器自动打开 WebUI
   4. 按需要配置 Cookie、代理；Rplay 登录使用独立 Firefox 设置
   排错提示：启动器若报 Could not create temporary directory，先看《错误码》第四节；4294967295 不是 HTTP 429，仅凭退出值不能判断登录、限流或临时目录原因。
 
@@ -25,12 +25,12 @@ v2.9.0 Windows 绿色版使用以下两个配套文件；可下载版本以 GitH
 
 源码运行方式（仓库源码，不另发源码附件）：
   1. 安装 64 位 Python 3.12，并确保 python 命令指向该解释器
-  2. 保持 视频下载工具v2.9.0-GUI.py、video_downloader/、resource/ 和 dependency/ 位于同一目录
+  2. 保持 视频下载工具v2.9.1-GUI.py、video_downloader/、resource/ 和 dependency/ 位于同一目录
   3. 在项目根目录准备锁定版本的直播与 FANBOX Python 运行库：
      python scripts/install_live_dependencies.py
      python -m video_downloader.platforms.fanbox.runtime --install
      直播运行库需要升级或文件缺失时，使用 python scripts/install_live_dependencies.py --upgrade 按锁文件重新安装。
-  4. 运行：python ".\视频下载工具v2.9.0-GUI.py"
+  4. 运行：python ".\视频下载工具v2.9.1-GUI.py"
   5. 升级源码时同时更新主脚本、video_downloader/、resource/ 和对应依赖，保留个人配置与下载目录
 
 依赖说明：
@@ -55,7 +55,7 @@ v2.9.0 Windows 绿色版使用以下两个配套文件；可下载版本以 GitH
 =====================================
 本工具仅用于个人学习研究，禁止商用、侵权传播下载内容。
 
-双击 video-downloader-v2.9.0-GUI.exe 启动；源码版运行「python 视频下载工具v2.9.0-GUI.py」。
+双击 video-downloader-v2.9.1-GUI.exe 启动；源码版运行「python 视频下载工具v2.9.1-GUI.py」。
 程序会自动启动内置HTTP服务器，并调用系统默认浏览器打开WebUI界面。
 首次运行自动生成各平台保存目录、配置文件settings.ini、历史记录文件。
 所有下载自动按【平台 / UP主 / 主播 / 创作者文件夹】分类整理。
@@ -120,7 +120,8 @@ v2.9.0 Windows 绿色版使用以下两个配套文件；可下载版本以 GitH
 - 点击徽标查看新版本信息，Windows EXE 可点击「一键更新」下载并替换
 - 后台检查失败保持静默。可在「关于软件 → 检查更新」手动检查，失败时可选择「重新检查」或「前往 GitHub 手动更新」。下载或校验失败时可「重试」，也可按发布页说明手动更新
 - 统一通过 GitHub Releases 检查和分发最新版本
-- 仅接受可信HTTPS来源，更新文件最大限制为512MB
+- v2.9.1 支持 GitHub 官方附件域名并逐次校验 HTTPS 重定向，更新文件最大限制为512MB
+- 旧版若出现更新停在 0% 且提示「不可信来源」，请通过官方发布页手动更新 EXE 和配套依赖
 - 发布信息必须提供有效SHA-256；下载后还会核对文件大小、SHA-256和Windows EXE格式
 - 源码运行状态不会用EXE覆盖Python主程序；升级源码时请同时更新主脚本、video_downloader/、resource/ 和对应依赖
 - 自动替换重启仅适用于打包后的Windows EXE运行版
@@ -154,7 +155,9 @@ v2.9.0 Windows 绿色版使用以下两个配套文件；可下载版本以 GitH
 提取失败会将该链接记为失败，已经成功保存的视频会保留；请查看具体日志并检查 FFmpeg，不能只凭视频文件存在就判断音视频都已完成。
 
 自 v2.8.1 起，同一文件、同一音视频阶段内保留最高已显示百分比，预计总大小变化不会再使显示进度倒退；速度和剩余时间仍按最新值刷新。
+分片下载估算临时达到 100% 时，继续使用已知进度，等待后续估算或下载器确认传输完成。
 切换文件、音视频阶段、下一链接或重新启动下载进程时，进度正常重新计算，不同任务独立；估算修正期间可能暂时保持不动，不代表停止下载。
+任务列表与展开后的链接进度在完成前最多显示 99%，完成后显示 100%。
 
 下载页面另有「本次 yt-dlp 参数」输入框：
   - 默认收起，点击整行按钮展开／收起；收起保留尚未提交的输入
@@ -216,7 +219,7 @@ PO Token只能缓解部分YouTube 403或机器人校验，仍可能需要有效C
   [2] 生成链接模板
       生成带注释的urls.txt模板文件，放在程序同目录
 
-源码命令行批量下载：python ".\视频下载工具v2.9.0-GUI.py" --batch ".\urls.txt"
+源码命令行批量下载：python ".\视频下载工具v2.9.1-GUI.py" --batch ".\urls.txt"
   省略文件名时读取主程序所在目录的 urls.txt，相对路径也以该目录为基准。支持普通 UTF-8 和带 BOM 的 UTF-8；按 Ctrl+C 会取消整个批次，停止启动后续链接并返回退出码 130。
 
 维护工具：
@@ -252,7 +255,7 @@ PO Token只能缓解部分YouTube 403或机器人校验，仍可能需要有效C
 2. 打开对应平台官网，登录你的账号；多平台使用可依次登录所有平台
 3. 在目标平台页面打开扩展 → 导出 Netscape 格式 cookies
 4. 导出文件命名为：cookies.txt
-5. 放到程序同级目录（与 视频下载工具v2.9.0-GUI.py 同目录）
+5. 放到程序同级目录（与 视频下载工具v2.9.1-GUI.py 同目录）
 
 支持浏览器提取的平台也可在设置页面选择浏览器 Cookie 来源（Chrome/Edge/Firefox 等）。Fantia 仅支持 cookies.txt 文件；FANBOX 使用专项设置指定的 Netscape Cookie 文件（未指定时默认 cookies.txt），匿名访问不使用 Cookie；Rplay 使用独立 Firefox 登录来源。
 
@@ -369,7 +372,7 @@ Cookie模式：大多数平台使用 cookies.txt；Rplay 使用独立 Firefox �
 编码：兼容优先（H.264，所有设备可直接播放）
 代理：根据网络环境配置
 下载限速：推荐 5–10 MB/s。高速或大批量下载可能导致 IP 或账号被限制或封禁，相关后果由使用者自行承担
-运行方式：完整保留 dependency 目录及其子目录；源码版先按第一节准备运行库，再运行「python 视频下载工具v2.9.0-GUI.py」
+运行方式：完整保留 dependency 目录及其子目录；源码版先按第一节准备运行库，再运行「python 视频下载工具v2.9.1-GUI.py」
 关闭方式：使用「✕ 退出」按钮彻底关闭，不要直接关控制台窗口
 
 =====================================
@@ -430,10 +433,10 @@ TwitCasting 密码记忆（v2.6.0 起）：
 14. 每日额度用尽且选择「次日继续」时，归档任务会在下个计量日继续。若定时启动被拒，保持程序运行且 FANBOX 已启用时会自动重试。
 
 独立扫描（只输出清单，不下载附件）：
-  python ".\视频下载工具v2.9.0-GUI.py" --fanbox-scan "https://www.fanbox.cc/@creator" --output ".\fanbox-manifest.json" --anonymous
+  python ".\视频下载工具v2.9.1-GUI.py" --fanbox-scan "https://www.fanbox.cc/@creator" --output ".\fanbox-manifest.json" --anonymous
 
 归档预览：
-  python ".\视频下载工具v2.9.0-GUI.py" --fanbox-download "https://www.fanbox.cc/@creator" --preview --anonymous
+  python ".\视频下载工具v2.9.1-GUI.py" --fanbox-download "https://www.fanbox.cc/@creator" --preview --anonymous
 
 --anonymous 只允许访问公开内容。当前源码的扫描与归档 CLI 均读取 FANBOX_ANONYMOUS、FANBOX_COOKIE_FILE 和 USE_COOKIES；显式 --anonymous 或 --cookies PATH 优先于保存设置，只影响本次命令，且不能同时指定。凭据相对路径以工具目录为基准；WebUI 原有设置读取行为保持一致。
 

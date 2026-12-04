@@ -1668,6 +1668,11 @@ async function clearFinishedTasks() {
   } catch(e) { showToast('清理任务失败: ' + e.message, 'error'); }
 }
 
+function taskDisplayProgress(task) {
+  const limit = task.status === 'completed' ? 100 : 99;
+  return Math.max(0, Math.min(limit, Number(task.progress) || 0));
+}
+
 function renderTasks(tasks) {
   const focusKey = document.activeElement?.dataset?.taskFocus;
   const logScrolls = new Map(Array.from(document.querySelectorAll('[data-task-log]')).map(log => [
@@ -1722,7 +1727,7 @@ function renderTasks(tasks) {
 
   host.innerHTML = tasksCache.map(task => {
     const status = task.status || 'queued';
-    const pct = Math.max(0, Math.min(100, Number(task.progress) || 0));
+    const pct = taskDisplayProgress(task);
     const open = expandedTasks.has(task.id);
     const rowClass = ['task-row', status, task.indeterminate ? 'indeterminate' : '', open ? 'open' : ''].join(' ');
     const statusText = taskStatusLabel(status);
@@ -1736,7 +1741,7 @@ function renderTasks(tasks) {
     const percentText = task.indeterminate ? '进行中' : `${Math.round(pct)}%`;
     const canCancel = status === 'queued' || status === 'running';
     const urls = (task.items || []).map(item =>
-      `<div class="tdline"><span class="tdlabel">${escapeTaskText(taskStatusLabel(item.status))}</span><span class="tdurl">${escapeTaskText(item.urls[0])}<br>${escapeTaskText(item.message)} · ${item.indeterminate ? '录制中' : Math.round(item.progress) + '%'}${item.speed ? ' · ' + escapeTaskText(item.speed) : ''}</span></div>`
+      `<div class="tdline"><span class="tdlabel">${escapeTaskText(taskStatusLabel(item.status))}</span><span class="tdurl">${escapeTaskText(item.urls[0])}<br>${escapeTaskText(item.message)} · ${item.indeterminate ? '录制中' : Math.round(taskDisplayProgress(item)) + '%'}${item.speed ? ' · ' + escapeTaskText(item.speed) : ''}</span></div>`
     ).join('');
     const prompts = (task.prompts || []).map(prompt => {
       if(prompt.type === 'archive_choice_required') {

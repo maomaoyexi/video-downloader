@@ -144,7 +144,7 @@ def test_real_ffmpeg_relay_bypasses_upstream_proxy_and_recovers_from_early_eof(t
     # Exercise yt-dlp's actual per-video FFmpeg options, rather than relying on
     # global input arguments that would also affect a delegated HLS source.
     with YoutubeDL({'quiet':True,'format':'ld','external_downloader':{'http':'ffmpeg'},
-                    'ffmpeg_location':str(ffmpeg.parent),'outtmpl':str(tmp_path/'native.%(ext)s')}) as downloader:
+                    'ffmpeg_location':str(ffmpeg),'outtmpl':str(tmp_path/'native.%(ext)s')}) as downloader:
         ie=rplay.RplayLiveIE(downloader)
         ie._json=Mock(side_effect=[playing(useBytePlusStream=True),{'mode':'signed',
                      'playUrls':{'ld':'https://livestream-play.rplay.live/native.flv?sign=SYNTHETIC'}}])

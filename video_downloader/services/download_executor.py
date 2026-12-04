@@ -91,13 +91,21 @@ class _DownloadProgress:
         self._scope = None
         self._percent = 0
 
-    def update(self, percent, output_path, stage):
+    def update(self, percent, output_path, stage, *, line, eta):
         scope = (output_path, stage)
         if scope != self._scope:
             self._scope = scope
-            self._percent = percent
-        else:
-            self._percent = max(self._percent, percent)
+            self._percent = 0
+        if percent >= 1:
+            status = re.search(r"\s__VD_STATUS__(downloading|finished)$", line)
+            finished = status.group(1) == "finished" if status else not eta.strip("0:")
+            if finished:
+                # 已完成的传输不参与下一次估算，重试同一路径也可从低值开始。
+                self._percent = 0
+                return 1.0
+            # 分片大小仍在估算时，yt-dlp 可能临时上报 100%。
+            return self._percent
+        self._percent = max(self._percent, percent)
         return self._percent
 
 
@@ -1457,7 +1465,8 @@ class DownloadExecutor:
                     speed, eta = self._progress_metrics_from_line(line)
                     self._update_progress(
                         download_progress.update(
-                            float(progress_match.group(1)) / 100, output_path, current_stage),
+                            float(progress_match.group(1)) / 100, output_path, current_stage,
+                            line=line, eta=eta),
                         speed=speed,
                         eta=eta,
                         stage=current_stage,
@@ -2024,9 +2033,10 @@ class DownloadExecutor:
                                 # 批量统计由下方计数器单独展示；主进度条只反映
                                 # 当前这一条视频/音频流，切到下一条时从 0 重新开始。
                                 current_stage = self._media_stage_from_line(line, current_stage)
-                                current_progress = download_progress.update(
-                                    float(progress_match.group(1)) / 100, output_path, current_stage)
                                 speed, eta = self._progress_metrics_from_line(line)
+                                current_progress = download_progress.update(
+                                    float(progress_match.group(1)) / 100, output_path, current_stage,
+                                    line=line, eta=eta)
                                 self._update_progress(current_progress, f"批量下载 {index}/{len(urls)}",
                                     speed=speed,
                                     eta=eta,

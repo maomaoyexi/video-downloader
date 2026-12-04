@@ -309,23 +309,22 @@ async function verifyAboutReleaseNotes(){
   await page.locator('.ni[data-page="about"]').click();
   const title=page.locator('#aboutReleaseTitle'),details=page.locator('#aboutReleaseDetails');
   assert.equal(await title.textContent(),data.version.split(' ')[0]+' 本版更新');
-  assert.equal(await page.locator('#aboutReleaseAuthor').textContent(),'本版贡献：maomaoyexi、ErgouTree（PR #19）。');
+  assert.equal(await page.locator('#aboutReleaseAuthor').textContent(),'本版贡献：maomaoyexi、ErgouTree（PR #20）。');
   assert.equal(await page.getByRole('link',{name:'ErgouTree',exact:true}).getAttribute('href'),'https://github.com/ergou10086');
   assert.ok((await page.locator('#creditV271').textContent()).includes('@maomaoyexi'));
   assert.deepEqual(await page.locator('#aboutReleaseNotes .about-release-summary>li').allTextContents(),[
-    '未完成下载支持在重启后恢复或删除缓存。',
-    '可设置未完成缓存的清理阈值，保留最新一条可处理的缓存。',
-    'YouTube 普通播放列表支持弹窗勾选视频。',
+    '下载任务及子项完成后才显示 100%。',
+    '修复 GitHub 自动更新卡在 0% 的问题。',
+    '修复同名目录影响 FFmpeg 合并音视频的问题。',
   ]);
   assert.equal(await details.evaluate(el=>el.open),false,'详细更新默认收起');
   await details.locator('summary').click();
   const releaseItems=await details.locator('ol>li').allTextContents();
   assert.equal(releaseItems.length,4,'本版功能和修复详情应完整显示');
-  assert.match(releaseItems[0],/继续下载/);
-  assert.match(releaseItems[1],/未完成缓存上限/);
-  assert.match(releaseItems[2],/播放列表/);
-  assert.match(releaseItems[3],/子进程回收/);
-  assert.match(releaseItems[3],/GitHub API 限流/);
+  assert.match(releaseItems[0],/最多显示 99%/);
+  assert.match(releaseItems[1],/验证重定向来源/);
+  assert.match(releaseItems[2],/FFmpeg 可执行文件/);
+  assert.match(releaseItems[3],/保留各版本的主要贡献/);
   assert.equal(await details.locator('.about-release-body').isVisible(),true);
   await details.locator('summary').focus();await page.keyboard.press('Space');
   assert.equal(await details.evaluate(el=>el.open),false);

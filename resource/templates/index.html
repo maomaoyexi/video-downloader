@@ -1157,27 +1157,27 @@
             </div>
 
             <section class="sect" id="aboutReleaseNotes" aria-labelledby="aboutReleaseTitle">
-              <div class="sh"><b id="aboutReleaseTitle">v2.9.0 本版更新</b><span class="rule"></span></div>
-              <p class="notice" id="aboutReleaseAuthor">本版贡献：<a href="https://github.com/maomaoyexi" target="_blank" rel="noopener noreferrer">maomaoyexi</a>、<a href="https://github.com/ergou10086" target="_blank" rel="noopener noreferrer">ErgouTree</a>（PR #19）。</p>
+              <div class="sh"><b id="aboutReleaseTitle">v2.9.1 本版更新</b><span class="rule"></span></div>
+              <p class="notice" id="aboutReleaseAuthor">本版贡献：<a href="https://github.com/maomaoyexi" target="_blank" rel="noopener noreferrer">maomaoyexi</a>、<a href="https://github.com/ergou10086" target="_blank" rel="noopener noreferrer">ErgouTree</a>（PR #20）。</p>
               <ul class="about-release-summary">
-                <li>未完成下载支持在重启后恢复或删除缓存。</li>
-                <li>可设置未完成缓存的清理阈值，保留最新一条可处理的缓存。</li>
-                <li>YouTube 普通播放列表支持弹窗勾选视频。</li>
+                <li>下载任务及子项完成后才显示 100%。</li>
+                <li>修复 GitHub 自动更新卡在 0% 的问题。</li>
+                <li>修复同名目录影响 FFmpeg 合并音视频的问题。</li>
               </ul>
               <details class="about-release-details" id="aboutReleaseDetails">
-                <summary>查看 v2.9.0 详细更新</summary>
+                <summary>查看 v2.9.1 详细更新</summary>
                 <div class="dsec about-release-body">
                   <h4>本版功能与修复</h4>
                   <ol>
-                    <li>在「下载任务 → 未完成下载」可继续下载、稍后处理或确认删除对应缓存。</li>
-                    <li>在「下载设置 → 任务与并发」可填写未完成缓存上限，默认关闭，设置后下次启动生效。</li>
-                    <li>单条 YouTube 普通播放列表显示勾选窗口，确认后按视频 ID 提交选中条目。</li>
-                    <li>改善 Windows 下载停止时的子进程回收。GitHub API 限流时，yt-dlp 更新回退到官方稳定标签，并保留代理设置。</li>
+                    <li>分片大小估算短暂达到 100% 时继续等待实际传输结束，下载任务及子项在完成前最多显示 99%。</li>
+                    <li>自动更新识别 GitHub 官方附件域名，并逐次验证重定向来源。</li>
+                    <li>yt-dlp 合并音视频时直接使用配套的 FFmpeg 可执行文件，避免同名目录干扰（PR #20）。</li>
+                    <li>整理贡献摘要，保留各版本的主要贡献和完整署名入口。</li>
                   </ol>
                   <h4>兼容与说明</h4>
-                  <p>下载恢复适用于受支持的 YouTube、Bilibili 点播链接。站点改用其他格式或不支持续传时，可能从头下载。</p>
+                  <p>切换文件、音视频阶段或下一链接时，进度会按新阶段重新计算。</p>
                   <h4>升级提示</h4>
-                  <p>本版更新 yt-dlp、FFmpeg、Deno、PO Token Provider 与 FANBOX 运行库。EXE 和完整依赖 ZIP 使用同一版本，升级时保留配置、凭据、密码表与 download/。普通任务队列不跨进程恢复。</p>
+                  <p>旧版自动更新若提示「不可信来源」，请从 GitHub Releases 手动升级。EXE 与配套依赖 ZIP 使用同一版本，升级时保留配置、凭据、密码表与 download/。</p>
                 </div>
               </details>
             </section>
@@ -1190,7 +1190,7 @@
                   <tbody>
                     <tr id="creditV271">
                       <td><a href="https://github.com/maomaoyexi" target="_blank" rel="noopener noreferrer">猫猫葉汐A_spy（@maomaoyexi）</a></td>
-                      <td>v2.9.0 下载恢复、未完成缓存管理与 YouTube 播放列表勾选；v2.8.3 YouTube 直播回放和预检修复、代理提示、文档及版本维护；v2.8.2 下载、更新与任务稳定性修复、平台兼容、文档及版本维护；v2.8.1 下载进度稳定、SSL 打包与自检修复、错误说明和版本维护；v2.8.0 依赖检测与更新、可靠性修复及版本维护；v2.7.1 全部更新；项目原版与维护；Withny 历史存档和直播监控；多平台直播入口、策略、断流与状态展示；任务页「本次 yt-dlp 参数」「直播录制设置」按钮及后续交互整合；Cookie 模板、TwitCasting 密码表、HLS 回退与恢复、<code>.ytdl</code> 清理、合并适配、测试和文档</td>
+                      <td>项目原作者与维护者。v2.9.1：下载进度与自动更新修复；v2.9.0：下载续传、缓存管理与 YouTube 播放列表勾选；v2.8.3：YouTube 直播回放与预检修复；v2.8.2：下载、更新与任务稳定性修复；v2.8.1：下载进度与打包修复；v2.8.0：依赖检测与更新；v2.7.1：全部更新。开发 Withny 直播录制，维护打包、依赖和文档。</td>
                     </tr>
                     <tr>
                       <td><a href="https://github.com/DarkKandaoMaster" target="_blank" rel="noopener noreferrer">DarkKandaoMaster（强壮的砍刀）</a></td>
@@ -1198,7 +1198,7 @@
                     </tr>
                     <tr>
                       <td><a href="https://github.com/ergou10086" target="_blank" rel="noopener noreferrer">ErgouTree（@ergou10086）</a></td>
-                      <td>Bilibili 视频与多 P、NicoChannel、Twitter/X、TwitCasting；单条/批量 CLI、音频输出与工具；下载进度、命令查看、yt-dlp 自定义参数、代理、Provider 和目录整理；归档选择与独立封面；PR #17 的直播框架重构、追播校验、弹幕及多任务；PR #18 的 Rplay、FANBOX 及相关界面与 CLI；PR #19 的 yt-dlp 更新限流回退</td>
+                      <td>Bilibili 视频与多 P、NicoChannel、Twitter/X、TwitCasting；单条/批量 CLI、音频输出与工具；下载进度、命令查看、yt-dlp 自定义参数、代理、Provider 和目录整理；归档选择与独立封面；PR #17 的直播框架重构、追播校验、弹幕及多任务；PR #18 的 Rplay、FANBOX 及相关界面与 CLI；PR #19 的 yt-dlp 更新限流回退；PR #20 的 FFmpeg 可执行文件定位修复</td>
                     </tr>
                     <tr>
                       <td><a href="https://github.com/ZheYi101" target="_blank" rel="noopener noreferrer">ZheYi101</a></td>

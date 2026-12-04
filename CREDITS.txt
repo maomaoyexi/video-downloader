@@ -29,6 +29,10 @@ https://github.com/ZheYi101
 - ErgouTree（@ergou10086）：v2.7.0 PR #18 的全部新增功能，包括 Rplay 点播、直播、Twitch 转播、Firefox 授权，以及 FANBOX 扫描、预览、内容归档、筛选、命名、粉丝卡、流量记录和相关 WebUI／命令行功能
 - 猫猫葉汐A_spy（@maomaoyexi）：v2.7.0 单任务执行器停止路由修复与回归测试、版本整合、打包及文档整理
 
+v2.9.1 版本贡献
+maomaoyexi（@maomaoyexi）：下载进度与自动更新修复、关于页贡献摘要、回归验证及版本维护。
+ErgouTree（@ergou10086）：PR #20，yt-dlp 直接使用配套 FFmpeg 可执行文件，避免同名目录影响合并。
+
 v2.9.0 版本贡献
 maomaoyexi（@maomaoyexi）：Windows 下载恢复、未完成缓存管理、YouTube 播放列表勾选、任务收尾改进与版本维护。
 ErgouTree（@ergou10086）：PR #19，yt-dlp 更新遇 GitHub API 限流时回退到官方稳定标签，保留代理设置。
@@ -57,7 +61,7 @@ v2.7.1 的全部更新由 maomaoyexi 完成。
   https://github.com/Brainicism/bgutil-ytdlp-pot-provider
 
 合并来源
-以下为 maomaoyexi/video-downloader 主仓库截至 2026-11-03 的 15 个已合并 PR。日期使用 Asia/Shanghai 时区；贡献按实际合并差异和原始提交记录，合入其他作者的代码不改变原作者署名。后续重构保留历史贡献，不将同一功能重复计为新增。
+以下为 maomaoyexi/video-downloader 主仓库截至 2026-11-03 的 15 个已合并 PR及后续本版涉及的合并记录。日期使用 Asia/Shanghai 时区；贡献按实际合并差异和原始提交记录，合入其他作者的代码不改变原作者署名。后续重构保留历史贡献，不将同一功能重复计为新增。
 
 - PR #1（2026-07-18），ErgouTree（@ergou10086）：Bilibili 视频下载、多 P 获取与选择、代码分层和页面资源拆分，并修复日期数据嵌入。
   https://github.com/maomaoyexi/video-downloader/pull/1
@@ -88,8 +92,11 @@ v2.7.1 的全部更新由 maomaoyexi 完成。
 - PR #17（2026-10-28），ErgouTree（@ergou10086）：将原有集中在 download_executor.py 的直播核心重构为独立的 video_downloader/live/ 框架，补充会话、追播校验、弹幕、多任务、网络检测及工具等改进，随 v2.7.0 发布；猫猫葉汐A_spy 的原始多平台直播功能与后续修复贡献继续保留。
   https://github.com/maomaoyexi/video-downloader/pull/17
 - PR #18（2026-11-01），ErgouTree（@ergou10086）：在既有直播框架上接入 Rplay 点播、直播、Twitch 转播与 Firefox 授权，新增 FANBOX 扫描、预览、归档和相关界面/CLI，随 v2.7.0 发布。
-- PR #19（2026-11-26），ErgouTree（@ergou10086）：GitHub API 限流时回退到官方 yt-dlp 稳定标签，并在回退时沿用代理设置，随 v2.9.0 发布。
   https://github.com/maomaoyexi/video-downloader/pull/18
+- PR #19（2026-11-26），ErgouTree（@ergou10086）：GitHub API 限流时回退到官方 yt-dlp 稳定标签，并在回退时沿用代理设置，随 v2.9.0 发布。
+  https://github.com/maomaoyexi/video-downloader/pull/19
+- PR #20（2026-12-03），ErgouTree（@ergou10086）：yt-dlp 直接使用配套 FFmpeg 可执行文件，避免同名目录影响合并，随 v2.9.1 发布。
+  https://github.com/maomaoyexi/video-downloader/pull/20
 
 上游 PR 的原作者来源
 以下编号属于 ergou10086/video-downloader，与主仓库同号 PR 不同。

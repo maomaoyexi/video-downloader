@@ -99,14 +99,18 @@ def parse_version_tag(tag):
 
 
 def is_allowed_update_url(url):
-    """检查 URL 是否在允许的更新域名白名单中（HTTPS + UPDATE_HOSTS）。"""
+    """仅允许白名单中的 HTTPS 主机和标准 HTTPS 端口。"""
+    if not isinstance(url, str):
+        return False
     try:
-        parsed = urlparse(url)
-        host = (parsed.hostname or "").lower()
-        return parsed.scheme == "https" and any(
-            host == allowed or host.endswith("." + allowed) for allowed in UPDATE_HOSTS
+        parsed = urlsplit(url)
+        return (
+            parsed.scheme == "https"
+            and parsed.hostname in UPDATE_HOSTS
+            and parsed.username is None
+            and parsed.port in (None, 443)
         )
-    except Exception:
+    except ValueError:
         return False
 
 

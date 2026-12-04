@@ -1,13 +1,14 @@
-VERSION = "v2.9.0 WebUI"
-VERSION_NUM = 20900
+VERSION = "v2.9.1 WebUI"
+VERSION_NUM = 20901
 
 GITHUB_OWNER = "maomaoyexi"
 GITHUB_REPO = "video-downloader"
-EXE_NAME = "视频下载工具v2.9.0-GUI.exe"
+EXE_NAME = "视频下载工具v2.9.1-GUI.exe"
 UPDATE_HOSTS = {
     "github.com",
     "api.github.com",
     "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
 }
 MAX_UPDATE_SIZE = 512 * 1024 * 1024
 IDLE_TIMEOUT = 30

@@ -25,6 +25,14 @@ from video_downloader.core.platform import asset_digest, is_allowed_update_url, 
 MANUAL_UPDATE_URL = f"https://github.com/{GITHUB_OWNER}/{GITHUB_REPO}/releases/latest"
 
 
+class _UpdateRedirect(urllib_request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not is_allowed_update_url(newurl):
+            fp.close()
+            raise ValueError("更新下载地址重定向到了不可信来源")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class UpdaterService:
     def __init__(self, download_manager, emit_event, log, broadcast_download_state, kill_process_tree,
                  has_active_downloads=None):
@@ -86,9 +94,12 @@ class UpdaterService:
             return None
 
     def _download_file(self, url, dest_path, progress_callback=None):
+        if not is_allowed_update_url(url):
+            return False, "更新下载来源不可信"
         req = urllib_request.Request(url, headers={"User-Agent": "VideoDownloader-Updater/1.0"})
         try:
-            with urllib_request.urlopen(req, timeout=30) as resp:
+            opener = urllib_request.build_opener(_UpdateRedirect())
+            with opener.open(req, timeout=30) as resp:
                 if not is_allowed_update_url(resp.geturl()):
                     return False, "更新下载地址重定向到了不可信来源"
                 total = int(resp.headers.get("Content-Length", 0))

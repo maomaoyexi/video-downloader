@@ -61,6 +61,32 @@ test('queued task mode work still permits a new task and enables stop',()=>page(
   assert.match(w.document.getElementById('taskList').textContent,/合成任务/);
 }));
 
+test('task progress reserves 100% for completed work',()=>page((w,send)=>{
+  const url='https://youtu.be/jNQXAC9IVRw';
+  const list=w.document.getElementById('taskList');
+  const show=(progress,status='running',stage='video')=>{
+    const item={status,progress,stage,urls:[url],message:'正在下载...',
+      speed:status==='running'?'1.98MiB/s':'',eta:status==='running'?'23:15':''};
+    send('task_snapshot',{tasks:[{...item,id:'progress-task',kind:'download',label:url,items:[item]}]});
+  };
+
+  show(99.5);
+  w.toggleTask('progress-task');
+  for(const progress of [99.5,100]){
+    show(progress);
+    assert.equal(list.querySelector('.tpct').textContent,'99%',String(progress));
+    assert.match(list.querySelector('.tdurl').textContent,/99%/);
+    assert.equal(list.querySelector('.task-row').style.getPropertyValue('--p'),'99%');
+    assert.match(list.querySelector('.tmeta').textContent,/ETA 23:15/);
+  }
+  show(5,'running','audio');
+  assert.equal(list.querySelector('.tpct').textContent,'5%');
+  show(100,'completed','audio');
+  assert.equal(list.querySelector('.tpct').textContent,'100%');
+  assert.match(list.querySelector('.tdurl').textContent,/100%/);
+  assert.doesNotMatch(list.querySelector('.tmeta').textContent,/ETA/);
+}));
+
 test('legacy ready log arrays remain supported and release the shared slot',()=>page((w,send)=>{
   send('download_state',{running:true,phase:'running',generation:1});
   send('ready',[{time:'12:00:00',msg:'旧格式日志',level:'info'}]);

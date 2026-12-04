@@ -32199,7 +32199,7 @@
     }
   },
   "full_asset": {
-    "name": "video-downloader-v2.9.0-dependencies.zip",
+    "name": "video-downloader-v2.9.1-dependencies.zip",
     "sha256": null,
     "size": null
   },
@@ -40489,8 +40489,8 @@
       "source_only": true
     }
   ],
-  "release_tag": "v2.9.0",
+  "release_tag": "v2.9.1",
   "revision": "6beba5cb9397ab2cb74c5ac5cab6407d8d5154839dff9637acd81987cc131529",
   "schema_version": 1,
-  "version": "2.9.0"
+  "version": "2.9.1"
 }

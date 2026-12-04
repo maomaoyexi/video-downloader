@@ -279,14 +279,14 @@ def build_ytdlp_cmd(url, config, tool_dir, exe_suffix="", *, is_live=False, live
         "utf-8",
         "--socket-timeout",
         "30",
-        # 给每条下载进度附加当前格式的音视频编码信息。执行器据此识别
-        # 分离流中的视频/音频阶段，前端即可切换进度条颜色。
+        # 附加音视频编码和传输状态，以区分分离流、估算满进度与真正传输结束。
         "--progress-template",
         (
             "download:[download] %(progress._percent_str)s of "
             "%(progress._total_bytes_str)s at %(progress._speed_str)s "
             "ETA %(progress._eta_str)s "
-            "__VD_STAGE__%(info.vcodec)s|%(info.acodec)s"
+            "__VD_STAGE__%(info.vcodec)s|%(info.acodec)s "
+            "__VD_STATUS__%(progress.status)s"
         ),
     ]
     for plugin_dir in plugin_dirs:

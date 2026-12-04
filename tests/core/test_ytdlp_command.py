@@ -372,6 +372,7 @@ class YtdlpCommandTests(unittest.TestCase):
         self.assertIn("--progress-template", cmd)
         template = cmd[cmd.index("--progress-template") + 1]
         self.assertIn("__VD_STAGE__%(info.vcodec)s|%(info.acodec)s", template)
+        self.assertIn("__VD_STATUS__%(progress.status)s", template)
 
     def test_youtube_live_command_uses_live_options_and_path(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -18,7 +18,7 @@ def _skip_if_frozen():
 
 
 class WebPageTests(unittest.TestCase):
-    def test_about_contributors_match_readme_as_four_summary_rows(self):
+    def test_about_contributors_keep_readme_attribution_with_compact_owner_summary(self):
         root = Path(PROJECT_ROOT)
         document = (root / "resource/templates/index.html").read_text(encoding="utf-8")
         readme = (root / "README.md").read_text(encoding="utf-8")
@@ -34,8 +34,13 @@ class WebPageTests(unittest.TestCase):
             cells = re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.S)
             self.assertEqual(len(cells), 2)
             text = [html_parser.unescape(re.sub(r"<[^>]+>", "", cell)).strip() for cell in cells]
-            self.assertEqual(text, [name, contribution.replace("`", "")])
+            self.assertEqual(text[0], name)
             self.assertIn(f'href="{url}"', cells[0])
+            if url == "https://github.com/maomaoyexi":
+                self.assertTrue(text[1])
+                self.assertLess(len(text[1]), len(contribution))
+            else:
+                self.assertEqual(text[1], contribution.replace("`", ""))
 
     def test_error_manual_preserves_current_document_text(self):
         _skip_if_frozen()
@@ -109,7 +114,7 @@ class WebPageTests(unittest.TestCase):
         html = (root / "resource/templates/index.html").read_text(encoding="utf-8")
         author = re.search(r'id="aboutReleaseAuthor">(.*?)</p>', html, re.S)
         self.assertIsNotNone(author)
-        self.assertEqual(re.sub(r"<[^>]+>", "", author.group(1)), "本版贡献：maomaoyexi、ErgouTree（PR #19）。")
+        self.assertEqual(re.sub(r"<[^>]+>", "", author.group(1)), "本版贡献：maomaoyexi、ErgouTree（PR #20）。")
         self.assertIn('id="creditV271"', html)
         credits = (root / "CREDITS.txt").read_text(encoding="utf-8")
         self.assertIn("v2.7.0 PR #18 的全部新增功能", credits)

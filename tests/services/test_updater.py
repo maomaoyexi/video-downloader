@@ -4,7 +4,10 @@ import os
 import shutil
 import tempfile
 import unittest
+from email.message import Message
+from io import BytesIO
 from unittest import mock
+from urllib.response import addinfourl
 
 from video_downloader.services import updater as updater_module
 from video_downloader.services.updater import UpdaterService
@@ -40,6 +43,59 @@ def create_updater(manager=None):
 
 
 class UpdaterServiceTests(unittest.TestCase):
+    def test_download_follows_only_official_https_asset_redirects(self):
+        release_url = "https://github.com/maomaoyexi/video-downloader/releases/download/v9.9.9/tool-GUI.exe"
+        content = b"MZ-update"
+        cdn_url = "https://release-assets.githubusercontent.com/asset?sig=example"
+        for target, trusted in (
+            (cdn_url, True),
+            ("https://untrusted.invalid/asset", False),
+            ("https://other.github.com/asset", False),
+            ("http://release-assets.githubusercontent.com/asset", False),
+            ("https://release-assets.githubusercontent.com:8443/asset", False),
+            ("https://name:password@release-assets.githubusercontent.com/asset", False),
+        ):
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as directory:
+                requests = []
+
+                def respond(_handler, request):
+                    url = request.full_url
+                    requests.append(url)
+                    headers = Message()
+                    if url == release_url:
+                        headers["Location"] = target
+                        response = addinfourl(BytesIO(), headers, url, 302)
+                        response.msg = "Found"
+                    else:
+                        headers["Content-Length"] = str(len(content))
+                        response = addinfourl(BytesIO(content), headers, url, 200)
+                        response.msg = "OK"
+                    return response
+
+                urllib_request = updater_module.urllib_request
+                path = os.path.join(directory, "update.exe")
+                progress = mock.Mock()
+                with (
+                    mock.patch.object(urllib_request, "getproxies", return_value={}),
+                    mock.patch.object(urllib_request, "_opener", None),
+                    mock.patch.object(urllib_request.HTTPSHandler, "https_open", respond),
+                    mock.patch.object(urllib_request.HTTPHandler, "http_open", respond),
+                ):
+                    ok, result = create_updater()._download_file(release_url, path, progress)
+
+                self.assertEqual(ok, trusted, result)
+                if trusted:
+                    self.assertEqual(requests, [release_url, target])
+                    self.assertEqual(result, {"size": len(content), "sha256": hashlib.sha256(content).hexdigest()})
+                    with open(path, "rb") as downloaded:
+                        self.assertEqual(downloaded.read(), content)
+                    self.assertEqual(progress.call_args.args[:2], (len(content), len(content)))
+                else:
+                    self.assertEqual(requests, [release_url])
+                    self.assertEqual(result, "更新下载地址重定向到了不可信来源")
+                    self.assertFalse(os.path.exists(path))
+                    progress.assert_not_called()
+
     def test_check_responses_and_status_offer_official_manual_update_url(self):
         for scenario in ("network", "invalid_json", "current", "available", "checking"):
             with self.subTest(scenario=scenario):
@@ -65,7 +121,8 @@ class UpdaterServiceTests(unittest.TestCase):
                     self.assertTrue(result["error"])
 
     def test_update_refusals_include_official_manual_update_url(self):
-        for scenario in ("downloading", "no_release", "source", "size", "digest", "download", "tasks"):
+        scenarios = ("downloading", "no_release", "source", "malformed_source", "size", "digest", "download", "tasks")
+        for scenario in scenarios:
             with self.subTest(scenario=scenario):
                 manager = FakeDownloadManager(suspend_result=scenario != "download")
                 updater = create_updater(manager)
@@ -75,6 +132,8 @@ class UpdaterServiceTests(unittest.TestCase):
                     updater._update_status({"downloading": True})
                 elif scenario == "source":
                     updater._update_status({"download_url": "https://untrusted.invalid/update.exe"})
+                elif scenario == "malformed_source":
+                    updater._update_status({"download_url": 123})
                 elif scenario == "size":
                     updater._update_status({"download_size": updater_module.MAX_UPDATE_SIZE + 1})
                 elif scenario == "digest":

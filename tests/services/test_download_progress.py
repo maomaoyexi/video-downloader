@@ -63,6 +63,22 @@ class DownloadProgressTests(unittest.TestCase):
                 self.assertEqual(progress[1].kwargs["speed"], "2.0MiB/s")
                 self.assertEqual(progress[1].kwargs["eta"], "00:40")
 
+    def test_estimated_full_progress_does_not_stick_at_the_start(self):
+        for batch in (False, True):
+            with self.subTest(batch=batch), tempfile.TemporaryDirectory() as folder:
+                _, _, progress = self.replay(folder, [[
+                    "[download] Destination: video.f248.webm",
+                    self.progress_line(2),
+                    self.progress_line(100, eta="00:00") + " __VD_STATUS__downloading",
+                    self.progress_line(100, eta="23:15"),
+                    self.progress_line(3, speed="1.98MiB/s", eta="23:15"),
+                    self.progress_line(100, eta="Unknown") + " __VD_STATUS__finished",
+                    self.progress_line(1),
+                ]], batch=batch)
+                self.assertEqual([call.args[0] for call in progress], [.02, .02, .02, .03, 1, .01])
+                self.assertEqual(progress[2].kwargs["eta"], "23:15")
+                self.assertEqual(progress[3].kwargs["speed"], "1.98MiB/s")
+
     def test_media_stage_switch_resets_only_the_new_stage(self):
         for batch in (False, True):
             with self.subTest(batch=batch), tempfile.TemporaryDirectory() as folder:
