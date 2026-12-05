@@ -404,6 +404,13 @@ def create_handler(dependencies):
             if path.startswith('/api/dependencies/'):
                 self._dependency_post(path, data)
                 return
+            if path in ("/api/start-urls", "/api/batch-txt"):
+                audio_only = self._field(data, "bilibili_audio_only", bool, False)
+                if audio_only is None:
+                    return
+                if audio_only:
+                    self._json({"error": "批量下载不支持仅录制音频，请在下载页输入单个 B 站直播间链接"}, status=400)
+                    return
             if path.startswith('/api/fanbox/'):
                 self._fanbox_post(path,data)
             elif path.startswith("/api/network-test/"):
@@ -438,12 +445,17 @@ def create_handler(dependencies):
                 if live_mode is not None and not isinstance(live_mode, str):
                     self._json({"error": "字段 live_mode 类型错误"}, status=400)
                     return
+                audio_only = self._field(data, "bilibili_audio_only", bool, False)
+                if audio_only is None:
+                    return
+                audio_options = {"bilibili_audio_only": True} if audio_only else {}
                 self._json(dependencies.start_download(
                     url,
                     bili_parts=bili_parts,
                     tc_password=tc_password,
                     custom_args=custom_args or None,
                     live_mode=live_mode or None,
+                    **audio_options,
                 ))
             elif path == "/api/start-withny-archive":
                 self._json(dependencies.start_withny_archive())

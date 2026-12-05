@@ -14,6 +14,8 @@ let configReady = false;
 let configRequest = null;
 let exitRequested = false;
 let activeTaskYtdlpArgs = "";
+let bilibiliAudioSubmitting = false;
+let bilibiliAudioSelectionRevision = 0;
 let liveWatchJobs = [];
 const liveRecordings = new Map();
 let tasksCache = [];
@@ -242,6 +244,7 @@ function selectPlatform(name) {
     ? 'Withny 使用浏览器导出的「包含内容」HAR，点右侧按钮选择文件…'
     : '粘贴视频 / 播放列表 / 频道 / 直播链接，每行一个…';
   $('btnStartLabel').textContent = withnyMode ? '选择 HAR 并下载' : '开始下载';
+  syncBilibiliAudioOnly();
   if(window.FanboxUI)window.FanboxUI.sync();
 }
 
@@ -956,12 +959,37 @@ function autoGrowUrlInput() {
   el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + 'px';
   const n = el.value.split(/\r?\n/).map(cleanOneUrl).filter(Boolean).length;
   $('composeTip').textContent = n ? `${n} 个链接` : 'Enter 开始 · Shift+Enter 换行';
+  syncBilibiliAudioOnly();
+}
+
+/** 仅对单个明确的 B 站直播间提供本次音频录制选项。 */
+function isBilibiliAudioOnlyUrl(url) {
+  const match = url.match(/^(https?):\/\/live\.bilibili\.com(?::(80|443))?\/[1-9][0-9]{0,11}\/?(?:[?#].*)?$/i);
+  return !!match && (!match[2] || match[2] === (match[1].toLowerCase() === 'https' ? '443' : '80'));
+}
+
+function syncBilibiliAudioOnly() {
+  const row = $('bilibiliAudioOnlyRow'), toggle = $('bilibiliAudioOnly');
+  if(!row || !toggle) return;
+  const urls = $('urlInput').value.split(/\r?\n/).map(cleanOneUrl).filter(Boolean);
+  const url = currentPlatform !== 'Withny' && urls.length === 1 && isBilibiliAudioOnlyUrl(urls[0]) ? urls[0] : '';
+  if(row.dataset.url !== url) {
+    toggle.checked = false;
+    bilibiliAudioSelectionRevision++;
+  }
+  row.dataset.url = url;
+  row.hidden = !url;
+  toggle.disabled = !url;
+  return toggle.checked ? {url, revision: bilibiliAudioSelectionRevision} : null;
 }
 
 async function startDl() {
+  // 保存设置可能异步返回，只提交本次点击选中的房间和录制方式。
+  const audioOnlySelection = syncBilibiliAudioOnly();
   try { await requireLoadedConfig(); }
   catch(e) { showToast(e.message, 'error'); return; }
-  if($('partSelectorOverlay').classList.contains('show') || partSelectionSubmitting || biliPlaylistLoading) return;
+  if($('partSelectorOverlay').classList.contains('show') || partSelectionSubmitting || biliPlaylistLoading || bilibiliAudioSubmitting) return;
+  if(audioOnlySelection) return startBilibiliAudioOnly(audioOnlySelection);
   if(currentPlatform === 'Withny') {
     await startWithnyArchive();
     return;
@@ -1028,6 +1056,28 @@ async function startDl() {
     }
   }
   doStartDl(url, undefined, undefined, taskArgs);
+}
+
+async function startBilibiliAudioOnly({url, revision}) {
+  bilibiliAudioSubmitting = true;
+  try {
+    try { await saveSettingsNoAlert(); }
+    catch(e) { showToast('设置保存失败: ' + e.message, 'error'); return; }
+    const r = await api('/api/start', {
+      method:'POST', body:JSON.stringify({url, live_mode:'live_edge', bilibili_audio_only:true}),
+    });
+    if(r.error) { showToast(r.error, 'error'); return; }
+    if(revision === bilibiliAudioSelectionRevision) $('bilibiliAudioOnly').checked = false;
+    if(r.task) {
+      showToast('已加入任务队列', 'success');
+      loadTasks();
+    }
+    // 录制进度仍由 SSE 更新；不要覆盖响应之前已到达的状态。
+  } catch(e) {
+    showToast('启动纯音频录制失败: ' + e.message, 'error');
+  } finally {
+    bilibiliAudioSubmitting = false;
+  }
 }
 
 function isYouTubePlaylistUrl(url) {
@@ -2175,6 +2225,7 @@ async function exitApp() {
   }
 }
 
+$('bilibiliAudioOnly')?.addEventListener('change', () => { bilibiliAudioSelectionRevision++; });
 init();
 
 // ========== 预设 ==========

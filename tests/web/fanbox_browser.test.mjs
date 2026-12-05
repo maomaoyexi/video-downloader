@@ -309,22 +309,23 @@ async function verifyAboutReleaseNotes(){
   await page.locator('.ni[data-page="about"]').click();
   const title=page.locator('#aboutReleaseTitle'),details=page.locator('#aboutReleaseDetails');
   assert.equal(await title.textContent(),data.version.split(' ')[0]+' 本版更新');
-  assert.equal(await page.locator('#aboutReleaseAuthor').textContent(),'本版贡献：maomaoyexi、ErgouTree（PR #20）。');
-  assert.equal(await page.getByRole('link',{name:'ErgouTree',exact:true}).getAttribute('href'),'https://github.com/ergou10086');
+  assert.equal(await page.locator('#aboutReleaseAuthor a').getAttribute('href'),'https://github.com/maomaoyexi');
+  assert.match(await page.locator('#aboutReleaseAuthor').textContent(),/感谢提供纯音频验证报告及试录反馈/);
   assert.ok((await page.locator('#creditV271').textContent()).includes('@maomaoyexi'));
+  assert.ok((await page.locator('#aboutContributors').textContent()).includes('PR #20'));
   assert.deepEqual(await page.locator('#aboutReleaseNotes .about-release-summary>li').allTextContents(),[
-    '下载任务及子项完成后才显示 100%。',
-    '修复 GitHub 自动更新卡在 0% 的问题。',
-    '修复同名目录影响 FFmpeg 合并音视频的问题。',
+    'B 站公开直播可单独录制纯音频，直接保存为 M4A。',
+    '音频节点异常时尝试候补；写盘异常时尽量保住已有录音。',
+    '纯音频选项只对本次任务生效。',
   ]);
   assert.equal(await details.evaluate(el=>el.open),false,'详细更新默认收起');
   await details.locator('summary').click();
   const releaseItems=await details.locator('ol>li').allTextContents();
   assert.equal(releaseItems.length,4,'本版功能和修复详情应完整显示');
-  assert.match(releaseItems[0],/最多显示 99%/);
-  assert.match(releaseItems[1],/验证重定向来源/);
-  assert.match(releaseItems[2],/FFmpeg 可执行文件/);
-  assert.match(releaseItems[3],/保留各版本的主要贡献/);
+  assert.match(releaseItems[0],/仅录制音频（M4A）.*从当前时刻/);
+  assert.match(releaseItems[1],/不读取 Cookie.*不采集弹幕/);
+  assert.match(releaseItems[2],/写盘失败.*未验证采集文件/);
+  assert.match(releaseItems[3],/重新勾选.*批量入口/);
   assert.equal(await details.locator('.about-release-body').isVisible(),true);
   await details.locator('summary').focus();await page.keyboard.press('Space');
   assert.equal(await details.evaluate(el=>el.open),false);
@@ -692,6 +693,40 @@ try{
   }
   assert.ok(!Object.hasOwn(config,'task_ytdlp_args'),'本次参数不能写入全局配置');
   await page.unroute(startRoutes);
+
+  const audioOnly=page.getByRole('checkbox',{name:'仅录制音频（M4A）'});
+  const audioRoom='https://live.bilibili.com/1917432322';
+  const inspectCalls=[];
+  let audioSubmission;
+  await page.route('**/api/live/inspect',async route=>{
+    inspectCalls.push(route.request().postDataJSON());
+    await route.fulfill({json:{error:'纯音频录制不应触发普通直播预检'}});
+  });
+  await page.route('**/api/start',async route=>{
+    audioSubmission=route.request().postDataJSON();
+    await route.fulfill({json:{task:{id:'synthetic-audio-task'}}});
+  });
+  await page.locator('#urlInput').fill(audioRoom);
+  await audioOnly.waitFor({state:'visible'});
+  assert.equal(await audioOnly.isChecked(),false,'纯音频默认关闭');
+  await argsToggle.click();
+  await taskArgs.fill('--no-playlist');
+  await argsToggle.click();
+  await page.getByText('仅录制音频（M4A）',{exact:true}).first().click();
+  assert.equal(await audioOnly.isChecked(),true,'标签文字可点击');
+  const audioResponse=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/start');
+  await page.locator('#btnStart').click();
+  await audioResponse;
+  await page.waitForFunction(()=>!document.getElementById('bilibiliAudioOnly').checked);
+  assert.deepEqual(audioSubmission,{url:audioRoom,live_mode:'live_edge',bilibili_audio_only:true});
+  assert.deepEqual(inspectCalls,[]);
+  assert.equal(await taskArgs.inputValue(),'--no-playlist','纯音频任务不消耗本次 yt-dlp 参数');
+  await page.locator('#urlInput').fill(audioRoom+'\nhttps://www.youtube.com/watch?v=sample');
+  await audioOnly.waitFor({state:'hidden'});
+  await page.unroute('**/api/live/inspect');
+  await page.unroute('**/api/start');
+  console.log('通过：B 站单个直播间显示纯音频选项、点击标签和开始按钮、提交当前时刻、排除普通直播预检和 yt-dlp 参数、多链接隐藏');
+
   await page.locator('#urlInput').fill('https://sample.fanbox.cc');
   await page.waitForFunction(()=>getComputedStyle(document.querySelector('.task-args-row')).display==='none');
   assert.equal(await argsToggle.isVisible(),false,'纯 FANBOX 应连同按钮一起隐藏');

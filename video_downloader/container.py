@@ -19,11 +19,12 @@ from .core.validation import validate_config
 from .core.constants import DEFAULT_CONFIG, IDLE_TIMEOUT, VERSION
 from .core.command import build_ytdlp_cmd as _build_ytdlp_cmd
 from .core.paths import AppPaths
-from .core.platform import detect_platform, is_live_url
+from .core.platform import clean_url, detect_platform, is_live_url
 from .live.inspect import LiveInspector
 from .live.modes import CAPABILITIES
 from .live.preferences import resolve_platform_mode
 from .live.probe import ProbeService
+from .live.urls import bilibili_audio_room
 from .live.wait import LiveWatchService, WatchJobStore
 from .live.session import RecordingStore, recover_interrupted
 from .live.danmaku.preferences import SOURCES as COMMENT_SOURCES
@@ -475,7 +476,19 @@ class AppContainer:
         def start_download(url: str, bili_parts: str | None = None,
                            tc_password: str | None = None,
                            custom_args: str | None = None,
-                           live_mode: str | None = None) -> dict:
+                           live_mode: str | None = None,
+                           bilibili_audio_only: bool = False) -> dict:
+            audio_options = {}
+            if bilibili_audio_only:
+                url = clean_url(url)
+                if not bilibili_audio_room(url):
+                    return {"error": "仅录制音频只支持 B 站数字直播间链接"}
+                if live_mode not in (None, "live_edge"):
+                    return {"error": "B 站仅录制音频只支持从当前时刻录制"}
+                if custom_args:
+                    return {"error": "B 站仅录制音频不使用自定义 yt-dlp 参数"}
+                live_mode = "live_edge"
+                audio_options["bilibili_audio_only"] = True
             config = app_state.config_snapshot()
             platform = detect_platform(url) or config.get("PLATFORM", "")
             requested = live_mode if live_mode is not None else resolve_platform_mode(
@@ -498,6 +511,7 @@ class AppContainer:
                     bili_parts=bili_parts,
                     tc_password=tc_password,
                     custom_args=custom_args,
+                    **audio_options,
                 )
                 if result.get("ok"):
                     add_log(f"[任务] 已加入队列: {url}", "info")
@@ -508,6 +522,7 @@ class AppContainer:
                 tc_password=tc_password,
                 custom_args=custom_args,
                 live_mode=requested,
+                **audio_options,
             )
 
         def inspect_live_url(url: str, live_mode: str | None = None) -> dict:

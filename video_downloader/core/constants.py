@@ -1,9 +1,9 @@
-VERSION = "v2.9.1 WebUI"
-VERSION_NUM = 20901
+VERSION = "v2.10.0 WebUI"
+VERSION_NUM = 21000
 
 GITHUB_OWNER = "maomaoyexi"
 GITHUB_REPO = "video-downloader"
-EXE_NAME = "视频下载工具v2.9.1-GUI.exe"
+EXE_NAME = "视频下载工具v2.10.0-GUI.exe"
 UPDATE_HOSTS = {
     "github.com",
     "api.github.com",

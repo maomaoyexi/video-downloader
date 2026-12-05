@@ -29,6 +29,10 @@ https://github.com/ZheYi101
 - ErgouTree（@ergou10086）：v2.7.0 PR #18 的全部新增功能，包括 Rplay 点播、直播、Twitch 转播、Firefox 授权，以及 FANBOX 扫描、预览、内容归档、筛选、命名、粉丝卡、流量记录和相关 WebUI／命令行功能
 - 猫猫葉汐A_spy（@maomaoyexi）：v2.7.0 单任务执行器停止路由修复与回归测试、版本整合、打包及文档整理
 
+v2.10.0 版本贡献
+猫猫葉汐A_spy（@maomaoyexi）：B 站直播纯音频录制、任务和错误恢复、回归验证、文档及版本维护。
+感谢提交 B 站纯音频流验证报告、协助试听和跨直播间验证的测试者。
+
 v2.9.1 版本贡献
 maomaoyexi（@maomaoyexi）：下载进度与自动更新修复、关于页贡献摘要、回归验证及版本维护。
 ErgouTree（@ergou10086）：PR #20，yt-dlp 直接使用配套 FFmpeg 可执行文件，避免同名目录影响合并。

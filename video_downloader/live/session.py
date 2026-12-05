@@ -119,6 +119,22 @@ def media_files(root):
                    (p.suffix == ".part" and p.with_suffix("").suffix.lower() in MEDIA_SUFFIXES)))
 
 
+def _interrupted_media_files(root, data):
+    media = root / "media"
+    files = media_files(media)
+    parts = data.get("parts")
+    if data.get("platform") == "Bilibili" and isinstance(parts, list):
+        for index, part in enumerate(parts, start=1):
+            if not isinstance(part, dict) or part.get("engine") != "bilibili-audio":
+                continue
+            # Match LiveSession.part's numbering, even if this session has moved.
+            directory = f"part-{index:03d}"
+            pending = media / directory / ".recording.flv.capture"
+            if pending.is_file() and pending.resolve() == root.resolve() / "media" / directory / pending.name:
+                files.append(pending)
+    return sorted(files)
+
+
 def _process_exists(pid):
     if not isinstance(pid, int) or pid <= 0:
         return False
@@ -159,7 +175,8 @@ def recover_interrupted(root):
             if data.get("state") != "recording" or _process_exists(data.get("owner_pid")):
                 continue
             files = [{"path": str(file), "size": file.stat().st_size, "valid": False,
-                      "errors": ["application_interrupted_unverified"]} for file in media_files(path.parent / "media")]
+                      "errors": ["application_interrupted_unverified"]}
+                     for file in _interrupted_media_files(path.parent, data)]
             report = {"schema_version": 1, "conclusion": "failed", "stop_reason": "application_interrupted",
                       "scope": "recording_interval_only", "segment_completeness_verified": False,
                       "files": files, "exit_codes": data.get("exit_codes", []), "warnings": ["parts_retained"]}

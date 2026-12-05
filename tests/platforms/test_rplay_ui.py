@@ -70,7 +70,7 @@ function element(id){
       classList:{add:x=>flags.add(x),remove:x=>flags.delete(x),contains:x=>flags.has(x)},
       validity:{valid:true},
       get valueAsNumber(){return this.value===''?NaN:Number(this.value);},
-      getAttribute(){return '';},setAttribute(){},
+      getAttribute(){return '';},setAttribute(){},addEventListener(){},
     });
   }
   return elements.get(id);

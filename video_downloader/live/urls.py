@@ -13,7 +13,21 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from enum import Enum
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, urlsplit
+
+
+def bilibili_audio_room(url: str) -> str | None:
+    """纯音频仅接收 B 站主站的数字直播间链接。"""
+    try:
+        parsed = urlsplit(url)
+        default_port = 443 if parsed.scheme == "https" else 80
+        if (parsed.scheme not in {"http", "https"}
+                or parsed.netloc.lower() not in {"live.bilibili.com", f"live.bilibili.com:{default_port}"}):
+            return None
+        match = re.fullmatch(r"/([1-9][0-9]{0,11})/?", parsed.path)
+        return match[1] if match else None
+    except ValueError:
+        return None
 
 
 class TargetKind(str, Enum):

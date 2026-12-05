@@ -1,26 +1,29 @@
-# v2.9.1 WebUI
+# v2.10.0 WebUI
 
-发布日期：2026-12-04 · [下载本版](https://github.com/maomaoyexi/video-downloader/releases/tag/v2.9.1) · [使用说明](https://github.com/maomaoyexi/video-downloader/blob/v2.9.1/README.md)
+发布日期：2026-12-05 · [下载本版](https://github.com/maomaoyexi/video-downloader/releases/tag/v2.10.0) · [使用说明](https://github.com/maomaoyexi/video-downloader/blob/v2.10.0/README.md)
 
-本版修复下载进度提前显示 100%、GitHub 自动更新重定向失败和 FFmpeg 路径识别问题，并整理关于页的贡献摘要。
+本版新增 B 站直播「仅录制音频（M4A）」。从公开直播间直接录制纯音频，避免下载视频流，并完善录音断开或写盘失败时的保留和提示。
 
 ## 新增功能
 
-本版为修复版，未新增功能或平台。
+### B 站直播仅录制音频
+
+- 在下载任务页粘贴单个 B 站公开直播间链接，勾选「仅录制音频（M4A）」后点击「开始下载」。默认关闭，只对本次任务生效。录音从当前时刻开始，无需 Cookie，不使用 yt-dlp 参数，不采集弹幕。
+- 直接获取纯音频流，保存时将 AAC 封装成 M4A，不重新编码。取不到经过校验的纯音频流时会提示原因，不会改录视频。未勾选时，原有录制流程照常使用。
 
 ## 问题修复
 
-- 分片大小估算短暂达到 100% 时继续等待实际传输结束；下载任务及子项完成前最多显示 99%。
-- 自动更新支持 GitHub 官方附件下载域名，并逐次验证重定向来源，修复更新停在 0% 并提示「不可信来源」的问题。
-- yt-dlp 合并音视频时直接定位配套 FFmpeg 可执行文件，避免同名目录干扰（[PR #20](https://github.com/maomaoyexi/video-downloader/pull/20)）。
+- 纯音频节点返回错误页时尝试其他已验证的纯音频节点。断流重连时保留已录分段；收到含视频的流时仍会拒绝。
+- 写盘失败时尽量保留此前录下的完整音频。程序异常退出后，重启可在完整性报告中查看残留的采集文件，文件会标记为未验证。
 
 ## 界面与交互
 
-- 「关于软件」更新本版说明，作者与贡献者摘要保留历史版本号和完整贡献记录入口。
+- 纯音频入口仅适用于单个 B 站直播间，批量提交会明确提示不支持此选项。切换房间后重新勾选时，不会被迟到的提交响应清除。
+- 「关于软件 → 本版更新」可查看本次变化。完整的操作和失败处理见 [使用教程](docs/使用教程.txt)。
 
 ## 依赖说明
 
-- 沿用 yt-dlp 2026.11.23、FFmpeg / ffprobe 8.1.2、Deno 2.9.8、BgUtils PO Token Provider 2.0.2 及上版配套运行库，生成 v2.9.1 配套依赖清单及完整 ZIP。许可证与来源见 [NOTICE](NOTICE)。
+- 沿用 yt-dlp 2026.11.23、FFmpeg / ffprobe 8.1.2、Deno 2.9.8、BgUtils PO Token Provider 2.0.2 及上版配套运行库，更新 v2.10.0 配套依赖清单及完整 ZIP。纯音频录制无需另装组件。许可证与来源见 [NOTICE](NOTICE)。
 - 同步使用教程、常见问题、错误码及 Cookie、Bilibili、Withny 指南。
 
 ## 下载与升级
@@ -29,26 +32,27 @@ Windows 绿色版由以下两份文件配套交付，无需安装 Python。
 
 | 文件 | 用途 |
 | --- | --- |
-| `video-downloader-v2.9.1-GUI.exe` | 主程序 |
-| `video-downloader-v2.9.1-dependencies.zip` | 下载工具、插件及配套运行依赖 |
+| `video-downloader-v2.10.0-GUI.exe` | 主程序 |
+| `video-downloader-v2.10.0-dependencies.zip` | 下载工具、插件及配套运行依赖 |
 
 1. 先完成或取消现有任务，通过左侧底部「退出工具」关闭旧程序。
 2. 替换 EXE，并完整解压同版本依赖包，使 `dependency/` 与 EXE 位于同一目录。
 3. 保留 `settings.ini`、`presets.json`、`cookies.txt`、密码表和 `download/`，升级前备份重要数据。
-4. 启动 v2.9.1 后，可在「关于软件 → 依赖状态 → 更新依赖」检查配套依赖。
-5. 源码升级请同步 `视频下载工具v2.9.1-GUI.py`、`video_downloader/`、`resource/` 与配套依赖，并重启后端。
+4. 启动 v2.10.0 后，可在「关于软件 → 依赖状态 → 更新依赖」检查配套依赖。
+5. 源码升级请同步 `视频下载工具v2.10.0-GUI.py`、`video_downloader/`、`resource/` 与配套依赖，并重启后端。
 
-如果旧版一键更新停在 0% 并提示「不可信来源」，请在本页下载两份附件并手动升级。完整安装步骤见 [README](README.md#下载安装)。旧版附件校验见 [v2.9.0 发布说明](https://github.com/maomaoyexi/video-downloader/blob/v2.9.0/RELEASE_NOTES.md)。
+如果旧版一键更新停在 0% 并提示「不可信来源」，请在本页下载两份附件并手动升级。完整安装步骤见 [README](README.md#下载安装)。旧版附件校验见 [v2.9.1 发布说明](https://github.com/maomaoyexi/video-downloader/blob/v2.9.1/RELEASE_NOTES.md)。
 
 ### SHA-256
 
 ```text
-cf64063a1187bb8aa636de46c8551c0800be37345f4ad6398324a6f7dbb90366  video-downloader-v2.9.1-GUI.exe
-f4b25a3424fa8a870a02131b9e3c75e3ae4aaf5139d456f27b35616328b63e7e  video-downloader-v2.9.1-dependencies.zip
+8b5e6c2425e145eb42748354415ff3127a0d0af01aba432ec29b0dcc959a3b01  video-downloader-v2.10.0-GUI.exe
+f4b25a3424fa8a870a02131b9e3c75e3ae4aaf5139d456f27b35616328b63e7e  video-downloader-v2.10.0-dependencies.zip
 ```
 
 ## 已知限制
 
+- 纯音频模式仅支持正在开播的公开 B 站直播，不支持追开播、蹲开播或批量录制。能否取得纯音频流由平台和 CDN 决定；断流重连前后可能有缺口。已验证短录与停止保存，尚未验证长录。
 - 下载恢复适用于支持的 YouTube、Bilibili 点播。平台改用其他格式或不支持断点续传时，可能从头下载。
 - YouTube 普通播放列表弹窗最多显示前 1000 项。Mix、频道、多行链接及通过外部配置或自定义参数控制列表范围的任务沿用原流程。
 - 普通任务队列只保留在本次运行中。重启后可在「未完成下载」处理受支持的缓存。
@@ -63,7 +67,7 @@ f4b25a3424fa8a870a02131b9e3c75e3ae4aaf5139d456f27b35616328b63e7e  video-download
 
 | 贡献者 | 本版贡献 |
 | --- | --- |
-| [maomaoyexi（@maomaoyexi）](https://github.com/maomaoyexi) | 下载进度、自动更新、贡献摘要及版本维护 |
-| [ErgouTree（@ergou10086）](https://github.com/ergou10086) | PR #20，修复 yt-dlp 的 FFmpeg 可执行文件定位 |
+| [猫猫葉汐A_spy（@maomaoyexi）](https://github.com/maomaoyexi) | B 站直播纯音频录制、任务和错误恢复、回归验证、文档及版本维护 |
+| 测试者 | 提供 B 站纯音频流验证报告、协助试听和跨直播间验证 |
 
 历史作者与上游贡献见 [CREDITS.txt](CREDITS.txt) 和 [版本更新记录](CHANGELOG.md)。

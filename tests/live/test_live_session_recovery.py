@@ -60,6 +60,34 @@ def test_recovery_still_finalizes_abandoned_session_and_preserves_media(tmp_path
     assert media.read_bytes() == b"retained recording bytes"
 
 
+def test_recovery_reports_only_journaled_bilibili_audio_captures(tmp_path, monkeypatch):
+    recording = LiveSession(tmp_path, "Bilibili", "live_edge", "https://live.bilibili.com/123")
+    audio, _ = recording.part("bilibili-audio", [])
+    other, _ = recording.part("yt-dlp", [])
+    pending = audio / ".recording.flv.capture"
+    pending.write_bytes(b"unverified FLV including a possible partial tag")
+    ordinary = other / "recording.m4a.part"
+    ordinary.write_bytes(b"ordinary partial media")
+    unrelated = other / pending.name
+    unrelated.write_bytes(b"not a Bilibili audio capture")
+    stray_directory = recording.media / "part-003"
+    stray_directory.mkdir()
+    stray = stray_directory / pending.name
+    stray.write_bytes(b"not in the journal")
+    monkeypatch.setattr(live_session, "_process_exists", lambda pid: False)
+
+    assert recover_interrupted(tmp_path) == 1
+    report = RecordingStore(tmp_path).report(recording.root.name)
+    files = {item["path"]: item for item in report["files"]}
+    assert set(files) == {str(pending), str(ordinary)}
+    assert files[str(pending)] == {"path": str(pending), "size": pending.stat().st_size,
+                                  "valid": False, "errors": ["application_interrupted_unverified"]}
+    assert report["conclusion"] == "failed"
+    assert report["segment_completeness_verified"] is False
+    assert pending.read_bytes() == b"unverified FLV including a possible partial tag"
+    assert unrelated.is_file() and stray.is_file()
+
+
 def test_recordings_list_still_returns_valid_finished_session(tmp_path):
     recording = LiveSession(tmp_path, "fixture", "live_edge", "https://example.com/live")
     recording.finish("ended", {"files": [], "conclusion": "complete"})

@@ -21,6 +21,7 @@ from video_downloader.core.subtitles import classify_subtitle_result
 from video_downloader.live import LiveModeError, decide_live
 from video_downloader.live.preferences import resolve_platform_mode
 from video_downloader.live.runner import LiveRunner
+from video_downloader.live.urls import bilibili_audio_room
 from video_downloader.services.download_archive import archived_video_id, forget_archived_videos, redownload_command
 from video_downloader.services.download_lease import terminate_download_children
 from video_downloader.services.interrupted_downloads import (
@@ -569,13 +570,14 @@ class DownloadExecutor:
             self._finish(handle, None)
 
     def start_download(self, url, bili_parts=None, tc_password=None, custom_args=None, live_mode=None,
-                       is_live_override=None, interrupted_id=None):
+                       is_live_override=None, interrupted_id=None, bilibili_audio_only=False):
         url = clean_url(url)
         if not url:
             return {"error": "请输入有效的视频链接"}
 
         verbose = bool(tc_password)  # 弹窗密码重试时开启 yt-dlp 详细日志用于诊断
         config_snapshot = self._app_state.config_snapshot()
+        audio_only = bilibili_audio_only or config_snapshot.get("_bilibili_audio_only") is True
         interrupted_id = interrupted_id or self._interrupted_id
         if interrupted_id is not None:
             try:
@@ -602,6 +604,15 @@ class DownloadExecutor:
             self._log(f"[提示] 未识别平台，使用: {config_snapshot['PLATFORM']}", "warn")
 
         is_live_download = is_live_url(url, detected) if is_live_override is None else bool(is_live_override)
+        if audio_only:
+            if not is_live_download or not bilibili_audio_room(url) or interrupted_id is not None:
+                return {"error": "仅录制音频只支持 B 站数字直播间链接"}
+            if live_mode not in (None, "live_edge"):
+                return {"error": "B 站仅录制音频只支持从当前时刻录制"}
+            if custom_args:
+                return {"error": "B 站仅录制音频不使用自定义 yt-dlp 参数"}
+            live_mode = "live_edge"
+            config_snapshot = dict(config_snapshot, _bilibili_audio_only=True)
         requested_live_mode = live_mode if live_mode is not None else resolve_platform_mode(
             effective_platform,
             config_snapshot.get("LIVE_MODE", "auto"),
@@ -621,7 +632,7 @@ class DownloadExecutor:
         missing = self._missing_dependency(platform=detected, config=config_snapshot, is_live=is_live_download)
         if missing:
             return {"error": f"缺少依赖: {missing}"}
-        custom_args_error = self._validate_custom_args(config_snapshot, custom_args)
+        custom_args_error = None if audio_only else self._validate_custom_args(config_snapshot, custom_args)
         if custom_args_error:
             return {"error": custom_args_error}
         handle = self._download_manager.begin("single")
@@ -635,7 +646,7 @@ class DownloadExecutor:
         stats.update({"ok": 0, "fail": 0, "total": 1, "current": 1})
         self._app_state.publish({"type": "stats", "data": dict(stats)})
         audio_mode = config_snapshot.get("AUDIO_MODE", "0")
-        initial_stage = "audio" if audio_mode == "3" else "video"
+        initial_stage = "audio" if audio_only or audio_mode == "3" else "video"
         self._update_progress(
             0,
             "正在准备下载...",
@@ -661,6 +672,12 @@ class DownloadExecutor:
                               config_snapshot, bili_parts, verbose, custom_args, live_mode=None,
                               interrupted_id=None,
                               po_token_base_url=None):
+        if config_snapshot.get("_bilibili_audio_only") is True:
+            if not self._download_manager.is_cancelled(handle):
+                self._live_config = config_snapshot
+                self._effective_live_mode = live_mode
+                self._run_single(handle, [], url, effective_platform, True)
+            return
         build_kwargs = {
             "is_live": is_live_download,
             "live_mode": live_mode,
@@ -1678,8 +1695,12 @@ class DownloadExecutor:
     def _run_live(self, handle, cmd, url, platform):
         self._app_state.download_thread_context.task_id = handle.generation
         self._remember_ytdlp_command(cmd)
+        config = self._live_config or self._app_state.config_snapshot()
+        audio_only = config.get("_bilibili_audio_only") is True
         runner = LiveRunner(
-            self._paths, self._exe_suffix, log=self._log, progress=self._update_progress,
+            self._paths, self._exe_suffix, log=self._log,
+            progress=(lambda percent, status: self._update_progress(percent, status, stage="audio"))
+                     if audio_only else self._update_progress,
             publish_process=lambda proc: self._download_manager.publish_process(handle, proc),
             clear_process=lambda proc: self._download_manager.clear_process(handle, proc),
             force_kill=self.kill_process_tree, emit_event=self._emit_event)
@@ -1692,7 +1713,7 @@ class DownloadExecutor:
                 self._remember_ytdlp_command(cmd)
                 result = runner.run(cmd, url=url, platform=platform,
                                     mode=self._effective_live_mode or "live_edge",
-                                    config=self._live_config or self._app_state.config_snapshot(),
+                                    config=config,
                                     cancel=handle.cancel_event)
                 if (platform != "TwitCasting" or result["status"] != "fail" or result.get("output")
                         or handle.cancel_event.is_set()):
@@ -1739,7 +1760,8 @@ class DownloadExecutor:
             if verified_media and result.get("output") and Path(result["output"]).is_file():
                 self._remember_twitcasting_password(url, platform, cmd, self._live_config)
                 self._remove_ytdl_sidecar(result["output"])
-            self._update_progress(1 if status == "success" else 0, labels[status], "", "")
+            self._update_progress(1 if status == "success" else 0, labels[status], "", "",
+                                  **({"stage": "audio"} if audio_only else {}))
             self._log(f"[直播] {labels[status]}；报告：{result['report']}", "success" if status == "success" else "warn")
             stats = self._app_state.batch_stats
             if status == "success":
@@ -2290,7 +2312,10 @@ class DownloadExecutor:
 
         基础依赖（yt-dlp、ffmpeg、ffprobe）始终检查。
         """
-        for dependency in ["yt-dlp", "ffmpeg", "ffprobe"]:
+        dependencies = ("ffmpeg", "ffprobe") if (is_live and config and
+                                                 config.get("_bilibili_audio_only") is True) else (
+            "yt-dlp", "ffmpeg", "ffprobe")
+        for dependency in dependencies:
             filename = f"{dependency}{self._exe_suffix}"
             if not self._paths.executable(dependency, self._exe_suffix).exists():
                 return filename

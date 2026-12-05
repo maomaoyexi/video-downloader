@@ -86,7 +86,7 @@ class TaskManager:
 
     def submit(self, urls, *, kind=None, live_mode=None, bili_parts=None,
                bili_parts_map=None, tc_password=None, custom_args=None,
-               operation="download", selection=None):
+               operation="download", selection=None, bilibili_audio_only=False):
         cleaned = list(dict.fromkeys(url for raw in (urls or []) if (url := clean_url(raw))))
         if not cleaned:
             return {"error": "没有有效的链接"}
@@ -95,6 +95,8 @@ class TaskManager:
         if str(live_mode or "").lower() == "wait":
             return {"error": "蹲开播任务请使用等待开播面板，不能加入任务队列"}
         config = self._base_app_state.config_snapshot()
+        if bilibili_audio_only:
+            config["_bilibili_audio_only"] = True  # Per-task snapshot, never written to settings.ini.
         items = [Task(urls=[url], kind="live" if is_live_url(url, detect_platform(url)) else "download")
                  for url in cleaned]
         if operation != "download" or (kind == "live" and len(items) == 1):

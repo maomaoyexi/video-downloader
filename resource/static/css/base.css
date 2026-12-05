@@ -159,6 +159,11 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;bac
 .task-options-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:3px 0}
 .task-option-actions{display:flex;align-items:center;gap:8px}
 .task-options-row #liveRecordSummary{font-size:12px;line-height:1.45}
+.bilibili-audio-only-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;padding:3px 2px;font-size:12px;line-height:1.5;color:var(--fg2)}
+.bilibili-audio-only-row[hidden]{display:none}
+.bilibili-audio-only-row label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;flex:none}
+.bilibili-audio-only-row input{width:15px;height:15px;margin:0;accent-color:var(--fg)}
+.bilibili-audio-only-row>span{flex:1 1 330px}
 .task-args-indicator{width:5px;height:5px;border-radius:50%;background:var(--fg);flex:none}
 .args-setting-row{align-items:flex-start}
 .args-setting-row textarea.ctl{display:block;width:100%;height:auto;min-height:70px;padding:8px 11px;line-height:1.5;resize:vertical;flex:1}

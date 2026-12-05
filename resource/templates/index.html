@@ -177,6 +177,10 @@
               </div>
             </div>
           </div>
+          <div class="bilibili-audio-only-row" id="bilibiliAudioOnlyRow" hidden>
+            <label><input type="checkbox" id="bilibiliAudioOnly" aria-describedby="bilibiliAudioOnlyHint" disabled><span>仅录制音频（M4A）</span></label>
+            <span id="bilibiliAudioOnlyHint">仅限 B 站公开直播，从当前时刻开始；不使用 Cookie 和 yt-dlp 参数，不采集弹幕。没有可用的纯音频时会提示失败。</span>
+          </div>
         </div>
 
         <span id="fanboxAuth" hidden></span>
@@ -767,7 +771,7 @@
                 <summary><svg class="ico s14"><use href="#i-radio"></use></svg><span class="help-topic-heading"><span class="help-topic-title">直播录制</span><span class="help-topic-hint">录制模式、平台差异与停止收尾</span></span><svg class="ico s14 help-topic-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg></summary>
                 <div class="help-topic-body">
             <p><b>直播模式：</b>在「设置 → 直播设置」选择全局模式，并可分别设置支持追开播的平台默认方式。开始直播任务前会检查状态：未开播可加入蹲开播；已开播会显示开播时间和已开播时长，并让你确认录制方式；追开播不可用时会提示原因并降级为从当前时刻。</p>
-            <p><b>Bilibili：</b>粘贴 <span class="code">live.bilibili.com/房间号</span>，默认从当前时刻录制；普通观看侧无 DVR，不支持追开播。</p>
+            <p><b>Bilibili：</b>粘贴 <span class="code">live.bilibili.com/房间号</span>，默认从当前时刻录制；普通观看侧无 DVR，不支持追开播。单个公开直播间可勾选「仅录制音频（M4A）」，直接取纯音频以节省流量。这个选项只对本次任务生效；没有可用纯音频时不会改录视频。</p>
             <p><b>Twitch：</b>粘贴频道 URL 录制当前直播；仅当本场有可访问的增长中 VOD 时才可能追开播。<span class="code">/videos/</span> 链接是回放。</p>
             <p><b>TwitCasting：</b>主播页默认从当前时刻录制；<span class="code">/movie/ID</span> 下载单条，<span class="code">/show</span> 拉取历史列表。密码保护内容会弹窗要求输入密码；在平台专项设置中可选择记住密码或保存到 XLSX，两项默认关闭。XLSX 以明文保存密码，除非获得明确授权，请勿发送给其他人。</p>
             <p><b>Rplay：</b>支持已接入直播源的状态检查、等待开播与录制；Twitch 转播要求源频道仍在直播且具有观看权限，Rplay 凭据不会转交给 Twitch。</p>
@@ -1157,25 +1161,25 @@
             </div>
 
             <section class="sect" id="aboutReleaseNotes" aria-labelledby="aboutReleaseTitle">
-              <div class="sh"><b id="aboutReleaseTitle">v2.9.1 本版更新</b><span class="rule"></span></div>
-              <p class="notice" id="aboutReleaseAuthor">本版贡献：<a href="https://github.com/maomaoyexi" target="_blank" rel="noopener noreferrer">maomaoyexi</a>、<a href="https://github.com/ergou10086" target="_blank" rel="noopener noreferrer">ErgouTree</a>（PR #20）。</p>
+              <div class="sh"><b id="aboutReleaseTitle">v2.10.0 本版更新</b><span class="rule"></span></div>
+              <p class="notice" id="aboutReleaseAuthor">本版贡献：<a href="https://github.com/maomaoyexi" target="_blank" rel="noopener noreferrer">maomaoyexi</a>；感谢提供纯音频验证报告及试录反馈的测试者。</p>
               <ul class="about-release-summary">
-                <li>下载任务及子项完成后才显示 100%。</li>
-                <li>修复 GitHub 自动更新卡在 0% 的问题。</li>
-                <li>修复同名目录影响 FFmpeg 合并音视频的问题。</li>
+                <li>B 站公开直播可单独录制纯音频，直接保存为 M4A。</li>
+                <li>音频节点异常时尝试候补；写盘异常时尽量保住已有录音。</li>
+                <li>纯音频选项只对本次任务生效。</li>
               </ul>
               <details class="about-release-details" id="aboutReleaseDetails">
-                <summary>查看 v2.9.1 详细更新</summary>
+                <summary>查看 v2.10.0 详细更新</summary>
                 <div class="dsec about-release-body">
                   <h4>本版功能与修复</h4>
                   <ol>
-                    <li>分片大小估算短暂达到 100% 时继续等待实际传输结束，下载任务及子项在完成前最多显示 99%。</li>
-                    <li>自动更新识别 GitHub 官方附件域名，并逐次验证重定向来源。</li>
-                    <li>yt-dlp 合并音视频时直接使用配套的 FFmpeg 可执行文件，避免同名目录干扰（PR #20）。</li>
-                    <li>整理贡献摘要，保留各版本的主要贡献和完整署名入口。</li>
+                    <li>在下载页粘贴单个 B 站公开直播间链接，勾选「仅录制音频（M4A）」即可从当前时刻开始录制。</li>
+                    <li>纯音频录制不读取 Cookie、不使用 yt-dlp 自定义参数，也不采集弹幕；没有可用纯音频时会提示失败。</li>
+                    <li>写盘失败尽量保全已录数据；异常退出重启后可在完整性报告里找到对应的未验证采集文件。</li>
+                    <li>切换直播间后重新勾选时，旧请求的响应不会清除新选择；批量入口会提示仅音频不适用。</li>
                   </ol>
                   <h4>兼容与说明</h4>
-                  <p>切换文件、音视频阶段或下一链接时，进度会按新阶段重新计算。</p>
+                  <p>不勾选时沿用普通录制流程。已验证公开直播短录，纯音频是否可用取决于直播间和节点。</p>
                   <h4>升级提示</h4>
                   <p>旧版自动更新若提示「不可信来源」，请从 GitHub Releases 手动升级。EXE 与配套依赖 ZIP 使用同一版本，升级时保留配置、凭据、密码表与 download/。</p>
                 </div>
@@ -1190,7 +1194,7 @@
                   <tbody>
                     <tr id="creditV271">
                       <td><a href="https://github.com/maomaoyexi" target="_blank" rel="noopener noreferrer">猫猫葉汐A_spy（@maomaoyexi）</a></td>
-                      <td>项目原作者与维护者。v2.9.1：下载进度与自动更新修复；v2.9.0：下载续传、缓存管理与 YouTube 播放列表勾选；v2.8.3：YouTube 直播回放与预检修复；v2.8.2：下载、更新与任务稳定性修复；v2.8.1：下载进度与打包修复；v2.8.0：依赖检测与更新；v2.7.1：全部更新。开发 Withny 直播录制，维护打包、依赖和文档。</td>
+                      <td>项目原作者与维护者。v2.10.0：B 站直播纯音频录制；v2.9.1：下载进度与自动更新修复；v2.9.0：下载续传、缓存管理与 YouTube 播放列表勾选；v2.8.3：YouTube 直播回放与预检修复；v2.8.2：下载、更新与任务稳定性修复；v2.8.1：下载进度与打包修复；v2.8.0：依赖检测与更新；v2.7.1：全部更新。开发 Withny 直播录制，维护打包、依赖和文档。</td>
                     </tr>
                     <tr>
                       <td><a href="https://github.com/DarkKandaoMaster" target="_blank" rel="noopener noreferrer">DarkKandaoMaster（强壮的砍刀）</a></td>
@@ -1383,7 +1387,7 @@
 <script src="/static/js/settings-controls.js?v=all-settings-1"></script>
 <script src="/static/js/help-support.js?v=help-support-1"></script>
 <script src="/static/js/interrupted-downloads.js"></script>
-<script src="/static/js/app.js?v=youtube-playlist-1"></script>
+<script src="/static/js/app.js?v=bilibili-audio-2"></script>
 <script src="/static/js/dependencies.js?v=dependency-summary-1"></script>
 <script src="/static/js/fanbox.js"></script>
 </body>

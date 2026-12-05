@@ -396,6 +396,130 @@ test('普通单视频、直播链接和多链接继续走原入口',()=>page(asy
   }
 }));
 
+test('B 站直播仅录音入口默认关闭，并只对单个明确直播间开放',()=>page(w=>{
+  const input=w.document.getElementById('urlInput');
+  const row=w.document.getElementById('bilibiliAudioOnlyRow');
+  const toggle=w.document.getElementById('bilibiliAudioOnly');
+  assert.ok(row,'下载页应有 B 站直播仅录音入口');
+  assert.equal(row.hidden,true);
+  assert.equal(toggle.checked,false);
+  for(const url of ['https://live.bilibili.com/12345','https://live.bilibili.com:443/12345/?broadcast_type=0']){
+    input.value=url;
+    w.autoGrowUrlInput();
+    assert.equal(row.hidden,false,url);
+    assert.equal(toggle.disabled,false,url);
+  }
+  toggle.checked=true;
+  for(const value of [
+    'https://www.bilibili.com/video/BV1xx411c7mD', 'https://www.twitch.tv/test',
+    'https://live.bilibili.com/12345\nhttps://live.bilibili.com/23456',
+    'https://user@live.bilibili.com/12345', 'https://live.bilibili.com:80/12345',
+    'https://live.bilibili.com/p/../12345', 'https://live.bilibili.com/1234567890123',
+  ]){
+    input.value=value;
+    w.autoGrowUrlInput();
+    assert.equal(row.hidden,true,value);
+    assert.equal(toggle.checked,false,'切换链接后不沿用之前的音频选择');
+    assert.equal(toggle.disabled,true,value);
+  }
+}));
+
+test('B 站直播仅录音固定从当前时刻提交，不使用普通直播预检或 yt-dlp 参数',()=>page(async w=>{
+  w.applyConfig({...structuredClone(defaults),LIVE_MODE:'wait'});
+  const url='https://live.bilibili.com/12345';
+  w.document.getElementById('urlInput').value=url;
+  w.autoGrowUrlInput();
+  const toggle=w.document.getElementById('bilibiliAudioOnly');
+  toggle.checked=true;
+  const args=w.document.getElementById('task_ytdlp_args');
+  args.value='--no-playlist';
+  const requests=[];
+  w.api=async(path,options)=>{
+    requests.push({path,body:options?.body?JSON.parse(options.body):null});
+    return {ok:true};
+  };
+  await w.startDl();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(requests.filter(item=>item.path!=='/api/save-config'),[
+    {path:'/api/start',body:{url,live_mode:'live_edge',bilibili_audio_only:true}},
+  ]);
+  assert.equal(toggle.checked,false,'成功提交后恢复默认关闭');
+  assert.equal(args.value,'--no-playlist','未使用的本次参数应保留');
+}));
+
+test('B 站纯音频提交使用点击时的房间和选择，保存期间改房间不会串单',()=>page(async w=>{
+  w.applyConfig(structuredClone(defaults));
+  const input=w.document.getElementById('urlInput');
+  const toggle=w.document.getElementById('bilibiliAudioOnly');
+  const first='https://live.bilibili.com/12345', second='https://live.bilibili.com/23456';
+  input.value=first;
+  w.autoGrowUrlInput();
+  toggle.checked=true;
+  let finishSave, notifyStarted;
+  const saving=new Promise(resolve=>{notifyStarted=resolve;});
+  const saved=new Promise(resolve=>{finishSave=resolve;});
+  const starts=[];
+  w.api=async(path,options)=>{
+    if(path==='/api/save-config'){notifyStarted(); return saved;}
+    if(path==='/api/start') starts.push(JSON.parse(options.body));
+    return {ok:true};
+  };
+  const starting=w.startDl();
+  await saving;
+  input.value=second;
+  w.autoGrowUrlInput();
+  assert.equal(toggle.checked,false);
+  toggle.checked=true;
+  await w.startDl();
+  finishSave({ok:true});
+  await starting;
+  assert.deepEqual(starts,[{url:first,live_mode:'live_edge',bilibili_audio_only:true}]);
+  assert.equal(input.value,second);
+  assert.equal(toggle.checked,true,'先前房间的响应不能取消新房间的选择');
+}));
+
+for(const [name,reselect] of [
+  ['切回同一房间',(w,input,toggle,url)=>{
+    input.value='https://live.bilibili.com/23456';
+    w.autoGrowUrlInput();
+    assert.equal(toggle.checked,false);
+    input.value=url;
+    w.autoGrowUrlInput();
+    toggle.click();
+  }],
+  ['同一房间取消后重新勾选',(_w,_input,toggle)=>{
+    toggle.click();
+    assert.equal(toggle.checked,false);
+    toggle.click();
+  }],
+]){
+  test(`B 站纯音频的迟到响应不会清除新选择：${name}`,()=>page(async w=>{
+    w.applyConfig(structuredClone(defaults));
+    const input=w.document.getElementById('urlInput');
+    const toggle=w.document.getElementById('bilibiliAudioOnly');
+    const url='https://live.bilibili.com/12345';
+    input.value=url;
+    w.autoGrowUrlInput();
+    toggle.click();
+    assert.equal(toggle.checked,true);
+    let submitted, resolveStart;
+    const requested=new Promise(resolve=>{submitted=resolve;});
+    const response=new Promise(resolve=>{resolveStart=resolve;});
+    w.api=async(path,options)=>{
+      if(path!=='/api/start') return {ok:true};
+      submitted(JSON.parse(options.body));
+      return response;
+    };
+    const starting=w.startDl();
+    assert.deepEqual(await requested,{url,live_mode:'live_edge',bilibili_audio_only:true});
+    reselect(w,input,toggle,url);
+    assert.equal(toggle.checked,true);
+    resolveStart({ok:true});
+    await starting;
+    assert.equal(toggle.checked,true,'旧任务完成后仍应保留本次勾选');
+  }));
+}
+
 for(const [start,input,button,endpoint] of [
   ['startSubtitleDownload','subtitleUrlInput','btnSubtitleDownload','/api/download-subtitles'],
   ['startCoverDownload','coverUrlInput','btnCoverDownload','/api/download-covers'],

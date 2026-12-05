@@ -14,6 +14,7 @@ import traceback
 from pathlib import Path
 
 from . import process
+from .engines.bilibili_audio import BilibiliAudioEngine
 from .engines.bililive import BililiveEngine, EngineUnavailable, cookie_from_file, validate_install
 from .engines.ytdlp import YtDlpEngine
 from .engines.withnydl import WithnyEngine
@@ -22,7 +23,7 @@ from .engines import EngineFeatures
 from .probe import ProbeError
 from .integrity import IntegrityChecker
 from .session import LiveSession, media_files, redact_command
-from .urls import classify_target
+from .urls import bilibili_audio_room, classify_target
 from .catchup import BackfillJob, CatchUpEvidence, CatchUpPlanner, at_live_edge
 from .danmaku.service import process_comments
 from .danmaku.preferences import enabled as comments_enabled
@@ -41,6 +42,14 @@ class LiveRunner:
         self.session = None
 
     def _engine(self, command, platform, url, config):
+        if config.get("_bilibili_audio_only") is True:
+            room = bilibili_audio_room(url)
+            if platform != "Bilibili" or not room:
+                raise ValueError("仅录制音频只支持 B 站数字直播间链接")
+            proxy = ""
+            if config.get("PROXY_ENABLED"):
+                proxy = f"{config['PROXY_TYPE']}://{config['PROXY_ADDR']}:{config['PROXY_PORT']}"
+            return BilibiliAudioEngine(int(room), proxy=proxy)
         if platform == "Withny":
             return WithnyEngine(command, self.session, config["_withny_config_path"],
                                 bool(config.get("LIVE_DANMAKU_ENABLED", 0)),
@@ -110,8 +119,95 @@ class LiveRunner:
         thread.start()
         return lines, done, thread
 
+    def _run_bilibili_audio(self, engine, session, checker, cancel, *, timeout,
+                            minimum, max_retries, warnings):
+        deadline = None
+        stop_reason = None
+        last_check = -float("inf")
+
+        def should_stop():
+            nonlocal stop_reason
+            if cancel.is_set():
+                stop_reason = stop_reason or "user"
+            elif deadline is not None and self.clock() >= deadline:
+                stop_reason = stop_reason or "timeout"
+            return stop_reason is not None
+
+        def on_audio():
+            nonlocal deadline, last_check, stop_reason
+            now = self.clock()
+            if "media_started_at" not in part:
+                part.update(media_started_at=time.time(), anchor_source="first_media_growth_estimate")
+                session.save()
+                if timeout and deadline is None:
+                    deadline = now + timeout
+            if now - last_check >= 1:
+                last_check = now
+                if shutil.disk_usage(session.media).free < minimum:
+                    stop_reason = stop_reason or "disk_full"
+                size = (directory / ".recording.flv.capture").stat().st_size
+                self.progress(-1, f"正在录制 B 站纯音频 · {size / 1024**2:.1f} MiB")
+
+        for attempt in range(max_retries + 1):
+            if should_stop():
+                return stop_reason
+            directory, part = session.part(engine.name, [], "audio_transport_error" if attempt else "initial")
+            self.emit_event("live_recording", {"job_id": session.root.name, "engine": engine.name,
+                            "part": len(session.data["parts"]), "report_dir": str(session.root)})
+            self.progress(-1, "正在连接 B 站纯音频...")
+            outcome = engine.record_part(directory, should_stop=should_stop, on_audio=on_audio)
+            part.update(ended_at=time.time(), outcome=outcome)
+            session.save()
+            raw = directory / "recording.flv"
+            if raw.is_file():
+                self.progress(-1, "正在保存 B 站纯音频...")
+                target = directory / "recording.m4a"
+                pending = directory / "recording.m4a.tmp"
+                try:
+                    result = subprocess.run(
+                        [checker.ffmpeg, "-v", "error", "-nostdin", "-n", "-protocol_whitelist", "file",
+                         "-f", "flv", "-i", str(raw), "-map", "0:a:0", "-c:a", "copy",
+                         "-f", "ipod", str(pending)], capture_output=True, timeout=30,
+                        **process.hidden_options())
+                    if result.returncode or not pending.stat().st_size:
+                        raise OSError("Bilibili audio remux failed")
+                    pending.rename(target)
+                    raw.unlink()
+                except (OSError, subprocess.TimeoutExpired):
+                    warnings.append("bilibili_audio_remux_failed")
+                    self.log("[直播] M4A 保存失败，已保留原始纯音频分段", "warn")
+                    return "error"
+                finally:
+                    pending.unlink(missing_ok=True)
+            if outcome in {"unavailable", "rejected"}:
+                warnings.append("bilibili_audio_" + outcome)
+                self.log(f"[直播] {engine.last_error or '没有可用的纯音频流'}；不会改录视频", "warn")
+                return "error"
+            if should_stop():
+                return stop_reason
+            if outcome == "ended":
+                if not media_files(session.media):
+                    warnings.append("bilibili_audio_not_live")
+                    self.log(f"[直播] {engine.last_error or '直播间未开播'}", "warn")
+                    return "error"
+                return "ended"
+            if outcome != "retry" or attempt >= max_retries:
+                warnings.append("bilibili_audio_transport_interrupted")
+                self.log("[直播] 未能恢复纯音频流；不会改录视频", "warn")
+                return "error"
+            waiting = min(10 * 2 ** attempt, 30)
+            if deadline is not None:
+                waiting = min(waiting, max(0, deadline - self.clock()))
+            self.log("[直播] 纯音频连接中断，准备重新获取纯音频流", "warn")
+            cancel.wait(waiting)
+        return "error"
+
     def run(self, command, *, url, platform, mode, config, cancel):
-        config = dict(config, LIVE_DANMAKU_ENABLED=int(comments_enabled(config, platform)))
+        audio_only = config.get("_bilibili_audio_only") is True
+        config = dict(config, LIVE_DANMAKU_ENABLED=int(not audio_only and comments_enabled(config, platform)))
+        if audio_only:
+            mode = "live_edge"
+            config.update(AUDIO_MODE="3", LIVE_DANMAKU_PLATFORMS="{}")
         session = self.session = LiveSession(self.paths.download_dir / ".live-jobs", platform, mode, url)
         checker = IntegrityChecker(self.paths.executable("ffprobe", self.suffix), self.paths.executable("ffmpeg", self.suffix))
         reason, forced, warnings, webhook_complete = "error", False, [], True
@@ -128,7 +224,7 @@ class LiveRunner:
         # Anchor the limit to the first observed media growth, once for all parts.
         deadline = None
         minimum = int(config.get("LIVE_MIN_FREE_MB", 256)) * 1024 ** 2
-        bitrate = int(config.get("LIVE_ESTIMATED_BITRATE_KBPS", 8000))
+        bitrate = 512 if audio_only else int(config.get("LIVE_ESTIMATED_BITRATE_KBPS", 8000))
         required = max(minimum, int(bitrate * 1000 / 8 * (timeout or 900) * 1.3))
         expected = {"3": "a", "1": "separate"}.get(str(config.get("AUDIO_MODE", "0")), "av")
         self.log(f"[直播] 会话与完整性报告目录：{session.root}", "info")
@@ -168,19 +264,25 @@ class LiveRunner:
             engine = self._engine(command, platform, url, config)
             declared = getattr(engine, "features", None)
             features = declared if isinstance(declared, EngineFeatures) else EngineFeatures()
+            if audio_only:
+                title = "B 站直播纯音频 · " + bilibili_audio_room(url)
+                reason = self._run_bilibili_audio(
+                    engine, session, checker, cancel, timeout=timeout, minimum=minimum,
+                    max_retries=max_retries, warnings=warnings)
             if features.per_file_tracks:
                 expected = engine.expected_tracks
             session.data["comment_settings"] = {key: config.get(key, default) for key, default in
                 {"LIVE_DANMAKU_ENABLED":0, "LIVE_DANMAKU_FORMATS":"srt,ass", "LIVE_DANMAKU_ANONYMIZE":0,
                  "LIVE_DANMAKU_OFFSET_MS":0}.items()}
             try:
-                comments = CommentCapture(session, command, config, force_kill=self.force_kill, url=url)
-                comments.start()
+                if not audio_only:
+                    comments = CommentCapture(session, command, config, force_kill=self.force_kill, url=url)
+                    comments.start()
             except Exception as exc:
                 session.data["comment_capture"] = {"status":"failed", "errors":[{"type":type(exc).__name__}]}
                 self.log("[弹幕] 采集启动失败，媒体继续录制", "warn")
             attempt, next_reason = 0, "initial"
-            while not cancel.is_set():
+            while not audio_only and not cancel.is_set():
                 directory, part = session.part(engine.name, [], next_reason)
                 try:
                     cmd = engine.command(directory)
@@ -407,7 +509,8 @@ class LiveRunner:
                     reason = "user"
                     break
             else:
-                reason = "user"
+                if not audio_only:
+                    reason = "user"
         except Exception as exc:
             if proc and proc.poll() is None:
                 forced = not process.stop(proc, self.force_kill)
@@ -459,6 +562,8 @@ class LiveRunner:
                                     webhook_complete=webhook_complete)
             if features.annotate_report:
                 engine.annotate(report)
+            if audio_only and report["conclusion"] == "failed" and any(file["valid"] for file in report["files"]):
+                report["conclusion"] = "gaps"
             for media_clock, part in clocks:
                 media_clock.annotate(report, part)
             for file in report["files"]:

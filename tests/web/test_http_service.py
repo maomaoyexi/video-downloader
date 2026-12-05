@@ -265,6 +265,24 @@ class HttpServiceTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["live_mode"], "live_edge")
 
+    def test_start_accepts_only_boolean_bilibili_audio_only(self):
+        start = Mock(return_value={"ok": True})
+        self.service.stop()
+        self.dependencies = replace(self.dependencies, start_download=start)
+        self.service = HttpService(lambda: create_handler(self.dependencies), port=0)
+        self.url = self.service.start()
+        url = "https://live.bilibili.com/1917432322"
+        status, body, _ = self.request("/api/start", method="POST", payload={
+            "url": url, "live_mode": "live_edge", "bilibili_audio_only": True,
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"ok": True})
+        self.assertIs(start.call_args.kwargs["bilibili_audio_only"], True)
+        with self.assertRaises(HTTPError) as error:
+            self.request("/api/start", method="POST", payload={"url": url, "bilibili_audio_only": "false"})
+        self.assertEqual(error.exception.code, 400)
+        self.assertEqual(start.call_count, 1)
+
     def test_start_urls_accepts_optional_live_mode_and_rejects_non_string(self):
         start = Mock(return_value={"ok": True})
         self.service.stop()
@@ -287,6 +305,30 @@ class HttpServiceTests(unittest.TestCase):
             "urls": urls, "custom_args": "--retries 3", "live_mode": "auto",
         })[0], 200)
         start.assert_called_once_with(urls, custom_args="--retries 3", live_mode="auto")
+
+    def test_batch_routes_reject_bilibili_audio_only_instead_of_starting_normal_recording(self):
+        start_urls = Mock(return_value={"ok": True})
+        batch_txt = Mock(return_value={"ok": True})
+        self.service.stop()
+        self.dependencies = replace(self.dependencies, start_urls_download=start_urls, batch_txt_download=batch_txt)
+        self.service = HttpService(lambda: create_handler(self.dependencies), port=0)
+        self.url = self.service.start()
+        urls = ["https://live.bilibili.com/1917432322"]
+        for path, payload in (("/api/start-urls", {"urls": urls}), ("/api/batch-txt", {})):
+            for flag, message in ((True, "单个 B 站直播间"), ("true", "bilibili_audio_only 类型错误")):
+                with self.subTest(path=path, flag=flag):
+                    with self.assertRaises(HTTPError) as error:
+                        self.request(path, method="POST", payload={**payload, "bilibili_audio_only": flag})
+                    self.assertEqual(error.exception.code, 400)
+                    with error.exception as response:
+                        self.assertIn(message, json.load(response)["error"])
+        start_urls.assert_not_called()
+        batch_txt.assert_not_called()
+
+        self.assertEqual(self.request("/api/start-urls", method="POST", payload={
+            "urls": urls, "bilibili_audio_only": False,
+        })[0], 200)
+        start_urls.assert_called_once_with(urls, custom_args=None)
 
     def test_live_watch_routes(self):
         status, body, _ = self.request("/api/live/watch-jobs")
